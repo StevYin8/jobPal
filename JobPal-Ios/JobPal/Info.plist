@@ -14,6 +14,30 @@
 	<string>6.0</string>
 	<key>CFBundleName</key>
 	<string>JobPal</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.stev.dev.JobPal.oauth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>jobpal</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.stev.dev.JobPal.mail-oauth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(JOBPAL_GOOGLE_CALLBACK_SCHEME)</string>
+				<string>$(JOBPAL_MICROSOFT_CALLBACK_SCHEME)</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -22,6 +46,22 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSApplicationCategoryType</key>
 	<string></string>
+	<key>JOBPAL_ENABLE_GMAIL</key>
+	<true/>
+	<key>JOBPAL_ENABLE_MICROSOFT</key>
+	<true/>
+	<key>JOBPAL_ENABLE_QQ</key>
+	<true/>
+	<key>JOBPAL_ENABLE_163</key>
+	<true/>
+	<key>JOBPAL_GOOGLE_CLIENT_ID</key>
+	<string>$(JOBPAL_GOOGLE_CLIENT_ID)</string>
+	<key>JOBPAL_GOOGLE_REDIRECT_URI</key>
+	<string>$(JOBPAL_GOOGLE_REDIRECT_URI)</string>
+	<key>JOBPAL_MICROSOFT_CLIENT_ID</key>
+	<string>$(JOBPAL_MICROSOFT_CLIENT_ID)</string>
+	<key>JOBPAL_MICROSOFT_REDIRECT_URI</key>
+	<string>$(JOBPAL_MICROSOFT_REDIRECT_URI)</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>iosamap</string>

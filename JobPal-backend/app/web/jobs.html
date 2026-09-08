@@ -6726,13 +6726,13 @@
 
     .resume-builder-layout {
       --resume-editor-width: 540px;
-      --resume-template-width: 286px;
-      width: min(100%, 1480px);
+      --resume-template-width: 320px;
+      width: min(100%, 1680px);
       height: calc(100vh - 118px);
       height: calc(100dvh - 118px);
       min-height: 0;
       display: grid;
-      grid-template-columns: minmax(380px, var(--resume-editor-width)) 14px minmax(520px, 1fr) var(--resume-template-width);
+      grid-template-columns: minmax(360px, var(--resume-editor-width)) 14px minmax(420px, 1fr) 14px var(--resume-template-width);
       gap: 10px;
       align-items: stretch;
       margin: 0 auto;
@@ -6741,6 +6741,7 @@
 
     .resume-builder-layout.is-template-sidebar-collapsed {
       --resume-template-width: 46px;
+      grid-template-columns: minmax(360px, var(--resume-editor-width)) 14px minmax(420px, 1fr) var(--resume-template-width);
     }
 
     .resume-builder-splitter {
@@ -6801,6 +6802,10 @@
     body.is-resizing-resume-layout {
       cursor: col-resize;
       user-select: none;
+    }
+
+    .resume-builder-layout.is-template-sidebar-collapsed .resume-template-splitter {
+      display: none;
     }
 
     .resume-builder-editor,
@@ -6888,19 +6893,23 @@
       min-height: 0;
       overflow-y: auto;
       display: grid;
-      gap: 10px;
-      padding: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+      align-content: start;
+      gap: 8px;
+      padding: 8px;
     }
 
     .resume-template-card {
       min-width: 0;
       display: grid;
-      gap: 9px;
-      align-items: stretch;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 7px;
+      column-gap: 10px;
+      align-items: center;
       border: 1px solid #e1e8f2;
       border-radius: 8px;
       background: #fff;
-      padding: 10px;
+      padding: 8px;
       text-align: left;
       cursor: pointer;
       transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease, background 160ms ease;
@@ -6921,7 +6930,7 @@
     }
 
     .resume-template-thumb {
-      --resume-template-thumb-scale: 0.245;
+      --resume-template-thumb-scale: 0.14;
       position: relative;
       width: calc(794px * var(--resume-template-thumb-scale));
       height: calc(1122px * var(--resume-template-thumb-scale));
@@ -6932,7 +6941,7 @@
       background: #fff;
       box-shadow:
         inset 0 0 0 1px rgba(255, 255, 255, 0.88),
-        0 8px 18px rgba(15, 23, 42, 0.08);
+        0 6px 14px rgba(15, 23, 42, 0.07);
     }
 
     .resume-template-thumb::before,
@@ -6975,7 +6984,8 @@
     .resume-template-card-title {
       min-width: 0;
       display: grid;
-      gap: 5px;
+      align-content: center;
+      gap: 3px;
     }
 
     .resume-template-card-title strong {
@@ -6990,9 +7000,9 @@
 
     .resume-template-card-title span {
       color: #64748b;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 780;
-      line-height: 1.35;
+      line-height: 1.25;
     }
 
     .resume-template-card-title small {
@@ -7000,7 +7010,7 @@
       border-radius: 999px;
       background: rgba(11, 92, 255, 0.08);
       color: #174ea6;
-      padding: 3px 7px;
+      padding: 2px 6px;
       font-size: 10px;
       font-weight: 900;
       line-height: 1;
@@ -7036,110 +7046,43 @@
     }
 
     .resume-editor-diagnosis {
-      display: grid;
-      grid-template-columns: 42px minmax(0, 1fr) auto;
-      gap: 11px;
+      display: flex;
+      gap: 8px;
       align-items: center;
+      justify-content: stretch;
       margin: 16px 16px 0;
+      border: 1px solid #dce6f3;
       border-radius: 8px;
-      background: linear-gradient(135deg, #0b5cff 0%, #3158f4 62%, #6d5df5 100%);
-      color: #fff;
-      padding: 13px 14px;
-      box-shadow: 0 12px 28px rgba(49, 88, 244, 0.18);
-    }
-
-    .resume-editor-diagnosis-mark {
-      display: inline-flex;
-      width: 42px;
-      height: 42px;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid rgba(255, 255, 255, 0.42);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.94);
-      padding: 4px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 18px rgba(15, 23, 42, 0.12);
-    }
-
-    .resume-editor-diagnosis-mark .jojo-avatar {
-      width: 100%;
-      height: 100%;
-      border-radius: 999px;
-    }
-
-    .resume-editor-diagnosis-mark .jojo-avatar::before {
-      left: 8px;
-      top: 7px;
-      width: 10px;
-      height: 10px;
-      box-shadow: 18px 2px 0 #2ed3b7;
-    }
-
-    .resume-editor-diagnosis-mark .jojo-avatar::after {
-      left: 11px;
-      top: 10px;
-      width: 4px;
-      height: 4px;
-      box-shadow: 18px 2px 0 #fff;
-    }
-
-    .resume-editor-diagnosis-mark .jojo-face-mark {
-      left: 11px;
-      top: 18px;
-      width: 20px;
-      height: 17px;
-      border-left-width: 2px;
-      border-top-width: 2px;
-      border-radius: 11px 0 0 0;
-    }
-
-    .resume-editor-diagnosis-mark .jojo-face-mark::before {
-      left: 7px;
-      top: 6px;
-      width: 10px;
-      height: 7px;
-      border-right-width: 2px;
-      border-bottom-width: 2px;
-    }
-
-    .resume-editor-diagnosis-mark .jojo-task-badge {
-      right: 5px;
-      bottom: 5px;
-      width: 11px;
-      height: 11px;
-      border-width: 1.5px;
-      border-radius: 3px;
-    }
-
-    .resume-editor-diagnosis-mark .jojo-task-badge::before {
-      left: 2px;
-      top: 2px;
-      width: 5px;
-      height: 3px;
-      border-left-width: 1.5px;
-      border-bottom-width: 1.5px;
-    }
-
-    .resume-editor-diagnosis strong {
-      display: block;
-      font-size: 15px;
-      line-height: 1.25;
-    }
-
-    .resume-editor-diagnosis span {
-      display: block;
-      margin-top: 4px;
-      color: rgba(255, 255, 255, 0.86);
-      font-size: 12px;
-      line-height: 1.35;
+      background: #f8fafc;
+      padding: 8px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
     }
 
     .resume-editor-diagnosis-actions {
-      display: inline-flex;
-      flex-wrap: wrap;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-      justify-content: flex-end;
       align-items: center;
+    }
+
+    #resumeBuilderPage .resume-editor-diagnosis .resume-action {
+      min-height: 38px;
+      border-radius: 7px;
+      font-size: 13px;
+    }
+
+    #resumeBuilderPage .resume-editor-diagnosis .resume-action.primary {
+      border-color: #0b5cff;
+      background: #0b5cff;
+      color: #fff;
+      box-shadow: 0 7px 16px rgba(11, 92, 255, 0.18);
+    }
+
+    #resumeBuilderPage .resume-editor-diagnosis .resume-action.primary:hover {
+      border-color: #084ed8;
+      background: #084ed8;
+      color: #fff;
     }
 
     .resume-editor-scroll {
@@ -7430,6 +7373,83 @@
       gap: 10px;
     }
 
+    .resume-avatar-editor {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      border: 1px solid #e2ebf7;
+      border-radius: 8px;
+      background: #f8fbff;
+      padding: 10px;
+    }
+
+    .resume-avatar-preview {
+      width: 60px;
+      aspect-ratio: 5 / 7;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid #cfdbea;
+      border-radius: 6px;
+      background: #fff;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .resume-avatar-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .resume-avatar-editor-copy {
+      min-width: 0;
+      display: grid;
+      gap: 7px;
+    }
+
+    .resume-avatar-editor-copy strong {
+      color: #172033;
+      font-size: 13px;
+      font-weight: 950;
+      line-height: 1.3;
+    }
+
+    .resume-avatar-editor-copy span {
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 760;
+      line-height: 1.4;
+    }
+
+    .resume-avatar-editor-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .resume-avatar-upload {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 28px;
+      border: 1px solid #cfe0ff;
+      border-radius: 999px;
+      background: #fff;
+      color: #0b5cff;
+      padding: 0 10px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
     .resume-builder-toggle-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7627,16 +7647,42 @@
 
     .resume-builder-items {
       display: grid;
-      gap: 10px;
+      gap: 12px;
     }
 
     .resume-builder-item-card {
+      position: relative;
       display: grid;
-      gap: 12px;
-      border: 1px solid #dfe7f2;
+      gap: 14px;
+      overflow: hidden;
+      border: 1px solid #dce5f0;
       border-radius: 8px;
       background: #fff;
-      padding: 14px;
+      padding: 0 14px 14px;
+      box-shadow: 0 7px 20px rgba(15, 23, 42, 0.045);
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .resume-builder-item-card::before {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 3px;
+      background: #0b5cff;
+      content: "";
+    }
+
+    .resume-builder-item-card[data-resume-builder-item="projects"]::before {
+      background: #0f9f76;
+    }
+
+    .resume-builder-item-card[data-resume-builder-item="educations"]::before {
+      background: #d97706;
+    }
+
+    .resume-builder-item-card:focus-within {
+      border-color: rgba(11, 92, 255, 0.38);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+      transform: translateY(-1px);
     }
 
     .resume-builder-item-head {
@@ -7644,13 +7690,69 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      margin: 0 -14px;
+      border-bottom: 1px solid #e9eef5;
+      background: #f8fafc;
+      padding: 11px 12px 11px 15px;
     }
 
-    .resume-builder-item-head strong {
+    .resume-builder-item-identity {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .resume-builder-item-index {
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      border: 1px solid #cfe0ff;
+      border-radius: 6px;
+      background: #eef5ff;
+      color: #0b5cff;
+      font-size: 11px;
+      font-weight: 950;
+      line-height: 1;
+    }
+
+    [data-resume-builder-item="projects"] .resume-builder-item-index {
+      border-color: #bce8da;
+      background: #ecfdf7;
+      color: #087a59;
+    }
+
+    [data-resume-builder-item="educations"] .resume-builder-item-index {
+      border-color: #f5d6a7;
+      background: #fff8eb;
+      color: #b45309;
+    }
+
+    .resume-builder-item-title-copy {
+      min-width: 0;
+      display: grid;
+      gap: 2px;
+    }
+
+    .resume-builder-item-title-copy strong {
       overflow: hidden;
       color: #172033;
       font-size: 14px;
-      line-height: 1.35;
+      font-weight: 950;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .resume-builder-item-title-copy span {
+      overflow: hidden;
+      color: #718096;
+      font-size: 11px;
+      font-weight: 760;
+      line-height: 1.3;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -11229,25 +11331,31 @@
           <div class="resume-builder-layout">
             <section class="workspace-panel resume-builder-editor">
               <div class="resume-editor-diagnosis">
-                <span class="resume-editor-diagnosis-mark" aria-hidden="true">
-                  <span class="jojo-avatar">
-                    <span class="jojo-face-mark"></span>
-                    <span class="jojo-task-badge"></span>
-                  </span>
-                </span>
-                <div>
-                  <strong>AI 简历整理助手</strong>
-                  <span>把你的职业档案整理成简历草稿。默认保留全部经历，你可以隐藏板块、拖拽调整顺序。</span>
-                </div>
                 <div class="resume-editor-diagnosis-actions">
-                  <button class="resume-action primary" id="resumeBuilderInlineSaveProfileButton" type="button">保存档案</button>
-                  <button class="resume-action" id="resumeBuilderRegenerateButton" type="button">重新整理</button>
+                  <button class="resume-action primary" id="resumeBuilderRegenerateButton" type="button">AI优化</button>
+                  <button class="resume-action" id="resumeBuilderInlineSaveProfileButton" type="button">保存档案</button>
                 </div>
               </div>
               <div class="resume-editor-scroll">
                 <form class="resume-builder-form" id="resumeBuilderForm">
               <section class="resume-builder-section">
                 <h3>基本信息</h3>
+                <div class="resume-avatar-editor" id="resumeBuilderAvatarEditor">
+                  <div class="resume-avatar-preview" id="resumeBuilderAvatarPreview" aria-label="简历照片预览">
+                    <span>1 寸<br>照片</span>
+                  </div>
+                  <div class="resume-avatar-editor-copy">
+                    <strong>头像照片</strong>
+                    <span>用于右侧 A4 简历右上角照片，建议上传清晰正装照。</span>
+                    <div class="resume-avatar-editor-actions">
+                      <label class="resume-avatar-upload">
+                        上传 / 更换
+                        <input id="resumeBuilderAvatarInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-profile-avatar-input="resume-builder" hidden>
+                      </label>
+                      <button class="resume-action danger" id="resumeBuilderAvatarRemoveButton" type="button">移除照片</button>
+                    </div>
+                  </div>
+                </div>
                 <div class="resume-builder-grid">
                   <div class="resume-builder-field">
                     <label for="resumeBuilderName">姓名</label>
@@ -11368,7 +11476,7 @@
                 </form>
               </div>
             </section>
-            <button class="resume-builder-splitter" id="resumeBuilderSplitter" type="button" aria-label="拖动调整编辑区和预览区宽度" aria-orientation="vertical"></button>
+            <button class="resume-builder-splitter" id="resumeBuilderSplitter" type="button" data-resume-resize="editor" aria-label="拖动调整编辑区和预览区宽度" aria-orientation="vertical"></button>
             <section class="workspace-panel resume-preview-wrap" aria-label="简历预览">
               <div class="resume-preview-topline">
                 <span id="resumeBuilderPreviewTitle">A4 一页预览</span>
@@ -11379,6 +11487,7 @@
                 <div id="resumeBuilderPreview"></div>
               </div>
             </section>
+            <button class="resume-builder-splitter resume-template-splitter" id="resumeTemplateSplitter" type="button" data-resume-resize="template" aria-label="拖动调整预览区和模板库宽度" aria-orientation="vertical"></button>
             <aside class="workspace-panel resume-template-sidebar" id="resumeTemplateSidebar" aria-label="简历模板库">
               <div class="resume-template-sidebar-head">
                 <div class="resume-template-sidebar-title">
@@ -12241,7 +12350,12 @@
       uploadResumeButton: document.querySelector("#uploadResumeButton"),
       resumeFileInput: document.querySelector("#resumeFileInput"),
       resumeBuilderForm: document.querySelector("#resumeBuilderForm"),
+      resumeBuilderAvatarEditor: document.querySelector("#resumeBuilderAvatarEditor"),
+      resumeBuilderAvatarPreview: document.querySelector("#resumeBuilderAvatarPreview"),
+      resumeBuilderAvatarInput: document.querySelector("#resumeBuilderAvatarInput"),
+      resumeBuilderAvatarRemoveButton: document.querySelector("#resumeBuilderAvatarRemoveButton"),
       resumeBuilderSplitter: document.querySelector("#resumeBuilderSplitter"),
+      resumeTemplateSplitter: document.querySelector("#resumeTemplateSplitter"),
       resumeBuilderPreview: document.querySelector("#resumeBuilderPreview"),
       resumeBuilderPreviewTitle: document.querySelector("#resumeBuilderPreviewTitle"),
       resumeBuilderFitIndicator: document.querySelector("#resumeBuilderFitIndicator"),
@@ -21246,7 +21360,7 @@
       if (el.profileAvatarCropZoom) el.profileAvatarCropZoom.value = String(crop.scale);
     }
 
-    async function openProfileAvatarCropper(file) {
+    async function openProfileAvatarCropper(file, options = {}) {
       if (!localStorage.getItem("jobpal_auth_token")) {
         openLoginModal();
         return;
@@ -21263,6 +21377,7 @@
           state.profileAvatarCrop = {
             image,
             sourceUrl: rawDataUrl,
+            source: options.source || "profile",
             scale: 1,
             offsetX: 0,
             offsetY: 0,
@@ -21352,7 +21467,7 @@
       renderProfileAvatarCropper();
     }
 
-    async function saveCareerProfileAvatar(avatarUrl) {
+    async function saveCareerProfileAvatar(avatarUrl, options = {}) {
       if (!localStorage.getItem("jobpal_auth_token")) {
         openLoginModal();
         return;
@@ -21378,7 +21493,17 @@
           body: { profile: nextProfile }
         });
         state.career = data;
-        state.resumeBuilderDraft = null;
+        if (options.keepResumeBuilderDraft) {
+          state.resumeBuilderDraft = {
+            ...(state.resumeBuilderDraft || {}),
+            avatarUrl,
+            avatarRemoved: false
+          };
+          renderResumeBuilderAvatarEditor(state.resumeBuilderDraft);
+          if (!el.resumeBuilderPage?.hidden) renderResumeBuilderPreview(syncResumeBuilderDraftFromForm());
+        } else {
+          state.resumeBuilderDraft = null;
+        }
         renderWorkspaceSummary(state.account, state.career, state.syncData);
         renderCareerProfile(state.career);
         setWorkspaceStatus("头像已保存，会同步用于生成简历。");
@@ -21394,7 +21519,9 @@
         if (el.saveProfileAvatarCropButton) el.saveProfileAvatarCropButton.disabled = true;
         if (el.profileAvatarCropStatus) el.profileAvatarCropStatus.textContent = "正在保存裁剪后的头像...";
         const avatarUrl = buildProfileAvatarCroppedDataUrl();
-        await saveCareerProfileAvatar(avatarUrl);
+        await saveCareerProfileAvatar(avatarUrl, {
+          keepResumeBuilderDraft: state.profileAvatarCrop?.source === "resume-builder"
+        });
         closeProfileAvatarCropper();
       } catch (error) {
         if (el.profileAvatarCropStatus) el.profileAvatarCropStatus.textContent = error?.message || "头像裁剪失败，请重试。";
@@ -21693,6 +21820,19 @@
     function setResumeTemplateSidebarCollapsed(collapsed, options = {}) {
       const layout = resumeBuilderLayoutShell();
       layout?.classList.toggle("is-template-sidebar-collapsed", Boolean(collapsed));
+      if (layout) {
+        if (collapsed) {
+          layout.style.setProperty("--resume-template-width", "46px");
+        } else {
+          let savedTemplate = NaN;
+          try {
+            savedTemplate = Number.parseFloat(localStorage.getItem("jobpal_resume_builder_template_width_compact") || "");
+          } catch (error) {
+            savedTemplate = NaN;
+          }
+          setResumeBuilderTemplateWidth(Number.isFinite(savedTemplate) ? savedTemplate : 320);
+        }
+      }
       if (el.resumeTemplateSidebarToggle) {
         el.resumeTemplateSidebarToggle.setAttribute("aria-expanded", String(!collapsed));
         el.resumeTemplateSidebarToggle.textContent = collapsed ? "‹" : "›";
@@ -21744,6 +21884,30 @@
         template: el.resumeBuilderTemplate,
         skills: el.resumeBuilderSkills
       };
+    }
+
+    function renderResumeBuilderAvatarEditor(draft = state.resumeBuilderDraft || {}) {
+      if (!el.resumeBuilderAvatarPreview) return;
+      const avatarUrl = String(draft.avatarUrl || "").trim();
+      el.resumeBuilderAvatarPreview.innerHTML = avatarUrl
+        ? `<img src="${escapeAttr(avatarUrl)}" alt="${escapeAttr(draft.name || "简历头像")}">`
+        : `<span>1 寸<br>照片</span>`;
+      if (el.resumeBuilderAvatarRemoveButton) {
+        el.resumeBuilderAvatarRemoveButton.disabled = !avatarUrl;
+      }
+    }
+
+    function setResumeBuilderAvatarUrl(avatarUrl = "", options = {}) {
+      const draft = el.resumeBuilderForm && !el.resumeBuilderPage?.hidden
+        ? syncResumeBuilderDraftFromForm()
+        : { ...(state.resumeBuilderDraft || buildResumeBuilderDraftFromProfile()) };
+      draft.avatarUrl = String(avatarUrl || "").trim();
+      draft.avatarRemoved = Boolean(options.removed && !draft.avatarUrl);
+      state.resumeBuilderDraft = draft;
+      renderResumeBuilderAvatarEditor(draft);
+      renderResumeBuilderPreview(draft);
+      if (options.status) setResumeBuilderStatus(options.status);
+      return draft;
     }
 
     function defaultResumeBuilderVisibility() {
@@ -22535,7 +22699,7 @@
       return normalizeCareerProfile({
         ...currentProfile,
         real_name: String(draft.name || "").trim() || currentProfile.real_name || "",
-        avatar_url: draft.avatarUrl || currentProfile.avatar_url || "",
+        avatar_url: draft.avatarRemoved ? "" : (draft.avatarUrl || currentProfile.avatar_url || ""),
         headline: currentProfile.headline || targetRole,
         bio: currentProfile.bio || "",
         location: String(draft.location || "").trim(),
@@ -22664,6 +22828,24 @@
     function renderResumeBuilderItemEditor(type, rawItem, index) {
       const labels = resumeBuilderItemLabels(type);
       const item = normalizeResumeBuilderItem(rawItem, type);
+      const headings = {
+        experiences: {
+          title: item.company || "未命名公司",
+          subtitle: item.position || "补充职位后更容易识别"
+        },
+        projects: {
+          title: item.name || "未命名项目",
+          subtitle: item.role || "补充项目角色后更容易识别"
+        },
+        educations: {
+          title: item.school || "未命名学校",
+          subtitle: item.degreeMajor || "补充学历和专业后更容易识别"
+        }
+      };
+      const heading = headings[type] || {
+        title: item.title || labels.card,
+        subtitle: item.meta || labels.meta
+      };
       const structuredFields = {
         experiences: `
           <div class="resume-builder-field">
@@ -22712,7 +22894,13 @@
       return `
         <article class="resume-builder-item-card" data-resume-builder-item="${escapeAttr(type)}" data-item-index="${escapeAttr(index)}" data-item-id="${escapeAttr(item.id)}">
           <div class="resume-builder-item-head">
-            <strong>${escapeHtml(labels.card)} ${index + 1}</strong>
+            <div class="resume-builder-item-identity">
+              <span class="resume-builder-item-index" aria-hidden="true">${escapeHtml(String(index + 1).padStart(2, "0"))}</span>
+              <div class="resume-builder-item-title-copy">
+                <strong data-resume-item-title>${escapeHtml(heading.title)}</strong>
+                <span data-resume-item-subtitle>${escapeHtml(heading.subtitle)}</span>
+              </div>
+            </div>
             <div class="resume-builder-item-actions">
               <button class="resume-action danger" type="button" data-resume-builder-remove="${escapeAttr(type)}">删除</button>
             </div>
@@ -22735,6 +22923,32 @@
           </div>
         </article>
       `;
+    }
+
+    function syncResumeBuilderItemHeading(input) {
+      const card = input?.closest("[data-resume-builder-item]");
+      if (!card) return;
+      const type = card.dataset.resumeBuilderItem;
+      const values = {
+        experiences: {
+          title: card.querySelector("[name='company']")?.value.trim() || "未命名公司",
+          subtitle: card.querySelector("[name='position']")?.value.trim() || "补充职位后更容易识别"
+        },
+        projects: {
+          title: card.querySelector("[name='name']")?.value.trim() || "未命名项目",
+          subtitle: card.querySelector("[name='role']")?.value.trim() || "补充项目角色后更容易识别"
+        },
+        educations: {
+          title: card.querySelector("[name='school']")?.value.trim() || "未命名学校",
+          subtitle: card.querySelector("[name='degreeMajor']")?.value.trim() || "补充学历和专业后更容易识别"
+        }
+      };
+      const heading = values[type];
+      if (!heading) return;
+      const title = card.querySelector("[data-resume-item-title]");
+      const subtitle = card.querySelector("[data-resume-item-subtitle]");
+      if (title) title.textContent = heading.title;
+      if (subtitle) subtitle.textContent = heading.subtitle;
     }
 
     function renderResumeBuilderItems(type, items = []) {
@@ -22858,7 +23072,10 @@
       Object.entries(fields).forEach(([key, field]) => {
         draft[key] = field?.value || "";
       });
-      draft.avatarUrl = state.resumeBuilderDraft?.avatarUrl || careerProfileAvatarUrl(state.career?.profile || {});
+      draft.avatarRemoved = Boolean(state.resumeBuilderDraft?.avatarRemoved);
+      draft.avatarUrl = draft.avatarRemoved
+        ? ""
+        : (state.resumeBuilderDraft?.avatarUrl || careerProfileAvatarUrl(state.career?.profile || {}));
       draft.visibility = readResumeBuilderVisibilityFromDom();
       draft.experiences = syncResumeBuilderItemsFromDom("experiences");
       draft.projects = syncResumeBuilderItemsFromDom("projects");
@@ -22877,7 +23094,8 @@
       renderResumeBuilderSkillTags(draft.skills || "");
       state.resumeBuilderDraft = {
         ...draft,
-        avatarUrl: draft.avatarUrl || careerProfileAvatarUrl(state.career?.profile || {}),
+        avatarUrl: draft.avatarRemoved ? "" : (draft.avatarUrl || careerProfileAvatarUrl(state.career?.profile || {})),
+        avatarRemoved: Boolean(draft.avatarRemoved),
         customSections: normalizeResumeBuilderCustomSections(draft.customSections),
         visibility: normalizeResumeBuilderVisibility(draft.visibility),
         experiences: normalizeResumeBuilderItems(draft.experiences, "experiences"),
@@ -22891,6 +23109,7 @@
       renderResumeBuilderItems("educations", state.resumeBuilderDraft.educations);
       renderResumeBuilderCustomSections(state.resumeBuilderDraft.customSections);
       syncResumeBuilderTemplateCards(state.resumeBuilderDraft.template || "classic");
+      renderResumeBuilderAvatarEditor(state.resumeBuilderDraft);
       renderResumeBuilderPreview(state.resumeBuilderDraft);
     }
 
@@ -23389,30 +23608,78 @@
     }
 
     function resumeBuilderLayoutShell() {
-      return el.resumeBuilderSplitter?.closest(".resume-builder-layout");
+      return el.resumeBuilderSplitter?.closest(".resume-builder-layout")
+        || el.resumeTemplateSplitter?.closest(".resume-builder-layout");
     }
 
-    function clampResumeBuilderEditorWidth(width, layout = resumeBuilderLayoutShell()) {
-      if (!layout) return Math.max(380, Math.min(640, Number(width) || 540));
-      const splitterWidth = el.resumeBuilderSplitter?.offsetWidth || 14;
+    function resumeBuilderLayoutMetrics(layout = resumeBuilderLayoutShell()) {
+      if (!layout) {
+        return {
+          available: 1320,
+          collapsed: false,
+          minEditor: 360,
+          minPreview: 420,
+          minTemplate: 260,
+          maxTemplate: 520
+        };
+      }
       const styles = getComputedStyle(layout);
       const gap = Number.parseFloat(styles.columnGap || styles.gap || "10") || 10;
-      const sidebarWidth = el.resumeTemplateSidebar?.offsetWidth || 0;
-      const available = layout.clientWidth - splitterWidth - sidebarWidth - gap * 3;
-      const minEditor = Math.min(420, Math.max(340, available * 0.32));
-      const minPreview = Math.min(640, Math.max(460, available * 0.42));
-      const maxEditor = Math.max(minEditor, available - minPreview);
-      return Math.round(Math.max(minEditor, Math.min(maxEditor, Number(width) || 540)));
+      const splitterWidth = el.resumeBuilderSplitter?.offsetWidth || 14;
+      const collapsed = layout.classList.contains("is-template-sidebar-collapsed");
+      const splitterCount = collapsed ? 1 : 2;
+      const gapCount = collapsed ? 3 : 4;
+      const available = Math.max(0, layout.clientWidth - splitterWidth * splitterCount - gap * gapCount);
+      const minEditor = Math.min(420, Math.max(340, available * 0.28));
+      const minPreview = Math.min(620, Math.max(420, available * 0.34));
+      const minTemplate = collapsed ? 46 : Math.min(300, Math.max(240, available * 0.18));
+      const maxTemplate = collapsed ? 46 : Math.max(minTemplate, Math.min(620, available - minEditor - minPreview));
+      return { available, collapsed, minEditor, minPreview, minTemplate, maxTemplate };
     }
 
-    function setResumeBuilderEditorWidth(width, options = {}) {
+    function readResumeBuilderLayoutWidth(prop, fallback = 0) {
+      const layout = resumeBuilderLayoutShell();
+      if (!layout) return fallback;
+      const value = Number.parseFloat(getComputedStyle(layout).getPropertyValue(prop) || "");
+      return Number.isFinite(value) ? value : fallback;
+    }
+
+    function clampResumeBuilderLayoutWidths(widths = {}, layout = resumeBuilderLayoutShell()) {
+      const metrics = resumeBuilderLayoutMetrics(layout);
+      let templateWidth = metrics.collapsed
+        ? 46
+        : Number(widths.templateWidth ?? readResumeBuilderLayoutWidth("--resume-template-width", el.resumeTemplateSidebar?.offsetWidth || 320));
+      templateWidth = Math.max(metrics.minTemplate, Math.min(metrics.maxTemplate, templateWidth || 320));
+
+      let editorWidth = Number(widths.editorWidth ?? readResumeBuilderLayoutWidth("--resume-editor-width", 540));
+      const maxEditor = Math.max(metrics.minEditor, metrics.available - templateWidth - metrics.minPreview);
+      editorWidth = Math.max(metrics.minEditor, Math.min(maxEditor, editorWidth || 540));
+
+      const maxTemplateForEditor = metrics.collapsed
+        ? 46
+        : Math.max(metrics.minTemplate, metrics.available - editorWidth - metrics.minPreview);
+      templateWidth = Math.max(metrics.minTemplate, Math.min(maxTemplateForEditor, templateWidth));
+
+      return {
+        editorWidth: Math.round(editorWidth),
+        templateWidth: Math.round(templateWidth)
+      };
+    }
+
+    function setResumeBuilderLayoutWidths(widths = {}, options = {}) {
       const layout = resumeBuilderLayoutShell();
       if (!layout || !layout.clientWidth) return;
-      const clamped = clampResumeBuilderEditorWidth(width, layout);
-      layout.style.setProperty("--resume-editor-width", `${clamped}px`);
+      const clamped = clampResumeBuilderLayoutWidths(widths, layout);
+      layout.style.setProperty("--resume-editor-width", `${clamped.editorWidth}px`);
+      if (!layout.classList.contains("is-template-sidebar-collapsed")) {
+        layout.style.setProperty("--resume-template-width", `${clamped.templateWidth}px`);
+      }
       if (options.persist) {
         try {
-          localStorage.setItem("jobpal_resume_builder_editor_width", String(clamped));
+          localStorage.setItem("jobpal_resume_builder_editor_width", String(clamped.editorWidth));
+          if (!layout.classList.contains("is-template-sidebar-collapsed")) {
+            localStorage.setItem("jobpal_resume_builder_template_width_compact", String(clamped.templateWidth));
+          }
         } catch (error) {
           // Local storage can be unavailable in private browsing; resizing still works for the session.
         }
@@ -23420,35 +23687,60 @@
       refreshResumeBuilderPreviewLayout();
     }
 
+    function setResumeBuilderEditorWidth(width, options = {}) {
+      setResumeBuilderLayoutWidths({ editorWidth: width }, options);
+    }
+
+    function setResumeBuilderTemplateWidth(width, options = {}) {
+      setResumeBuilderLayoutWidths({ templateWidth: width }, options);
+    }
+
     function restoreResumeBuilderEditorWidth() {
       const layout = resumeBuilderLayoutShell();
       if (!layout) return;
-      let saved = NaN;
+      let savedEditor = NaN;
+      let savedTemplate = NaN;
       try {
-        saved = Number.parseFloat(localStorage.getItem("jobpal_resume_builder_editor_width") || "");
+        savedEditor = Number.parseFloat(localStorage.getItem("jobpal_resume_builder_editor_width") || "");
+        savedTemplate = Number.parseFloat(localStorage.getItem("jobpal_resume_builder_template_width_compact") || "");
       } catch (error) {
-        saved = NaN;
+        savedEditor = NaN;
+        savedTemplate = NaN;
       }
-      setResumeBuilderEditorWidth(Number.isFinite(saved) ? saved : 540);
+      setResumeBuilderLayoutWidths({
+        editorWidth: Number.isFinite(savedEditor) ? savedEditor : 540,
+        templateWidth: Number.isFinite(savedTemplate) ? savedTemplate : 320
+      });
     }
 
     function updateResumeBuilderEditorWidthFromPointer(event, options = {}) {
       const layout = resumeBuilderLayoutShell();
       if (!layout) return;
-      const rect = layout.getBoundingClientRect();
-      setResumeBuilderEditorWidth(event.clientX - rect.left, options);
+      const target = state.resumeBuilderResizingLayout || "editor";
+      const startX = Number(state.resumeBuilderResizeStartX);
+      const startEditor = Number(state.resumeBuilderResizeStartEditorWidth);
+      const startTemplate = Number(state.resumeBuilderResizeStartTemplateWidth);
+      const delta = Number.isFinite(startX) ? event.clientX - startX : 0;
+      if (target === "template") {
+        setResumeBuilderTemplateWidth((Number.isFinite(startTemplate) ? startTemplate : 320) - delta, options);
+        return;
+      }
+      setResumeBuilderEditorWidth((Number.isFinite(startEditor) ? startEditor : 540) + delta, options);
     }
 
     function beginResumeBuilderLayoutResize(event) {
       const layout = resumeBuilderLayoutShell();
       if (!layout) return;
       event.preventDefault();
-      state.resumeBuilderResizingLayout = true;
+      state.resumeBuilderResizingLayout = event.currentTarget?.dataset?.resumeResize || "editor";
+      state.resumeBuilderResizeStartX = event.clientX;
+      state.resumeBuilderResizeStartEditorWidth = readResumeBuilderLayoutWidth("--resume-editor-width", el.resumeBuilderSplitter?.previousElementSibling?.offsetWidth || 540);
+      state.resumeBuilderResizeStartTemplateWidth = readResumeBuilderLayoutWidth("--resume-template-width", el.resumeTemplateSidebar?.offsetWidth || 320);
       layout.classList.add("is-resizing");
       document.body.classList.add("is-resizing-resume-layout");
       updateResumeBuilderEditorWidthFromPointer(event);
       try {
-        el.resumeBuilderSplitter?.setPointerCapture?.(event.pointerId);
+        event.currentTarget?.setPointerCapture?.(event.pointerId);
       } catch (error) {
         // Pointer capture is a convenience; document-level listeners finish the drag if capture is unavailable.
       }
@@ -23456,10 +23748,13 @@
 
     function endResumeBuilderLayoutResize(event) {
       if (!state.resumeBuilderResizingLayout) return;
-      state.resumeBuilderResizingLayout = false;
       resumeBuilderLayoutShell()?.classList.remove("is-resizing");
       document.body.classList.remove("is-resizing-resume-layout");
       if (event?.clientX != null) updateResumeBuilderEditorWidthFromPointer(event, { persist: true });
+      state.resumeBuilderResizingLayout = false;
+      state.resumeBuilderResizeStartX = null;
+      state.resumeBuilderResizeStartEditorWidth = null;
+      state.resumeBuilderResizeStartTemplateWidth = null;
     }
 
     function resumeBuilderItemsToText(items, type, options = {}) {
@@ -25415,7 +25710,7 @@
       const avatarInput = event.target.closest("[data-profile-avatar-input]");
       if (!avatarInput) return;
       const file = avatarInput.files?.[0];
-      if (file) openProfileAvatarCropper(file);
+      if (file) openProfileAvatarCropper(file, { source: avatarInput.dataset.profileAvatarInput || "profile" });
       avatarInput.value = "";
     });
     el.closeProfileAvatarCropButton?.addEventListener("click", closeProfileAvatarCropper);
@@ -25494,13 +25789,29 @@
     }, true);
     el.resumeBuilderForm?.addEventListener("input", (event) => {
       if (event.target.closest("[data-resume-skill-editor]")) return;
+      syncResumeBuilderItemHeading(event.target);
       refreshResumeBuilderFromForm("正在编辑，预览已更新。");
     });
     el.resumeBuilderForm?.addEventListener("change", (event) => {
+      const avatarInput = event.target.closest("[data-profile-avatar-input]");
+      if (avatarInput) {
+        const file = avatarInput.files?.[0];
+        if (file) openProfileAvatarCropper(file, { source: avatarInput.dataset.profileAvatarInput || "profile" });
+        avatarInput.value = "";
+        return;
+      }
       if (event.target.matches("[name='isCurrent']")) updateResumeBuilderCurrentDateField(event.target);
       refreshResumeBuilderFromForm();
     });
-    el.resumeBuilderSplitter?.addEventListener("pointerdown", beginResumeBuilderLayoutResize);
+    el.resumeBuilderAvatarRemoveButton?.addEventListener("click", () => {
+      setResumeBuilderAvatarUrl("", {
+        removed: true,
+        status: "已从简历中移除照片。保存档案后会同步更新职业档案。"
+      });
+    });
+    [el.resumeBuilderSplitter, el.resumeTemplateSplitter].forEach((splitter) => {
+      splitter?.addEventListener("pointerdown", beginResumeBuilderLayoutResize);
+    });
     el.resumeBuilderSplitter?.addEventListener("keydown", (event) => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
@@ -25515,6 +25826,21 @@
         return;
       }
       setResumeBuilderEditorWidth(current + (event.key === "ArrowRight" ? 24 : -24), { persist: true });
+    });
+    el.resumeTemplateSplitter?.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const layout = resumeBuilderLayoutShell();
+      const current = Number.parseFloat(getComputedStyle(layout).getPropertyValue("--resume-template-width")) || 320;
+      if (event.key === "Home") {
+        setResumeBuilderTemplateWidth(260, { persist: true });
+        return;
+      }
+      if (event.key === "End") {
+        setResumeBuilderTemplateWidth(620, { persist: true });
+        return;
+      }
+      setResumeBuilderTemplateWidth(current + (event.key === "ArrowLeft" ? 24 : -24), { persist: true });
     });
     el.resumeBuilderTemplate?.addEventListener("change", () => {
       syncResumeBuilderTemplateCards(el.resumeBuilderTemplate.value || "classic");

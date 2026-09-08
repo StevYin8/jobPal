@@ -157,7 +157,7 @@ struct DataImportExportView: View {
                     iCloudSyncSection
                     
                     // 数据库同步区域
-                    databaseSyncSection
+                    if TrackerFeatureFlags.databaseSync { databaseSyncSection }
                     
                     // 手动导入导出标题
                     VStack(spacing: 8) {
@@ -193,11 +193,6 @@ struct DataImportExportView: View {
                             
                             // 导出按钮
                             Button(action: {
-                                // 检查免费版限制
-                                if !dataManager.canUseDataImportExport() {
-                                    showingUpgradePrompt = true
-                                    return
-                                }
                                 exportData()
                             }) {
                                 HStack {
@@ -249,11 +244,6 @@ struct DataImportExportView: View {
                             
                             // 导入按钮
                             Button(action: {
-                                // 检查免费版限制
-                                if !dataManager.canUseDataImportExport() {
-                                    showingUpgradePrompt = true
-                                    return
-                                }
                                 showingImportPicker = true
                             }) {
                                 HStack {
@@ -534,12 +524,6 @@ struct DataImportExportView: View {
                     Toggle("", isOn: Binding(
                         get: { dataManager.iCloudSyncEnabled },
                         set: { newValue in
-                            // 只有在打开同步时才检查会员状态
-                            if newValue && !dataManager.canUseDataImportExport() {
-                                showingUpgradePrompt = true
-                                return
-                            }
-                            
                             // 检查 iCloud 可用性（仅在打开时）
                             if newValue && !cloudKitSyncManager.iCloudAvailable {
                                 showAlert("data.sync.icloud.error".localized, "data.sync.icloud.unavailable".localized)

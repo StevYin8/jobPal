@@ -13,7 +13,9 @@ struct AddJobView: View {
     
     @State private var companyName = ""
     @State private var position = ""
-    @State private var status = JobStatus.wishlist
+    @State private var hasApplied = false
+    @State private var sourceType = ApplicationSourceType.manual
+    @State private var selectedResumeID: UUID?
     @State private var applicationDate: Date? = nil
     @State private var salary = ""
     @State private var location = ""
@@ -42,9 +44,11 @@ struct AddJobView: View {
         if let job = job {
             _companyName = State(initialValue: job.companyName)
             _position = State(initialValue: job.position)
-            _status = State(initialValue: job.status)
+            _hasApplied = State(initialValue: job.status != .wishlist)
+            _sourceType = State(initialValue: job.sourceType ?? .manual)
+            _selectedResumeID = State(initialValue: job.resumeVersionID ?? job.selectedResumeId)
             _applicationDate = State(initialValue: job.applicationDate ?? Date())
-            _salary = State(initialValue: job.salary ?? "")
+            _salary = State(initialValue: job.salary)
             _location = State(initialValue: job.location ?? "")
             _description = State(initialValue: job.description ?? "")
             _notes = State(initialValue: job.notes ?? "")
@@ -62,8 +66,8 @@ struct AddJobView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                // AI 智能解析入口（仅在新建模式显示）
-                if !isEditing {
+                // 保留旧实现以便回滚，轻量记录模式默认隐藏 AI 解析。
+                if !isEditing && TrackerFeatureFlags.aiJobParsing {
                     Button(action: {
                         if dataManager.isSubscriptionActive {
                             showingAIParseSheet = true
@@ -125,14 +129,24 @@ struct AddJobView: View {
                             .cornerRadius(10)
                     }
                     
-                    FormFieldView(label: LocalizedStrings.addJobStatus.localized) {
-                        UnifiedProgressTrackView(selectedStatus: $status, jobId: job?.id, isInteractive: true)
-                            .environmentObject(dataManager)
-                            .padding(.vertical, 8)
+                }
+
+                FormSectionView(title: "addjob.application.info".localized) {
+                    if !isEditing {
+                        FormFieldView(label: "addjob.application.question".localized) {
+                            Picker("addjob.application.question".localized, selection: $hasApplied) {
+                                Text("addjob.application.pending".localized).tag(false)
+                                Text("addjob.application.applied".localized).tag(true)
+                            }
+                            .pickerStyle(.segmented)
+
+                            Text(hasApplied ? "addjob.application.applied.hint".localized : "addjob.application.pending.hint".localized)
+                                .font(.system(size: 13))
+                                .foregroundColor(Color.secondaryText)
+                        }
                     }
-                    
-                    // 申请日期：只有在状态不是愿望清单时才显示
-                    if status != .wishlist {
+
+                    if hasApplied {
                         FormFieldView(label: LocalizedStrings.addJobDate.localized) {
                             DatePicker(
                                 LocalizedStrings.addJobDatePicker.localized,
@@ -147,6 +161,26 @@ struct AddJobView: View {
                             .padding(.horizontal, 16)
                             .background(Color(hex: "F5F5F5"))
                             .cornerRadius(10)
+                        }
+                    }
+
+                    FormFieldView(label: "addjob.source".localized) {
+                        Picker("addjob.source".localized, selection: $sourceType) {
+                            ForEach(ApplicationSourceType.allCases) { source in
+                                Text(source.displayName).tag(source)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                    }
+                    if hasApplied && !dataManager.resumes.isEmpty {
+                        FormFieldView(label: "addjob.resume".localized) {
+                            Picker("addjob.resume".localized, selection: $selectedResumeID) {
+                                Text("addjob.resume.none".localized).tag(UUID?.none)
+                                ForEach(dataManager.resumes) { resume in
+                                    Text(resume.versionName).tag(UUID?.some(resume.id))
+                                }
+                            }
+                            .pickerStyle(.menu)
                         }
                     }
                 }
@@ -306,37 +340,27 @@ struct AddJobView: View {
         }
     }
     
-    // 获取状态对应的颜色
-    private func statusColor(for status: JobStatus) -> Color {
-        switch status {
-        case .wishlist:
-            return Color(hex: "2196F3") // 蓝色
-        case .applied:
-            return Color(hex: "FF9800") // 橙色
-        case .interviewing:
-            return Color(hex: "9C27B0") // 紫色
-        case .offer:
-            return Color(hex: "4CAF50") // 绿色
-        case .rejected:
-            return Color(hex: "F44336") // 红色
-        }
-    }
-    
     private func saveJob() {
         if let existingJob = job {
             // 编辑模式：更新现有职位
             var updatedJob = existingJob
             updatedJob.companyName = companyName
             updatedJob.position = position
-            updatedJob.status = status
+            updatedJob.sourceType = sourceType
+            updatedJob.sourceURL = jobUrl.isEmpty ? nil : jobUrl
+            updatedJob.selectedResumeId = selectedResumeID
+            updatedJob.resumeVersionID = selectedResumeID
             updatedJob.applicationDate = applicationDate
             updatedJob.salary = salary
             updatedJob.location = location.isEmpty ? nil : location
             updatedJob.description = description.isEmpty ? nil : description
+            if descriptionType == .text {
+                updatedJob.jobDescriptionSnapshot = description.isEmpty ? nil : description
+                updatedJob.snapshotCapturedAt = description.isEmpty ? nil : (updatedJob.snapshotCapturedAt ?? Date())
+            }
             updatedJob.notes = notes.isEmpty ? nil : notes
             updatedJob.jobUrl = jobUrl.isEmpty ? nil : jobUrl
             updatedJob.descriptionType = descriptionType
-            
             // 处理图片保存
             if descriptionType == .images && !descriptionImages.isEmpty {
                 // 删除旧图片
@@ -374,16 +398,15 @@ struct AddJobView: View {
                 imagePaths = JobDescriptionImageManager.shared.saveImages(descriptionImages, forJobId: jobId)
             }
             
-            // 根据状态决定是否设置申请日期
-            // 如果状态是愿望清单，不设置申请日期
-            // 如果状态是已申请或更高，设置申请日期
-            let finalApplicationDate: Date? = status == .wishlist ? nil : (applicationDate ?? Date())
+            let initialStatus: JobStatus = hasApplied ? .applied : .wishlist
+            let initialStage: ApplicationStage = hasApplied ? .applied : .saved
+            let finalApplicationDate: Date? = hasApplied ? (applicationDate ?? Date()) : nil
             
             let newJob = Job(
                 id: jobId,
                 companyName: companyName,
                 position: position,
-                status: status,
+                status: initialStatus,
                 interviews: [],
                 applicationDate: finalApplicationDate,
                 salary: salary,
@@ -393,65 +416,21 @@ struct AddJobView: View {
                 jobUrl: jobUrl.isEmpty ? nil : jobUrl,
                 descriptionType: descriptionType,
                 descriptionImagePaths: imagePaths
+                , detailedStage: initialStage
+                , sourceType: sourceType
+                , sourceURL: jobUrl.isEmpty ? nil : jobUrl
+                , resumeVersionID: selectedResumeID
+                , jobDescriptionSnapshot: descriptionType == .text && !description.isEmpty ? description : nil
+                , snapshotCapturedAt: descriptionType == .text && !description.isEmpty ? Date() : nil
             )
-            dataManager.addJob(newJob)
+            var trackedJob = newJob
+            let now = Date()
+            trackedJob.applicationEvents.append(ApplicationEvent(applicationID: trackedJob.id, eventType: hasApplied ? .applied : .saved, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: initialStage.displayName, stage: initialStage))
+            dataManager.addJob(trackedJob)
             presentationMode.wrappedValue.dismiss()
         }
     }
-}
 
-// 状态选择按钮
-struct StatusButton: View {
-    let title: String
-    let isSelected: Bool
-    let color: Color
-    let action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                .padding(.vertical, 8)
-                .padding(.horizontal, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(isSelected ? Color(hex: "2196F3").opacity(0.1) : Color.clear)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(isSelected ? Color(hex: "2196F3") : Color.gray.opacity(0.3), lineWidth: 1)
-                        )
-                )
-        }
-        .buttonStyle(PlainButtonStyle())
-        .foregroundColor(isSelected ? Color(hex: "2196F3") : .gray)
-    }
-}
-
-// 面试类型选择按钮，更紧凑的版本
-struct CompactStatusButton: View {
-    let title: String
-    let isSelected: Bool
-    let color: Color
-    let action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                .padding(.vertical, 6)
-                .padding(.horizontal, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(isSelected ? Color(hex: "2196F3").opacity(0.1) : Color.clear)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(isSelected ? Color(hex: "2196F3") : Color.gray.opacity(0.3), lineWidth: 1)
-                        )
-                )
-        }
-        .buttonStyle(PlainButtonStyle())
-        .foregroundColor(isSelected ? Color(hex: "2196F3") : .gray)
-    }
 }
 
 struct FormSectionView<Content: View>: View {

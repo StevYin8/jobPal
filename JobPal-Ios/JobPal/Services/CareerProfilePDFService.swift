@@ -56,6 +56,10 @@ private struct PDFPageWriter {
     private let accentColor = UIColor(red: 0.05, green: 0.35, blue: 0.95, alpha: 1)
     private let dividerColor = UIColor(red: 0.84, green: 0.88, blue: 0.94, alpha: 1)
 
+    init(context: UIGraphicsPDFRendererContext) {
+        self.context = context
+    }
+
     mutating func beginPage() {
         context.beginPage()
         y = margin

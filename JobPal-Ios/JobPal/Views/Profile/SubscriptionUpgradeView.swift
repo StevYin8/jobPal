@@ -187,30 +187,10 @@ struct SubscriptionUpgradeView: View {
                         )
 
                         FeatureComparisonRow(
-                            feature: "subscription.database.sync".localized,
-                            freeValue: "subscription.database.sync.free".localized,
-                            proValue: "subscription.database.sync.pro".localized
-                        )
-                        
-                        FeatureComparisonRow(
                             feature: "subscription.data.export".localized,
-                            freeValue: "subscription.data.export.not.supported".localized,
-                            proValue: "subscription.data.export.supported".localized
-                        )
-                        
-                        FeatureComparisonRow(
-                            feature: "subscription.ai.assistant".localized,
-                            freeValue: "subscription.ai.limit".localized,
-                            proValue: "subscription.ai.unlimited".localized,
-                            isAIFeature: true
-                        )
-                        
-                        FeatureComparisonRow(
-                            feature: "subscription.ai.parsing".localized,
-                            freeValue: "subscription.ai.parsing.not.supported".localized,
-                            proValue: "subscription.ai.parsing.supported".localized,
-                            isLast: true,
-                            isAIFeature: true
+                            freeValue: "subscription.data.export.supported".localized,
+                            proValue: "subscription.data.export.supported".localized,
+                            isLast: true
                         )
                         
                     }

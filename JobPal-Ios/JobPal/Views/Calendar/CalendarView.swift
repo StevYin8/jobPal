@@ -26,6 +26,17 @@ struct CalendarView: View {
         dataManager.getActiveInterviews().sorted { $0.date < $1.date }
     }
 
+    private var datedNextActions: [CalendarActionItem] {
+        dataManager.jobs.compactMap { job in
+            guard !job.isArchived, let action = job.nextAction, action.dueAt != nil, !action.isCompleted else { return nil }
+            return CalendarActionItem(job: job, action: action)
+        }.sorted { ($0.action.dueAt ?? .distantFuture) < ($1.action.dueAt ?? .distantFuture) }
+    }
+
+    private var nextActionsForSelectedDate: [CalendarActionItem] {
+        datedNextActions.filter { Calendar.current.isDate($0.action.dueAt ?? .distantPast, inSameDayAs: selectedDate) }
+    }
+
     private var publicEventsForSelectedDate: [PublicTimelineEvent] {
         dataManager.publicEvents(on: selectedDate)
     }
@@ -107,7 +118,8 @@ struct CalendarView: View {
                         selectedDate: $selectedDate,
                         isMinimized: $isCalendarMinimized,
                         interviews: dataManager.getActiveInterviews(),
-                        publicEvents: dataManager.publicTimelineEvents
+                        publicEvents: dataManager.publicTimelineEvents,
+                        nextActionDates: datedNextActions.compactMap { $0.action.dueAt }
                     )
                     .padding(.bottom, 8)
                     .onChange(of: selectedDate) { _ in
@@ -171,7 +183,7 @@ struct CalendarView: View {
     }
 
     private var sectionTitle: String {
-        if dataManager.currentMode == .publicTrack {
+        if TrackerFeatureFlags.publicTrack && dataManager.currentMode == .publicTrack {
             return isCalendarMinimized ? "考试与报名时间线" : "所选日期的关键节点"
         }
         return isCalendarMinimized ? LocalizedStrings.calendarUpcoming.localized : LocalizedStrings.calendarToday.localized
@@ -179,7 +191,7 @@ struct CalendarView: View {
 
     @ViewBuilder
     private var eventListContent: some View {
-        if dataManager.currentMode == .publicTrack {
+        if TrackerFeatureFlags.publicTrack && dataManager.currentMode == .publicTrack {
             if isCalendarMinimized {
                 ForEach(allPublicEvents) { event in
                     Button(action: { selectedPublicEvent = event }) {
@@ -202,6 +214,9 @@ struct CalendarView: View {
             }
         } else {
             if isCalendarMinimized {
+                ForEach(datedNextActions) { item in
+                    CalendarNextActionItemView(job: item.job, action: item.action).padding(.horizontal, 16)
+                }
                 ForEach(allInterviews) { interview in
                     Button(action: { selectedInterview = interview }) {
                         CalendarInterviewItemView(interview: interview)
@@ -209,10 +224,13 @@ struct CalendarView: View {
                     }
                     .buttonStyle(PlainButtonStyle())
                 }
-            } else if interviewsForSelectedDate.isEmpty {
+            } else if interviewsForSelectedDate.isEmpty && nextActionsForSelectedDate.isEmpty {
                 NoInterviewsView()
                     .padding(.top, 8)
             } else {
+                ForEach(nextActionsForSelectedDate) { item in
+                    CalendarNextActionItemView(job: item.job, action: item.action).padding(.horizontal, 16)
+                }
                 ForEach(interviewsForSelectedDate) { interview in
                     Button(action: { selectedInterview = interview }) {
                         CalendarInterviewItemView(interview: interview)
@@ -233,6 +251,7 @@ struct CalendarGridView: View {
     @Binding var isMinimized: Bool
     let interviews: [Interview]
     let publicEvents: [PublicTimelineEvent]
+    let nextActionDates: [Date]
     
     private let columns = Array(repeating: GridItem(.flexible()), count: 7)
     
@@ -328,8 +347,41 @@ struct CalendarGridView: View {
         if hasInterview(on: day.date) {
             return Color(hex: "0088FF")
         }
+        if nextActionDates.contains(where: { Calendar.current.isDate($0, inSameDayAs: day.date) }) {
+            return Color(hex: "FF9500")
+        }
         return .clear
     }
+}
+
+struct CalendarNextActionItemView: View {
+    let job: Job
+    let action: NextAction
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Image(systemName: "checklist")
+                .foregroundColor(action.isOverdue ? .red : Color(hex: "FF9500"))
+                .frame(width: 40)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(action.title).font(.system(size: 16, weight: .medium))
+                Text("\(job.companyName) · \(job.position)").font(.caption).foregroundColor(.secondary)
+                if let dueAt = action.dueAt {
+                    Text(dueAt.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundColor(action.isOverdue ? .red : .secondary)
+                }
+            }
+            Spacer()
+        }
+        .padding(16)
+        .background(Color.secondaryBackground)
+        .cornerRadius(12)
+    }
+}
+
+private struct CalendarActionItem: Identifiable {
+    let job: Job
+    let action: NextAction
+    var id: UUID { action.id }
 }
 
 struct CalendarDay: Identifiable {

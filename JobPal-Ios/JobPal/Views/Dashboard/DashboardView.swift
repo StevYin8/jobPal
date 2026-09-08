@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DashboardView: View {
     @EnvironmentObject var dataManager: DataManager
+    @ObservedObject private var mailManager = MailTrackingManager.shared
     @State private var searchText = ""
     @State private var selectedStatus: JobStatus? = nil
     @State private var showingUpgradePrompt = false
@@ -97,7 +98,7 @@ struct DashboardView: View {
     }
     
     var body: some View {
-        if dataManager.currentMode == .publicTrack {
+        if TrackerFeatureFlags.publicTrack && dataManager.currentMode == .publicTrack {
             PublicTrackDashboardView()
                 .environmentObject(dataManager)
         } else {
@@ -106,6 +107,16 @@ struct DashboardView: View {
                 .ignoresSafeArea(.all, edges: .bottom)
             
             VStack(spacing: 0) {
+                if dataManager.migrationRecoveryError != nil {
+                    Label("数据升级备份失败，已保留旧数据且暂停迁移；请先在“我的 > 数据同步”导出备份。", systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundColor(.red)
+                        .padding(12)
+                        .background(Color.red.opacity(0.08))
+                        .cornerRadius(10)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                }
                 // 示例数据横幅
                 if dataManager.hasSampleData() {
                     SampleDataBanner(onClear: {
@@ -113,6 +124,53 @@ struct DashboardView: View {
                             dataManager.clearSampleData()
                         }
                     })
+                    .padding(.top, 8)
+                }
+
+                if let item = dataManager.pendingShareImports.first {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("待导入的职位").font(.headline)
+                            Text(item.url?.host ?? item.text ?? "分享内容").font(.caption).lineLimit(1)
+                        }
+                        Spacer()
+                        Button("忽略") { dataManager.discardShareImport(item) }
+                        Button("导入") { dataManager.acceptShareImport(item) }.buttonStyle(.borderedProminent)
+                    }
+                    .padding(12)
+                    .background(Color.secondaryBackground)
+                    .cornerRadius(12)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                }
+
+                if TrackerFeatureFlags.emailConnections,
+                   !mailManager.connections.isEmpty || !mailManager.pendingCandidates.isEmpty {
+                    NavigationLink(destination: PendingMailCandidatesView().environmentObject(dataManager)) {
+                        HStack(spacing: 12) {
+                            Image(systemName: mailManager.isSyncing ? "arrow.triangle.2.circlepath" : "envelope.badge")
+                                .foregroundColor(.accentColor)
+                                .frame(width: 32, height: 32)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("mail.pending.card.title".localized).font(.headline).foregroundColor(.primary)
+                                Text(mailManager.pendingCandidates.isEmpty ? "mail.pending.card.synced".localized : String(format: "mail.pending.card.count".localized, mailManager.pendingCandidates.count))
+                                    .font(.caption).foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            if !mailManager.pendingCandidates.isEmpty {
+                                Text("\(mailManager.pendingCandidates.count)")
+                                    .font(.caption.bold()).foregroundColor(.white)
+                                    .padding(.horizontal, 8).padding(.vertical, 4)
+                                    .background(Color.accentColor).clipShape(Capsule())
+                            }
+                            Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
+                        }
+                        .padding(12)
+                        .background(Color.secondaryBackground)
+                        .cornerRadius(12)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 16)
                     .padding(.top, 8)
                 }
 
@@ -173,6 +231,10 @@ struct DashboardView: View {
                         .padding(.top, 8)
                         .padding(.bottom, 100) // 底部增加更多padding给TabBar留空间
                         .animation(.easeInOut(duration: 0.2), value: filteredJobs.count)
+                    }
+                    .refreshable {
+                        guard TrackerFeatureFlags.emailConnections else { return }
+                        await mailManager.syncAll(jobs: dataManager.jobs, isPro: dataManager.isSubscriptionActive)
                     }
                 }
             }

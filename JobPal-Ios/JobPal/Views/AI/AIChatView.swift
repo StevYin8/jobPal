@@ -2114,7 +2114,7 @@ struct JojoMemoryView: View {
 
     private func memoryActionButton(_ title: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
         let isNeutral = title == "编辑"
-        Button(action: action) {
+        return Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
                 Text(title)

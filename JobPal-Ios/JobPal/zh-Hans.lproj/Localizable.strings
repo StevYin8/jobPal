@@ -44,19 +44,19 @@
 "dashboard.select.action" = "选择操作";
 
 /* Job Status */
-"status.wishlist" = "意愿清单";
+"status.wishlist" = "待投递";
 "status.applied" = "已申请";
 "status.interviewing" = "面试中";
 "status.offer" = "已录用";
 "status.rejected" = "已中止";
-"status.wishlist.short" = "意愿";
+"status.wishlist.short" = "待投";
 "status.applied.short" = "申请";
 "status.interviewing.short" = "面试";
 "status.offer.short" = "录用";
 "status.rejected.short" = "中止";
 
 /* Status Short Names */
-"status.wishlist.short" = "意愿";
+"status.wishlist.short" = "待投";
 "status.applied.short" = "申请";
 "status.interviewing.short" = "面试";
 "status.offer.short" = "录用";
@@ -86,6 +86,15 @@
 "addjob.position" = "职位名称";
 "addjob.position.placeholder" = "请输入职位名称";
 "addjob.status" = "职位状态";
+"addjob.application.info" = "投递信息";
+"addjob.application.question" = "这个职位投递了吗？";
+"addjob.application.pending" = "还没有";
+"addjob.application.applied" = "已投递";
+"addjob.application.pending.hint" = "保存后会放入「待投递」，投递后可在职位详情更新进度。";
+"addjob.application.applied.hint" = "补充投递日期和简历，后续进展由邮件或职位详情自动更新。";
+"addjob.source" = "职位来源";
+"addjob.resume" = "投递所用简历";
+"addjob.resume.none" = "未关联";
 "addjob.date" = "申请日期";
 "addjob.date.picker" = "选择日期";
 "addjob.salary.info" = "薪资信息";
@@ -158,7 +167,7 @@
 
 /* Analytics - Funnel */
 "analytics.funnel.title" = "求职漏斗";
-"analytics.funnel.wishlist" = "意愿清单";
+"analytics.funnel.wishlist" = "待投递";
 "analytics.funnel.applied" = "已申请";
 "analytics.funnel.round" = "第%d轮面试";
 "analytics.funnel.offer" = "已录用";
@@ -191,7 +200,7 @@
 "analytics.action.add.application" = "新增投递";
 "analytics.action.review.interview" = "复盘面试记录";
 "analytics.action.check.resume" = "查看简历管理";
-"analytics.action.view.wishlist" = "查看意愿清单";
+"analytics.action.view.wishlist" = "查看待投递职位";
 
 /* Analytics - Empty State */
 "analytics.empty.title" = "暂无求职数据";
@@ -227,7 +236,7 @@
 
 /* Subscription */
 "subscription.upgrade.title" = "升级至 JobPal Pro";
-"subscription.upgrade.subtitle" = "解锁全部功能，提升求职效率";
+"subscription.upgrade.subtitle" = "记录更多职位，并管理多个简历版本";
 "subscription.pro.title" = "JobPal Pro";
 "subscription.pro.thank.you" = "您已是Pro用户，感谢您的支持";
 "subscription.monthly" = "月度Pro版";
@@ -314,7 +323,7 @@
 "upgrade.prompt.message.job" = "免费版最多保留20个活跃职位。归档部分职位或升级到Pro版即可继续添加。";
 "upgrade.prompt.message.interview" = "免费版每个职位最多添加2个面试记录。升级到Pro版即可无限制添加面试记录，并享受更多高级功能。";
 "upgrade.prompt.message.ai" = "免费版每月可使用15次基础AI对话。AI简历匹配分析、智能解析JD、智能解析面试通知等高级功能为Pro版专属。";
-"upgrade.prompt.message.data" = "数据库同步会按免费版额度正常同步。手动导入导出是Pro版专属功能，升级后可解除额度限制并使用完整数据迁移能力。";
+"upgrade.prompt.message.data" = "所有用户都可以使用数据导入与导出。";
 "upgrade.prompt.message.resume" = "免费版最多保留1份简历。升级到Pro版即可管理多份简历，并使用更多简历智能能力。";
 "upgrade.prompt.upgrade" = "升级";
 "upgrade.prompt.cancel" = "取消";
@@ -348,9 +357,9 @@
 "job.unarchive.confirm" = "恢复";
 "job.unarchive.message" = "该职位已归档，是否要恢复并继续调整进度？";
 "job.progress.updated" = "进度更新于";
-"job.clear.application.date.title" = "确认切换到意愿清单";
+"job.clear.application.date.title" = "确认改为待投递";
 "job.clear.application.date.confirm" = "确认";
-"job.clear.application.date.message" = "切换到意愿清单将清除申请日期，是否确认？";
+"job.clear.application.date.message" = "改为待投递将清除申请日期，是否确认？";
 
 /* Language */
 "language.system" = "跟随系统";
@@ -518,6 +527,27 @@
 "resume.management.replace.file" = "更换文件";
 "resume.management.delete.confirm.title" = "确认删除";
 "resume.management.delete.confirm.message" = "确定要删除这份简历吗？此操作无法撤销。";
+"resume.profile.overwrite.title" = "重新解析这份简历？";
+"resume.profile.overwrite.resume" = "将使用《%@》";
+"resume.profile.overwrite.message" = "解析完成后，将用新结果替换当前职业档案中的相关内容。";
+"resume.profile.overwrite.scope" = "将覆盖职业定位、技能与经历等资料";
+"resume.profile.overwrite.confirm" = "重新解析并覆盖";
+"resume.profile.overwrite.cancel" = "暂不处理";
+"resume.profile.parse.title" = "正在更新职业档案";
+"resume.profile.parse.done.title" = "职业档案已更新";
+"resume.profile.parse.extracting" = "正在提取简历内容…";
+"resume.profile.parse.analyzing" = "正在识别技能与工作经历…";
+"resume.profile.parse.syncing" = "正在保存并同步资料…";
+"resume.profile.parse.completed" = "解析与保存均已完成";
+"resume.profile.parse.step.extract" = "提取";
+"resume.profile.parse.step.analyze" = "解析";
+"resume.profile.parse.step.sync" = "保存";
+"resume.profile.parse.keep.open" = "处理期间请保持当前页面开启";
+"resume.profile.parse.alert.title" = "职业档案解析";
+"resume.profile.parse.error.extract" = "未能从这份简历提取文本，请使用可复制文本的 PDF 或 TXT 简历。";
+"resume.profile.parse.error.empty" = "没有从这份简历解析到可写入职业档案的信息。";
+"resume.profile.parse.success" = "已根据《%@》重新解析并覆盖职业档案。";
+"resume.profile.parse.error.sync" = "已在本机覆盖职业档案，但同步到服务器失败，请稍后重试。";
 
 /* Data Sync */
 "data.sync.title" = "数据同步";
@@ -588,7 +618,7 @@
 "about.feature.resume" = "简历管理";
 "about.feature.resume.desc" = "多版本简历轻松切换";
 "about.feature.cross.platform" = "跨平台数据互联";
-"about.feature.cross.platform.desc" = "iOS与鸿蒙数据完全互通";
+"about.feature.cross.platform.desc" = "iOS与网页版数据完全互通";
 "about.contact.title" = "联系我们";
 "about.contact.email" = "电子邮件";
 "about.contact.xiaohongshu" = "开发者小红书";
@@ -703,7 +733,7 @@
 "dashboard.summary.interviewing" = "你正在冲刺 %d 家公司的中后期面试，加油！";
 "dashboard.summary.has.interviews" = "面试进展中，继续保持良好状态！";
 "dashboard.summary.applied.only" = "近期面试较少，适合增加主动投递 ☕️";
-"dashboard.summary.wishlist.only" = "意愿清单已准备好，开始投递吧！";
+"dashboard.summary.wishlist.only" = "待投递职位已准备好，开始投递吧！";
 "dashboard.summary.start" = "开始你的求职之旅吧！";
 
 /* Job Detail - Update Application Result */
@@ -902,11 +932,11 @@
 "onboarding.step2.desc" = "面试时间、地点一目了然，永不错过机会";
 "onboarding.step3.title" = "数据分析洞察";
 "onboarding.step3.desc" = "投递成功率、面试表现，用数据优化求职策略";
-"onboarding.step4.title" = "AI求职助手";
-"onboarding.step4.desc" = "简历优化、面试准备、求职建议，AI全程陪伴";
+"onboarding.step4.title" = "下一步，一眼看清";
+"onboarding.step4.desc" = "时间线、简历版本和提醒集中管理，核心记录能力离线可用";
 "onboarding.next" = "下一步";
 "onboarding.start" = "开始使用";
-"onboarding.start.login" = "登录开始使用";
+"onboarding.start.login" = "开始记录";
 "onboarding.skip" = "跳过介绍";
 "onboarding.load.sample" = "加载示例数据";
 "onboarding.load.sample.hint" = "先体验完整功能";
@@ -1746,11 +1776,11 @@
 "explore.detail.apply.title" = "申请职位";
 "explore.detail.apply.message" = "将跳转到原始招聘页面进行申请";
 "explore.detail.apply.confirm" = "前往申请";
-"explore.detail.add.wishlist.title" = "添加到意愿清单";
-"explore.detail.add.wishlist.message" = "将此职位添加到首页的意愿清单，方便后续跟踪求职进度";
+"explore.detail.add.wishlist.title" = "添加到待投递";
+"explore.detail.add.wishlist.message" = "将此职位添加到首页的待投递列表，方便后续跟踪求职进度";
 "explore.detail.add.wishlist.confirm" = "确认添加";
 "explore.detail.add.wishlist.success.title" = "添加成功";
-"explore.detail.add.wishlist.success.message" = "职位已添加到首页意愿清单，可在首页查看和管理";
+"explore.detail.add.wishlist.success.message" = "职位已添加到首页待投递列表，可在首页查看和管理";
 "explore.saved.title" = "我的收藏";
 "explore.saved.empty.title" = "暂无收藏";
 "explore.saved.empty.subtitle" = "在职位详情页点击爱心按钮，即可收藏感兴趣的职位";
@@ -1797,3 +1827,115 @@
 "job.edu.master" = "硕士";
 "job.edu.phd" = "博士";
 "job.edu.unlimited" = "不限";
+
+/* Mail tracking */
+"common.error" = "发生错误";
+"mail.connections.title" = "邮箱连接";
+"mail.connections.privacy" = "JobPal 只会直连你选择的邮箱服务商，不读取 Apple Mail。原始正文仅在本机内存中识别，不会上传到 JobPal 服务器。";
+"mail.connections.connected" = "已连接";
+"mail.connections.providers" = "连接邮箱服务商";
+"mail.connections.free.preview" = "免费版可任选一个邮箱预览最近 30 天、最多 10 条候选；Pro 支持持续增量同步，最多连接 3 个邮箱。";
+"mail.connections.disconnect.title" = "断开邮箱？";
+"mail.connections.disconnect" = "断开";
+"mail.connections.disconnect.oauth.message" = "将删除本机凭据、同步游标、排除规则和未确认候选。此邮箱还有 %d 条已确认事件，请选择是否保留。";
+"mail.connections.disconnect.imap.message" = "将删除本机授权码、同步游标、排除规则和未确认候选。此邮箱还有 %d 条已确认事件；之后仍需在邮箱后台撤销授权码。";
+"mail.connections.disconnect.keep.events" = "断开并保留事件";
+"mail.connections.disconnect.delete.events" = "断开并删除事件";
+"mail.connections.disconnect.complete" = "邮箱已断开";
+"mail.connections.disconnect.success" = "本地数据已删除，服务商授权也已撤销。";
+"mail.connections.disconnect.manual.revoke" = "本地数据已删除。请继续前往邮箱服务商设置移除 JobPal 权限或撤销授权码。";
+"mail.connections.open.security" = "打开服务商设置";
+"mail.timeline.undo" = "撤销";
+"mail.timeline.undo.title" = "撤销邮件更新？";
+"mail.timeline.undo.message" = "JobPal 会追加一条撤销事件并重新计算求职阶段，原事件仍保留在时间线历史中。";
+"mail.timeline.undo.linked.message" = "此更新创建了下一步行动，请选择保留该行动，或随邮件更新一并删除。";
+"mail.timeline.undo.keep.action" = "撤销并保留行动";
+"mail.timeline.undo.delete.action" = "撤销并删除行动";
+"mail.timeline.reversal.summary" = "已撤销邮件更新";
+"application.timeline.title" = "投递记录";
+"application.timeline.empty" = "暂无时间线事件";
+"next.action.title" = "下一步";
+"next.action.add" = "添加下一步行动";
+"next.action.placeholder" = "例如：准备面试 / 跟进 Recruiter";
+"next.action.set.due" = "设置截止时间";
+"next.action.due" = "截止时间";
+"next.action.reminder" = "提醒";
+"next.action.reminder.hour" = "提前 1 小时";
+"next.action.reminder.day" = "提前 1 天";
+"next.action.completed" = "已完成";
+"next.action.delete" = "删除下一步";
+"next.action.suggested.assessment" = "完成在线测评";
+"next.action.suggested.interview" = "准备并参加面试";
+"next.action.suggested.offer" = "回复 Offer";
+"next.action.suggested.followup" = "跟进招聘进度";
+"mail.connections.resume" = "继续";
+"mail.connections.pause" = "暂停";
+"mail.connections.sync.now" = "立即同步";
+"mail.connections.provider.unavailable" = "该邮箱服务暂时不可用，请稍后再试。";
+"mail.connections.setup.required" = "需要配置";
+"mail.connections.unavailable" = "暂不可用";
+"mail.connections.oauth.subtitle" = "官方 OAuth，只读访问";
+"mail.connections.imap.subtitle" = "客户端授权码，IMAPS 只读";
+"mail.connections.testflight" = "测试中";
+"mail.connections.connect" = "连接";
+"mail.connections.lookback.title" = "首次同步";
+"mail.connections.lookback.label" = "邮件回看范围";
+"mail.connections.lookback.days" = "%d 天";
+"mail.imap.explanation" = "请先在邮箱官网开启 IMAP，并为 JobPal 单独生成客户端授权码。请勿输入邮箱主密码。";
+"mail.imap.email" = "完整邮箱地址";
+"mail.imap.authorization.code" = "客户端授权码";
+"mail.imap.confirm.dedicated" = "我已为 JobPal 单独生成客户端授权码";
+"mail.imap.revocation.notice" = "授权码仍可读取邮箱内容。你可以随时在邮箱服务商后台撤销。";
+"mail.sync.idle" = "尚未同步";
+"mail.sync.syncing" = "同步中";
+"mail.sync.success" = "同步完成";
+"mail.sync.preview.complete" = "免费预览完成";
+"mail.sync.reauth" = "需要重新授权";
+"mail.sync.failed" = "同步失败";
+"mail.pending.title" = "待确认更新";
+"mail.pending.empty" = "没有待确认更新";
+"mail.pending.empty.subtitle" = "新邮件候选会在下次前台同步后显示在这里。";
+"mail.pending.accept.safe" = "接受全部高置信度普通更新";
+"mail.pending.unknown.company" = "待确认公司";
+"mail.pending.unknown.position" = "待确认职位";
+"mail.pending.other" = "可能相关";
+"mail.pending.accept" = "接受";
+"mail.pending.ignore" = "忽略";
+"mail.pending.not.job" = "不是求职邮件";
+"mail.pending.update" = "建议更新";
+"mail.pending.type" = "事件类型";
+"mail.pending.received" = "邮件时间";
+"mail.pending.match" = "关联职位";
+"mail.pending.application" = "职位记录";
+"mail.pending.create.new" = "创建新职位";
+"mail.pending.company" = "公司";
+"mail.pending.position" = "职位";
+"mail.pending.high.risk" = "Offer、拒绝和职位关闭属于高风险更新，确认后才会改变进度。";
+"mail.pending.confirm" = "确认邮件更新";
+"mail.pending.card.title" = "邮箱自动整理";
+"mail.pending.card.synced" = "已同步，没有待确认更新";
+"mail.pending.card.count" = "%d 条更新待确认";
+"mail.connections.outlook.archive" = "同时同步 Outlook 归档文件夹";
+"workflow.title" = "自定义求职流程";
+"workflow.subtitle" = "创建和维护专属阶段（Pro）";
+"workflow.empty" = "还没有自定义流程。";
+"workflow.footer" = "免费用户可查看已有流程；创建和使用自定义流程需要 Pro。";
+"workflow.name" = "流程名称";
+"workflow.name.placeholder" = "例如：咨询求职";
+"workflow.stages" = "阶段";
+"workflow.stage.name" = "阶段名称";
+"workflow.stage.status" = "统计归类";
+"workflow.stage.add" = "添加阶段";
+"workflow.editor.title" = "编辑流程";
+"workflow.mapping.title" = "邮件事件映射";
+"workflow.mapping.footer" = "为每种已识别邮件事件选择建议阶段；未映射的事件只进入时间线，不改变阶段。";
+"workflow.mapping.none" = "仅记录时间线";
+"workflow.stage.unnamed" = "未命名阶段";
+"workflow.default.saved" = "待投递";
+"workflow.default.applied" = "已投递";
+"workflow.default.interview" = "面试中";
+"workflow.default.offer" = "Offer";
+"workflow.default.closed" = "已结束";
+"workflow.custom" = "自定义流程";
+"workflow.builtin" = "使用内置流程";
+"snapshot.title" = "职位描述快照";

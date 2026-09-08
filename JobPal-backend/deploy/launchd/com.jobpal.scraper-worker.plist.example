@@ -7,11 +7,11 @@
 
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/stev/Projects/jobPal/JobPal-backend/scripts/local/run_mac_scraper_worker.sh</string>
+    <string>__JOBPAL_APP_DIR__/scripts/local/run_mac_scraper_worker.sh</string>
   </array>
 
   <key>WorkingDirectory</key>
-  <string>/Users/stev/Projects/jobPal/JobPal-backend</string>
+  <string>__JOBPAL_APP_DIR__</string>
 
   <key>RunAtLoad</key>
   <true/>
@@ -22,9 +22,9 @@
   </dict>
 
   <key>StandardOutPath</key>
-  <string>/Users/stev/Projects/jobPal/JobPal-backend/logs/jobpal-scraper-launchd.out.log</string>
+  <string>__JOBPAL_APP_DIR__/logs/jobpal-scraper-launchd.out.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/stev/Projects/jobPal/JobPal-backend/logs/jobpal-scraper-launchd.err.log</string>
+  <string>__JOBPAL_APP_DIR__/logs/jobpal-scraper-launchd.err.log</string>
 
   <key>ProcessType</key>
   <string>Background</string>

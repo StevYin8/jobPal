@@ -80,6 +80,11 @@ struct AnalyticsViewNew: View {
                         // 模块3：求职漏斗
                         ApplicationFunnelView(stat: jobStat)
                             .padding(.horizontal, 16)
+
+                        if TrackerFeatureFlags.releaseCAdvancedOrganization && dataManager.isSubscriptionActive {
+                            AdvancedConversionDimensionsView(jobs: dataManager.jobs, resumes: dataManager.resumes)
+                                .padding(.horizontal, 16)
+                        }
                         
                         // 模块4：趋势图
                         TrendChartView(stat: jobStat)
