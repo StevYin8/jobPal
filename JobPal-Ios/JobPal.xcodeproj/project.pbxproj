@@ -446,7 +446,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 46G38T4AZJ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -518,7 +518,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 46G38T4AZJ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -558,7 +558,7 @@
 				CODE_SIGN_ENTITLEMENTS = JobPal/JobPal.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = 46G38T4AZJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -569,6 +569,9 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
+				JOBPAL_GOOGLE_CALLBACK_SCHEME = "com.googleusercontent.apps.387929413222-s1svnnk9nnmhbj8h55bbb42505umjjq3";
+				JOBPAL_GOOGLE_CLIENT_ID = "387929413222-s1svnnk9nnmhbj8h55bbb42505umjjq3.apps.googleusercontent.com";
+				JOBPAL_GOOGLE_REDIRECT_URI = "com.googleusercontent.apps.387929413222-s1svnnk9nnmhbj8h55bbb42505umjjq3:/oauthredirect";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -595,7 +598,7 @@
 				CODE_SIGN_ENTITLEMENTS = JobPal/JobPal.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = 46G38T4AZJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -606,6 +609,9 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
+				JOBPAL_GOOGLE_CALLBACK_SCHEME = "com.googleusercontent.apps.387929413222-s1svnnk9nnmhbj8h55bbb42505umjjq3";
+				JOBPAL_GOOGLE_CLIENT_ID = "387929413222-s1svnnk9nnmhbj8h55bbb42505umjjq3.apps.googleusercontent.com";
+				JOBPAL_GOOGLE_REDIRECT_URI = "com.googleusercontent.apps.387929413222-s1svnnk9nnmhbj8h55bbb42505umjjq3:/oauthredirect";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -732,7 +738,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = JobPalShareExtension/JobPalShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = 46G38T4AZJ;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = JobPalShareExtension/Info.plist;
@@ -758,7 +764,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = JobPalShareExtension/JobPalShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = 46G38T4AZJ;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = JobPalShareExtension/Info.plist;

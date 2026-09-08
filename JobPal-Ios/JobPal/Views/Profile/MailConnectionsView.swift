@@ -2,11 +2,20 @@ import SwiftUI
 
 struct MailConnectionsView: View {
     @EnvironmentObject private var dataManager: DataManager
+    @Environment(\.openURL) private var openURL
     @ObservedObject private var manager = MailTrackingManager.shared
     @State private var selectedIMAPProvider: MailProvider?
     @State private var disconnectingConnection: MailConnection?
     @State private var isWorking = false
     @State private var errorMessage: String?
+    @State private var disconnectNotice: DisconnectNotice?
+    @State private var selectedLookbackDays = 90
+
+    private struct DisconnectNotice: Identifiable {
+        let id = UUID()
+        var message: String
+        var securityURL: URL?
+    }
 
     var body: some View {
         List {
@@ -30,6 +39,17 @@ struct MailConnectionsView: View {
                 }
             }
 
+            if dataManager.isSubscriptionActive {
+                Section("mail.connections.lookback.title".localized) {
+                    Picker("mail.connections.lookback.label".localized, selection: $selectedLookbackDays) {
+                        ForEach([30, 90, 180], id: \.self) { days in
+                            Text(String(format: "mail.connections.lookback.days".localized, days)).tag(days)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+            }
+
             if !dataManager.isSubscriptionActive {
                 Section {
                     Text("mail.connections.free.preview".localized)
@@ -49,13 +69,38 @@ struct MailConnectionsView: View {
             set: { if !$0 { disconnectingConnection = nil } }
         )) {
             Button("common.cancel".localized, role: .cancel) { disconnectingConnection = nil }
-            Button("mail.connections.disconnect".localized, role: .destructive) {
+            Button("mail.connections.disconnect.keep.events".localized, role: .destructive) {
                 guard let connection = disconnectingConnection else { return }
-                Task { await manager.disconnect(connectionID: connection.id) }
+                Task { await performDisconnect(connection, deleteEvents: false) }
                 disconnectingConnection = nil
             }
+            if let connection = disconnectingConnection,
+               dataManager.confirmedMailEventCount(sourceLineageID: connection.sourceLineageID) > 0 {
+                Button("mail.connections.disconnect.delete.events".localized, role: .destructive) {
+                    Task { await performDisconnect(connection, deleteEvents: true) }
+                    disconnectingConnection = nil
+                }
+            }
         } message: {
-            Text(disconnectingConnection?.provider.isOAuth == true ? "mail.connections.disconnect.oauth.message".localized : "mail.connections.disconnect.imap.message".localized)
+            if let connection = disconnectingConnection {
+                let count = dataManager.confirmedMailEventCount(sourceLineageID: connection.sourceLineageID)
+                Text(String(format: connection.provider.isOAuth ? "mail.connections.disconnect.oauth.message".localized : "mail.connections.disconnect.imap.message".localized, count))
+            }
+        }
+        .alert(item: $disconnectNotice) { notice in
+            if let url = notice.securityURL {
+                return Alert(
+                    title: Text("mail.connections.disconnect.complete".localized),
+                    message: Text(notice.message),
+                    primaryButton: .default(Text("mail.connections.open.security".localized)) { openURL(url) },
+                    secondaryButton: .cancel(Text("common.ok".localized))
+                )
+            }
+            return Alert(
+                title: Text("mail.connections.disconnect.complete".localized),
+                message: Text(notice.message),
+                dismissButton: .default(Text("common.ok".localized))
+            )
         }
         .alert("common.error".localized, isPresented: Binding(
             get: { errorMessage != nil },
@@ -80,6 +125,18 @@ struct MailConnectionsView: View {
             }
             if let error = connection.lastErrorCode {
                 Text(error.localizedDescription).font(.caption).foregroundColor(.red)
+            }
+            if dataManager.isSubscriptionActive {
+                Picker("mail.connections.lookback.label".localized, selection: Binding(
+                    get: { connection.normalizedLookbackDays },
+                    set: { manager.setLookbackDays($0, connectionID: connection.id) }
+                )) {
+                    ForEach([30, 90, 180], id: \.self) { days in
+                        Text(String(format: "mail.connections.lookback.days".localized, days)).tag(days)
+                    }
+                }
+                .pickerStyle(.menu)
+                .font(.subheadline)
             }
             if connection.provider == .microsoft && dataManager.isSubscriptionActive && TrackerFeatureFlags.releaseCAdvancedOrganization {
                 Toggle("mail.connections.outlook.archive".localized, isOn: Binding(
@@ -107,9 +164,12 @@ struct MailConnectionsView: View {
     }
 
     private func providerRow(_ provider: MailProvider) -> some View {
-        Button {
-            guard TrackerFeatureFlags.isMailProviderEnabled(provider) else {
-                errorMessage = "mail.connections.provider.gated".localized
+        let availability = TrackerFeatureFlags.mailProviderAvailability(provider)
+        return Button {
+            guard availability == .available else {
+                errorMessage = availability == .configurationMissing
+                    ? MailConnectionErrorCode.configurationMissing.localizedDescription
+                    : "mail.connections.provider.unavailable".localized
                 return
             }
             if provider.isOAuth { Task { await connectOAuth(provider) } }
@@ -123,8 +183,10 @@ struct MailConnectionsView: View {
                         .font(.caption).foregroundColor(.secondary)
                 }
                 Spacer()
-                if !TrackerFeatureFlags.isMailProviderEnabled(provider) {
-                    Text("mail.connections.testflight".localized).font(.caption2).foregroundColor(.orange)
+                if availability != .available {
+                    Text(availability == .configurationMissing ? "mail.connections.setup.required".localized : "mail.connections.unavailable".localized)
+                        .font(.caption2)
+                        .foregroundColor(.orange)
                 }
                 Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
             }
@@ -136,7 +198,7 @@ struct MailConnectionsView: View {
         isWorking = true
         defer { isWorking = false }
         do {
-            try await manager.connectOAuth(provider: provider, isPro: dataManager.isSubscriptionActive)
+            try await manager.connectOAuth(provider: provider, isPro: dataManager.isSubscriptionActive, lookbackDays: selectedLookbackDays)
             if let connection = manager.connections.last {
                 await manager.sync(connectionID: connection.id, jobs: dataManager.jobs, isPro: dataManager.isSubscriptionActive)
             }
@@ -146,13 +208,29 @@ struct MailConnectionsView: View {
 
     private func connectIMAP(provider: MailProvider, email: String, code: String) async -> Bool {
         do {
-            try await manager.connectIMAP(provider: provider, email: email, authorizationCode: code, confirmedDedicatedCode: true, isPro: dataManager.isSubscriptionActive)
+            try await manager.connectIMAP(provider: provider, email: email, authorizationCode: code, confirmedDedicatedCode: true, isPro: dataManager.isSubscriptionActive, lookbackDays: selectedLookbackDays)
             if let connection = manager.connections.last {
                 await manager.sync(connectionID: connection.id, jobs: dataManager.jobs, isPro: dataManager.isSubscriptionActive)
             }
             return true
         } catch let error as MailConnectionErrorCode { errorMessage = error.localizedDescription; return false }
         catch { errorMessage = MailConnectionErrorCode.unknown.localizedDescription; return false }
+    }
+
+    private func performDisconnect(_ connection: MailConnection, deleteEvents: Bool) async {
+        let outcome = await manager.disconnect(connectionID: connection.id)
+        guard outcome.localDataRemoved else {
+            errorMessage = MailConnectionErrorCode.unknown.localizedDescription
+            return
+        }
+        if deleteEvents {
+            dataManager.deleteConfirmedMailEvents(sourceLineageID: connection.sourceLineageID)
+        }
+        let needsProviderAction = connection.credentialKind == .imapAuthorizationCode || outcome.providerRevoked == false
+        disconnectNotice = DisconnectNotice(
+            message: needsProviderAction ? "mail.connections.disconnect.manual.revoke".localized : "mail.connections.disconnect.success".localized,
+            securityURL: needsProviderAction ? outcome.accountSecurityURL : nil
+        )
     }
 
     private func syncStatus(_ connection: MailConnection) -> String {

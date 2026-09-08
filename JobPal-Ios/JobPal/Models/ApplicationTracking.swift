@@ -28,7 +28,7 @@ enum ApplicationStage: String, Codable, CaseIterable, Identifiable {
     var displayName: String {
         let isChinese = Locale.current.language.languageCode?.identifier.hasPrefix("zh") == true
         switch self {
-        case .saved: return isChinese ? "意向清单" : "Saved"
+        case .saved: return isChinese ? "待投递" : "To Apply"
         case .applied: return isChinese ? "已投递" : "Applied"
         case .assessment: return isChinese ? "测评/笔试" : "Assessment"
         case .recruiterScreen: return isChinese ? "招聘初筛" : "Recruiter Screen"
@@ -85,7 +85,7 @@ enum ApplicationEventSourceType: String, Codable {
     }
 }
 
-enum ApplicationEventType: String, Codable, CaseIterable, Identifiable {
+enum ApplicationEventType: String, Codable, CaseIterable, Identifiable, Hashable {
     case saved, applied, assessment, recruiterScreen, interview, finalRound
     case offer, rejected, withdrawn, interviewRescheduled, note
     case manualStageSet, nextActionCreated, nextActionCompleted, migration
@@ -95,7 +95,7 @@ enum ApplicationEventType: String, Codable, CaseIterable, Identifiable {
     var displayName: String {
         let zh = Locale.current.language.languageCode?.identifier.hasPrefix("zh") == true
         switch self {
-        case .saved: return zh ? "意向记录" : "Saved"
+        case .saved: return zh ? "已添加职位" : "Position added"
         case .applied: return zh ? "投递确认" : "Application received"
         case .assessment: return zh ? "测评/笔试" : "Assessment"
         case .recruiterScreen: return zh ? "招聘沟通" : "Recruiter screen"
@@ -172,12 +172,14 @@ struct ApplicationEvent: Identifiable, Codable, Equatable {
     var sourceType: ApplicationEventSourceType
     var sourceLineageID: UUID?
     var sourceMessageHash: String?
+    var sourceThreadHash: String? = nil
     var summary: String?
     var confidence: Double?
     var supersedesEventID: UUID?
     var reversesEventID: UUID?
     var createdAt: Date = Date()
     var stage: ApplicationStage?
+    var customStageID: UUID? = nil
     var schemaVersion: Int = 2
     var creationMutationID: UUID = UUID()
     var createdByDeviceID: UUID = DeviceIdentity.id
@@ -202,6 +204,22 @@ struct NextAction: Identifiable, Codable, Equatable {
 
 enum ApplicationEventReducer {
     static func projectedStage(events: [ApplicationEvent], fallback: ApplicationStage) -> ApplicationStage {
+        activeEvents(events)
+            .filter { $0.stageEffectiveAt != nil }
+            .sorted(by: projectionOrder)
+            .last
+            .flatMap { $0.stage ?? $0.eventType.projectedStage } ?? fallback
+    }
+
+    static func projectedCustomStageID(events: [ApplicationEvent], fallback: UUID? = nil) -> UUID? {
+        guard let latest = activeEvents(events)
+            .filter({ $0.stageEffectiveAt != nil })
+            .sorted(by: projectionOrder)
+            .last else { return fallback }
+        return latest.customStageID
+    }
+
+    private static func activeEvents(_ events: [ApplicationEvent]) -> [ApplicationEvent] {
         let ordered = events.sorted(by: eventOrder)
         var known = Set<UUID>()
         var active: [UUID: ApplicationEvent] = [:]
@@ -229,11 +247,7 @@ enum ApplicationEventReducer {
             active[event.id] = event
         }
 
-        return active.values
-            .filter { $0.stageEffectiveAt != nil }
-            .sorted(by: projectionOrder)
-            .last
-            .flatMap { $0.stage ?? $0.eventType.projectedStage } ?? fallback
+        return Array(active.values)
     }
 
     private static func eventOrder(_ lhs: ApplicationEvent, _ rhs: ApplicationEvent) -> Bool {
