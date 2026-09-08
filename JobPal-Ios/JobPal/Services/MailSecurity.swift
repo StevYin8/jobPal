@@ -147,6 +147,14 @@ final class ProtectedMailStore {
         try write(candidates.filter { $0.expiresAt > Date() }, fileName: "candidates.json")
     }
 
+    func loadExclusionRules() throws -> [MailExclusionRule] {
+        try read([MailExclusionRule].self, fileName: "exclusion-rules.json") ?? []
+    }
+
+    func saveExclusionRules(_ rules: [MailExclusionRule]) throws {
+        try write(rules, fileName: "exclusion-rules.json")
+    }
+
     func clear(connectionID: UUID) throws {
         try saveCandidates(try loadCandidates().filter { $0.mailConnectionID != connectionID })
     }

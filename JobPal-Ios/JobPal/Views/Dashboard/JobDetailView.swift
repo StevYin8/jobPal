@@ -29,6 +29,7 @@ struct JobDetailView: View {
     @State private var pendingInterviewResult: InterviewResult = .none
     @State private var isAutoUpdatingStatus = false  // 标记是否正在自动更新状态
     @State private var showingNextActionEditor = false
+    @State private var eventToUndo: ApplicationEvent?
     
     // AI 功能相关
     @State private var showingResumeSelectionForMatch = false
@@ -220,6 +221,18 @@ struct JobDetailView: View {
             .actionSheet(isPresented: $showMapActionSheet) { mapActionSheet }
             .alert("jobdetail.reject.confirm.title".localized, isPresented: $showingRejectConfirm, actions: rejectAlertActions, message: rejectAlertMessage)
             .alert("jobdetail.interview.result.confirm.title".localized, isPresented: $showingInterviewResultConfirm, actions: interviewResultAlertActions, message: interviewResultAlertMessage)
+            .alert("mail.timeline.undo.title".localized, isPresented: Binding(
+                get: { eventToUndo != nil },
+                set: { if !$0 { eventToUndo = nil } }
+            )) {
+                Button("common.cancel".localized, role: .cancel) { eventToUndo = nil }
+                Button("mail.timeline.undo.keep.action".localized, role: .destructive) { undoSelectedMailEvent(removeAction: false) }
+                if let event = eventToUndo, job.nextAction?.sourceEventID == event.id {
+                    Button("mail.timeline.undo.delete.action".localized, role: .destructive) { undoSelectedMailEvent(removeAction: true) }
+                }
+            } message: {
+                Text(eventToUndo.map { job.nextAction?.sourceEventID == $0.id ? "mail.timeline.undo.linked.message".localized : "mail.timeline.undo.message".localized } ?? "")
+            }
             .onAppear { loadResume() }
             .onChange(of: dataManager.interviews.count) { _ in syncLocalJobStatus() }
             .onChange(of: job.status) { _ in syncLocalJobStatus() }
@@ -599,8 +612,8 @@ struct JobDetailView: View {
                 Image(systemName: job.nextAction?.isCompleted == true ? "checkmark.circle.fill" : "bell.badge")
                     .foregroundColor(job.nextAction?.isOverdue == true ? .red : Color(hex: "007AFF"))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("下一步").font(.headline).foregroundColor(.primary)
-                    Text(job.nextAction?.title ?? "添加下一步行动")
+                    Text("next.action.title".localized).font(.headline).foregroundColor(.primary)
+                    Text(job.nextAction?.title ?? "next.action.add".localized)
                         .foregroundColor(job.nextAction == nil ? .secondary : .primary)
                     if let dueAt = job.nextAction?.dueAt {
                         Text(dueAt.formatted(date: .abbreviated, time: .shortened))
@@ -619,7 +632,7 @@ struct JobDetailView: View {
 
     private var sourceAndTimelineSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("投递记录").font(.headline)
+            Text("application.timeline.title".localized).font(.headline)
             if let source = job.sourceType {
                 Label(source.displayName, systemImage: "link")
                     .font(.subheadline).foregroundColor(.secondary)
@@ -633,14 +646,27 @@ struct JobDetailView: View {
                         Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened))
                             .font(.caption).foregroundColor(.secondary)
                     }
+                    Spacer()
+                    if event.sourceType == .confirmedMail,
+                       !job.applicationEvents.contains(where: { $0.reversesEventID == event.id }) {
+                        Button("mail.timeline.undo".localized) { eventToUndo = event }
+                            .font(.caption)
+                            .buttonStyle(.borderless)
+                    }
                 }
             }
-            if job.applicationEvents.isEmpty { Text("暂无时间线事件").foregroundColor(.secondary) }
+            if job.applicationEvents.isEmpty { Text("application.timeline.empty".localized).foregroundColor(.secondary) }
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.secondaryBackground)
         .cornerRadius(12)
+    }
+
+    private func undoSelectedMailEvent(removeAction: Bool) {
+        guard let event = eventToUndo else { return }
+        dataManager.undoConfirmedMailEvent(jobID: job.id, eventID: event.id, removeLinkedNextAction: removeAction)
+        eventToUndo = nil
     }
 
     private var jobDescriptionSnapshotSection: some View {
@@ -1539,25 +1565,25 @@ private struct NextActionEditor: View {
     var body: some View {
         NavigationView {
             Form {
-                TextField("例如：准备面试 / 跟进 Recruiter", text: $title)
-                Toggle("设置截止时间", isOn: $hasDueDate)
+                TextField("next.action.placeholder".localized, text: $title)
+                Toggle("next.action.set.due".localized, isOn: $hasDueDate)
                 if hasDueDate {
-                    DatePicker("截止时间", selection: $dueAt)
-                    Picker("提醒", selection: $reminderChoice) {
-                        Text("提前 1 小时").tag(3_600)
-                        Text("提前 1 天").tag(86_400)
+                    DatePicker("next.action.due".localized, selection: $dueAt)
+                    Picker("next.action.reminder".localized, selection: $reminderChoice) {
+                        Text("next.action.reminder.hour".localized).tag(3_600)
+                        Text("next.action.reminder.day".localized).tag(86_400)
                     }
                 }
-                if job.nextAction != nil { Toggle("已完成", isOn: $isCompleted) }
+                if job.nextAction != nil { Toggle("next.action.completed".localized, isOn: $isCompleted) }
                 if job.nextAction != nil {
-                    Button("删除下一步", role: .destructive) { onSave(nil); dismiss() }
+                    Button("next.action.delete".localized, role: .destructive) { onSave(nil); dismiss() }
                 }
             }
-            .navigationTitle("下一步")
+            .navigationTitle("next.action.title".localized)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("common.cancel".localized) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") {
+                    Button("common.save".localized) {
                         var action = job.nextAction ?? NextAction(
                             applicationID: job.id,
                             title: title,

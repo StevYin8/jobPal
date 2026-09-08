@@ -24,6 +24,12 @@ final class CustomWorkflowManager: ObservableObject {
             value.order = index
             return value
         }
+        var mappedEvents = Set<ApplicationEventType>()
+        for index in normalized.stages.indices {
+            normalized.stages[index].mappedEventTypes = normalized.stages[index].mappedEventTypes.filter {
+                mappedEvents.insert($0).inserted
+            }
+        }
         normalized.updatedAt = Date()
         guard !normalized.name.isEmpty, !normalized.stages.isEmpty,
               normalized.stages.allSatisfy({ !$0.name.isEmpty }) else { return }

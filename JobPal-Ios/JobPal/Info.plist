@@ -47,13 +47,13 @@
 	<key>LSApplicationCategoryType</key>
 	<string></string>
 	<key>JOBPAL_ENABLE_GMAIL</key>
-	<false/>
+	<true/>
 	<key>JOBPAL_ENABLE_MICROSOFT</key>
-	<false/>
+	<true/>
 	<key>JOBPAL_ENABLE_QQ</key>
-	<false/>
+	<true/>
 	<key>JOBPAL_ENABLE_163</key>
-	<false/>
+	<true/>
 	<key>JOBPAL_GOOGLE_CLIENT_ID</key>
 	<string>$(JOBPAL_GOOGLE_CLIENT_ID)</string>
 	<key>JOBPAL_GOOGLE_REDIRECT_URI</key>

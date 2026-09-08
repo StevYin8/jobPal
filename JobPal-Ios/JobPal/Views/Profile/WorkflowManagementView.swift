@@ -26,7 +26,7 @@ struct WorkflowManagementView: View {
                     }
                     .swipeActions {
                         Button(role: .destructive) { delete(workflow) } label: {
-                            Label("Delete", systemImage: "trash")
+                            Label("common.delete".localized, systemImage: "trash")
                         }
                     }
                 }
@@ -75,9 +75,11 @@ private struct WorkflowEditorView: View {
         _draft = State(initialValue: workflow ?? CustomWorkflow(
             name: "",
             stages: [
-                CustomWorkflowStage(name: "Applied", mappedEventTypes: [.applied], legacyStatus: .applied, order: 0),
-                CustomWorkflowStage(name: "Interview", mappedEventTypes: [.interview], legacyStatus: .interviewing, order: 1),
-                CustomWorkflowStage(name: "Offer", mappedEventTypes: [.offer], legacyStatus: .offer, order: 2)
+                CustomWorkflowStage(name: "workflow.default.saved".localized, mappedEventTypes: [.saved], legacyStatus: .wishlist, order: 0),
+                CustomWorkflowStage(name: "workflow.default.applied".localized, mappedEventTypes: [.applied, .assessment], legacyStatus: .applied, order: 1),
+                CustomWorkflowStage(name: "workflow.default.interview".localized, mappedEventTypes: [.recruiterScreen, .interview, .finalRound, .interviewRescheduled], legacyStatus: .interviewing, order: 2),
+                CustomWorkflowStage(name: "workflow.default.offer".localized, mappedEventTypes: [.offer], legacyStatus: .offer, order: 3),
+                CustomWorkflowStage(name: "workflow.default.closed".localized, mappedEventTypes: [.rejected, .withdrawn], legacyStatus: .rejected, order: 4)
             ]
         ))
     }
@@ -108,15 +110,26 @@ private struct WorkflowEditorView: View {
                     ))
                 } label: { Label("workflow.stage.add".localized, systemImage: "plus.circle") }
             }
+            Section {
+                ForEach(ApplicationEventType.allCases.filter { $0.projectedStage != nil }) { eventType in
+                    Picker(eventType.displayName, selection: mappingBinding(for: eventType)) {
+                        Text("workflow.mapping.none".localized).tag(Optional<UUID>.none)
+                        ForEach(draft.stages) { stage in
+                            Text(stage.name.isEmpty ? "workflow.stage.unnamed".localized : stage.name).tag(Optional(stage.id))
+                        }
+                    }
+                }
+            } header: {
+                Text("workflow.mapping.title".localized)
+            } footer: {
+                Text("workflow.mapping.footer".localized)
+            }
         }
         .navigationTitle("workflow.editor.title".localized)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("common.cancel".localized) { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") {
-                    for index in draft.stages.indices {
-                        draft.stages[index].mappedEventTypes = mappedEvents(for: draft.stages[index].legacyStatus)
-                    }
+                Button("common.save".localized) {
                     manager.save(draft)
                     dismiss()
                 }
@@ -127,13 +140,18 @@ private struct WorkflowEditorView: View {
         }
     }
 
-    private func mappedEvents(for status: JobStatus) -> [ApplicationEventType] {
-        switch status {
-        case .wishlist: return [.saved]
-        case .applied: return [.applied, .assessment]
-        case .interviewing: return [.recruiterScreen, .interview, .finalRound, .interviewRescheduled]
-        case .offer: return [.offer]
-        case .rejected: return [.rejected, .withdrawn]
-        }
+    private func mappingBinding(for eventType: ApplicationEventType) -> Binding<UUID?> {
+        Binding(
+            get: { draft.stages.first(where: { $0.mappedEventTypes.contains(eventType) })?.id },
+            set: { selectedStageID in
+                for index in draft.stages.indices {
+                    draft.stages[index].mappedEventTypes.removeAll { $0 == eventType }
+                    if draft.stages[index].id == selectedStageID {
+                        draft.stages[index].mappedEventTypes.append(eventType)
+                    }
+                }
+            }
+        )
     }
+
 }
