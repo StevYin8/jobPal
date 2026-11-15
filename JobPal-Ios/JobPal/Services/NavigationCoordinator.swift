@@ -103,8 +103,11 @@ class NavigationCoordinator: ObservableObject {
         selectedTab = Self.migratedTab(UserDefaults.standard.integer(forKey: Self.selectedTabKey))
     }
 
+    static let mailTab = 5
+
     static func migratedTab(_ value: Int) -> Int {
-        [0, 3, 4].contains(value) ? value : 0
+        if value == mailTab, TrackerFeatureFlags.emailConnections { return value }
+        return [0, 3, 4].contains(value) ? value : 0
     }
     
     // MARK: - Navigation Actions

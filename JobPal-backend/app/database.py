@@ -12,6 +12,7 @@ settings = get_settings()
 db_url = settings.db_url
 engine_kwargs = {
     "echo": settings.log_level == "debug",
+    "hide_parameters": True,  # Private run inputs must not leak through SQL diagnostics.
 }
 
 if db_url.startswith("sqlite"):

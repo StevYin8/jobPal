@@ -70,6 +70,7 @@ def get_user(db):
 
 @pytest.mark.asyncio
 async def test_resume_upload_list_download_update_delete(monkeypatch, db):
+    monkeypatch.setattr(resume_library.get_settings(), "resume_storage_provider", "oss")
     fake_storage = FakeStorage()
     monkeypatch.setattr(resume_library, "_get_storage", lambda: fake_storage)
 

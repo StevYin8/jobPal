@@ -40,6 +40,8 @@ class AiToolCall(Base):
     __tablename__ = "ai_tool_calls"
 
     id = Column(String(80), primary_key=True)
+    run_id = Column(String(80), nullable=True, index=True)
+    operation_id = Column(String(80), nullable=True, unique=True)
     user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False, index=True)
     conversation_id = Column(String(120), nullable=True, index=True)
     planner_run_id = Column(String(120), nullable=True, index=True)
@@ -121,6 +123,8 @@ class AiGeneratedArtifact(Base):
     __tablename__ = "ai_generated_artifacts"
 
     id = Column(String(80), primary_key=True)
+    run_id = Column(String(80), nullable=True, index=True)
+    operation_id = Column(String(80), nullable=True, unique=True)
     user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False, index=True)
     conversation_id = Column(String(120), nullable=True, index=True)
     artifact_type = Column(String(64), nullable=False, index=True)

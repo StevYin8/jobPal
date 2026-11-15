@@ -7,9 +7,12 @@ final class MailTrackingManager: ObservableObject {
 
     @Published private(set) var connections: [MailConnection] = []
     @Published private(set) var candidates: [PendingMailCandidate] = []
+    @Published private(set) var messages: [BrowsableMailMessage] = []
     @Published private(set) var isSyncing = false
     @Published var lastError: MailConnectionErrorCode?
 
+    private var syncingConnectionIDs = Set<UUID>()
+    private var isConnecting = false
     private let store = ProtectedMailStore.shared
     private let credentialStore = SecureCredentialStore.shared
 
@@ -22,18 +25,30 @@ final class MailTrackingManager: ObservableObject {
             candidates = []
             lastError = .unknown
         }
+        do {
+            messages = try store.loadMessages().filter { item in
+                connections.contains { $0.id == item.connectionID }
+            }
+        } catch {
+            // A damaged message cache must not hide connected accounts.
+            for index in connections.indices { connections[index].mailboxSnapshotVersion = nil }
+            lastError = .unknown
+        }
     }
 
     var pendingCandidates: [PendingMailCandidate] {
         candidates.filter { $0.state == .pending }.sorted { $0.receivedAt > $1.receivedAt }
     }
 
-    func maximumConnections(isPro: Bool) -> Int {
-        isPro && TrackerFeatureFlags.releaseCAdvancedOrganization ? 3 : 1
+    var maximumConnections: Int {
+        TrackerFeatureFlags.releaseCAdvancedOrganization ? 3 : 1
     }
 
-    func connectOAuth(provider: MailProvider, isPro: Bool) async throws {
-        try validateCanConnect(provider: provider, isPro: isPro)
+    func connectOAuth(provider: MailProvider) async throws {
+        guard !isConnecting else { throw MailConnectionErrorCode.providerRateLimited }
+        isConnecting = true
+        defer { isConnecting = false }
+        try validateCanConnect(provider: provider)
         let connection = try await MailOAuthService.shared.connect(provider: provider)
         connections.append(connection)
         do {
@@ -45,8 +60,11 @@ final class MailTrackingManager: ObservableObject {
         }
     }
 
-    func connectIMAP(provider: MailProvider, email: String, authorizationCode: String, confirmedDedicatedCode: Bool, isPro: Bool) async throws {
-        try validateCanConnect(provider: provider, isPro: isPro)
+    func connectIMAP(provider: MailProvider, email: String, authorizationCode: String, confirmedDedicatedCode: Bool) async throws {
+        guard !isConnecting else { throw MailConnectionErrorCode.providerRateLimited }
+        isConnecting = true
+        defer { isConnecting = false }
+        try validateCanConnect(provider: provider)
         guard confirmedDedicatedCode else { throw MailConnectionErrorCode.invalidAuthorizationCode }
         guard let config = ProviderConfig.bundled[provider], config.authType == .imapAuthorizationCode,
               config.accepts(email: email), !authorizationCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -54,7 +72,7 @@ final class MailTrackingManager: ObservableObject {
         }
         let normalizedEmail = email.precomposedStringWithCompatibilityMapping.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         let reference = "mail.imap.\(UUID().uuidString)"
-        try credentialStore.save(IMAPCredential(email: normalizedEmail, authorizationCode: authorizationCode), reference: reference)
+        try credentialStore.save(IMAPCredential(email: normalizedEmail, authorizationCode: authorizationCode.trimmingCharacters(in: .whitespacesAndNewlines)), reference: reference)
         let connection = MailConnection(
             provider: provider,
             displayEmail: normalizedEmail,
@@ -72,38 +90,52 @@ final class MailTrackingManager: ObservableObject {
         } catch {
             connections.removeAll { $0.id == connection.id }
             try? credentialStore.delete(reference: reference)
+            lastError = mapIMAPError(error)
             throw mapIMAPError(error)
         }
     }
 
-    func syncAll(jobs: [Job], isPro: Bool) async {
+    func syncAll(jobs: [Job]) async {
         guard !isSyncing else { return }
         isSyncing = true
         defer { isSyncing = false }
         for connection in connections where !connection.isPaused {
-            await sync(connectionID: connection.id, jobs: jobs, isPro: isPro)
+            await sync(connectionID: connection.id, jobs: jobs)
         }
     }
 
-    func sync(connectionID: UUID, jobs: [Job], isPro: Bool) async {
-        guard let index = connections.firstIndex(where: { $0.id == connectionID }), !connections[index].isPaused else { return }
-        if !isPro, connections[index].hasConsumedFreePreview {
-            connections[index].lastSyncResult = .pausedForPaywall
-            try? persist()
-            return
-        }
+    func sync(connectionID: UUID, jobs: [Job]) async {
+        guard !syncingConnectionIDs.contains(connectionID),
+              let index = connections.firstIndex(where: { $0.id == connectionID }), !connections[index].isPaused else { return }
+        syncingConnectionIDs.insert(connectionID)
+        defer { syncingConnectionIDs.remove(connectionID) }
         connections[index].lastSyncResult = .syncing
         connections[index].lastErrorCode = nil
         try? persist()
         do {
             var working = connections[index]
-            if !isPro {
-                working.initialLookbackDays = 30
-                working.gmailCursor = working.provider == .gmail ? OAuthCursor() : nil
-                working.outlookFolderCursors = []
+            // Older builds advanced cursors without retaining browsable messages.
+            // Rebuild once, even when the old candidate list was empty.
+            if working.mailboxSnapshotVersion != 3 {
+                working.gmailCursor = nil
+                working.outlookFolderCursors = working.outlookFolderCursors.map {
+                    var cursor = $0
+                    cursor.deltaLink = nil
+                    return cursor
+                }
                 working.imapFolderCursors = []
             }
             let output = try await MailProviderSync.sync(working)
+            guard let index = connections.firstIndex(where: { $0.id == connectionID }) else { return }
+            var merged = Dictionary(messages.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
+            for message in output.messages {
+                let item = BrowsableMailMessage(connectionID: connectionID, message: message)
+                merged[item.id] = item
+            }
+            let nextMessages = merged.values.sorted { $0.message.receivedAt > $1.message.receivedAt }
+            // Persist the snapshot before committing a cursor so a retry cannot skip mail.
+            try store.saveMessages(nextMessages)
+            messages = nextMessages
             var newCandidates = output.messages.compactMap { message in
                 MailRuleEngine.makeCandidate(message: message, connection: working, jobs: jobs)
             }
@@ -111,32 +143,29 @@ final class MailTrackingManager: ObservableObject {
             let existingHashes = Set(candidates.map(\.sourceMessageHash)).union(acceptedHashes)
             newCandidates.removeAll { existingHashes.contains($0.sourceMessageHash) }
             newCandidates = deduplicated(newCandidates)
-            if !isPro { newCandidates = Array(newCandidates.sorted { $0.receivedAt > $1.receivedAt }.prefix(10)) }
             candidates.append(contentsOf: newCandidates)
 
-            if isPro {
-                let state = connections[index]
-                var committed = output.connection
-                committed.id = state.id
-                committed.sourceLineageID = state.sourceLineageID
-                committed.keychainCredentialReference = state.keychainCredentialReference
-                committed.lastSyncAt = Date()
-                committed.lastSyncResult = .success
-                committed.lastErrorCode = nil
-                connections[index] = committed
-            } else {
-                connections[index].hasConsumedFreePreview = true
-                connections[index].lastSyncAt = Date()
-                connections[index].lastSyncResult = .pausedForPaywall
-            }
+            let state = connections[index]
+            var committed = output.connection
+            committed.id = state.id
+            committed.isPaused = state.isPaused
+            committed.sourceLineageID = state.sourceLineageID
+            committed.keychainCredentialReference = state.keychainCredentialReference
+            committed.mailboxSnapshotVersion = 3
+            committed.lastSyncAt = Date()
+            committed.lastSyncResult = .success
+            committed.lastErrorCode = nil
+            connections[index] = committed
             lastError = nil
             try persist()
         } catch let error as MailConnectionErrorCode {
+            guard let index = connections.firstIndex(where: { $0.id == connectionID }) else { return }
             connections[index].lastSyncResult = error == .needsReauthorization ? .needsReauth : .failed
             connections[index].lastErrorCode = error
             lastError = error
             try? persist()
         } catch {
+            guard let index = connections.firstIndex(where: { $0.id == connectionID }) else { return }
             connections[index].lastSyncResult = .failed
             connections[index].lastErrorCode = .unknown
             lastError = .unknown
@@ -196,15 +225,17 @@ final class MailTrackingManager: ObservableObject {
             try credentialStore.delete(reference: connection.keychainCredentialReference)
             connections.removeAll { $0.id == connectionID }
             candidates.removeAll { $0.mailConnectionID == connectionID }
+            messages.removeAll { $0.connectionID == connectionID }
+            try store.saveMessages(messages)
             try persist()
         } catch {
             lastError = .unknown
         }
     }
 
-    private func validateCanConnect(provider: MailProvider, isPro: Bool) throws {
+    private func validateCanConnect(provider: MailProvider) throws {
         guard TrackerFeatureFlags.isMailProviderEnabled(provider) else { throw MailConnectionErrorCode.configurationMissing }
-        guard connections.count < maximumConnections(isPro: isPro) else { throw MailConnectionErrorCode.providerRateLimited }
+        guard connections.count < maximumConnections else { throw MailConnectionErrorCode.providerRateLimited }
         guard !connections.contains(where: { $0.provider == provider && !TrackerFeatureFlags.releaseCAdvancedOrganization }) else {
             throw MailConnectionErrorCode.providerRateLimited
         }

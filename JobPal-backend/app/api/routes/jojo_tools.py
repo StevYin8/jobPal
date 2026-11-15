@@ -2,6 +2,9 @@
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends
+from fastapi import HTTPException
+from fastapi.responses import Response
+from urllib.parse import quote
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -85,6 +88,8 @@ async def execute_tool_call(
     call = db.query(AiToolCall).filter(AiToolCall.id == tool_call_id).first()
     if not call or call.user_id != user.id:
         return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="工具调用不存在")
+    if call.run_id:
+        raise HTTPException(409, detail="任务内工具请通过任务接口继续，不能单独执行")
     result = _router(db).execute_tool_call(_context(user, db), tool_call_id)
     return APIResponse.ok(result.to_dict())
 
@@ -99,6 +104,8 @@ async def approve_tool_call(
     call = db.query(AiToolCall).filter(AiToolCall.id == tool_call_id).first()
     if not call or call.user_id != user.id:
         return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="工具调用不存在")
+    if call.run_id:
+        raise HTTPException(409, detail="任务内批准请通过任务接口提交")
     result = _router(db).approve_tool_call(tool_call_id, approved=payload.approved, user_note=payload.user_note)
     if not result:
         return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="审批记录不存在")
@@ -191,6 +198,7 @@ async def list_generated_artifacts(
     db: Session = Depends(get_db),
 ):
     query = db.query(AiGeneratedArtifact).filter(AiGeneratedArtifact.user_id == user.id)
+    query = query.filter(AiGeneratedArtifact.status.notin_(["internal_draft", "review_ready"]))
     if artifact_type:
         query = query.filter(AiGeneratedArtifact.artifact_type == artifact_type)
     if status:
@@ -225,3 +233,14 @@ def _artifact_payload(row: AiGeneratedArtifact) -> Dict[str, Any]:
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
     }
+
+
+@router.get("/artifacts/{artifact_id}/download")
+async def download_generated_artifact(
+    artifact_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+):
+    row = db.query(AiGeneratedArtifact).filter_by(id=artifact_id, user_id=user.id, status="saved", artifact_type="resume_version").first()
+    if not row:
+        raise HTTPException(404, detail="已保存版本不存在")
+    return Response((row.payload or {}).get("content", ""), media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename*=UTF-8''" + quote(artifact_id + ".md"), "Cache-Control": "no-store"})

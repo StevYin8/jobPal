@@ -10486,8 +10486,10 @@
 	      }
     }
   </style>
+  <link rel="stylesheet" href="/web-assets/blue-departure.css?v=20261113">
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">跳到主要内容</a>
   <div class="shell">
     <header class="topbar">
       <div class="topbar-inner">
@@ -10527,78 +10529,65 @@
       </div>
     </header>
 
-    <main class="main">
+    <main class="main" id="mainContent" tabindex="-1">
       <section class="page" id="homePage" hidden>
-        <section class="home-search-stage" aria-label="JobPal 首页搜索">
-          <div class="home-search-copy">
-            <div class="eyebrow">先搜索，再决定下一步</div>
-            <h1>搜索岗位、公司和机会</h1>
-            <p>把官网、校招、社招与远程职位集中到一个入口，先用关键词和城市收敛，再进入搜索页精细筛选。</p>
-          </div>
-          <form class="home-search home-search-large" id="homeSearchForm">
-            <input id="homeKeywordInput" autocomplete="off" placeholder="搜索岗位、公司或技能，例如：产品经理 字节跳动 AI">
-            <input id="homeCityInput" autocomplete="off" placeholder="城市，例如 上海 / 远程">
-            <button class="primary" type="submit">搜索</button>
+        <section class="departure-hero" aria-labelledby="departureTitle">
+          <span class="departure-sticker sticker-product" aria-hidden="true">产品</span>
+          <span class="departure-sticker sticker-design" aria-hidden="true">设计</span>
+          <span class="departure-sticker sticker-operations" aria-hidden="true">运营</span>
+          <h1 id="departureTitle">下一站，<span>心动的工作。</span></h1>
+          <p class="departure-subtitle">应届第一份，或是更好的下一份。</p>
+          <img class="departure-bird" src="/web-assets/jojo/jojo-welcome.png" width="220" height="178" alt="JoJo 小蓝鸟举着简历，为你加油" fetchpriority="high">
+          <form class="home-search" id="homeSearchForm" role="search" aria-label="搜索职位">
+            <label><span class="sr-only">岗位、公司或关键词</span><input id="homeKeywordInput" name="keyword" type="search" autocomplete="off" placeholder="搜索职位、公司或关键词…"></label>
+            <label><span class="sr-only">工作城市</span><input id="homeCityInput" name="city" autocomplete="off" placeholder="城市，如上海…"></label>
+            <button class="primary" type="submit">出发，找工作</button>
           </form>
-        </section>
-
-        <section class="home-hero" aria-label="JobPal 首页">
-          <div class="home-copy">
-            <div class="eyebrow">实时聚合官方职位 · AI 求职工作台</div>
-            <h1 class="home-title">把分散的机会，整理成你的 <strong>下一步</strong></h1>
-            <p class="home-subtitle">JobPal 聚合企业官网、校招社招和远程职位，帮你快速筛选城市、薪资、经验与技能，并把值得跟进的岗位收进收藏。</p>
-            <div class="home-trust" aria-label="产品能力">
-              <span>官网职位入口</span>
-              <span>近 7 天优先</span>
-              <span>收藏后继续跟进</span>
-            </div>
-            <div class="home-stats">
-              <button class="stat" type="button" data-home-stat-target="jobs" aria-label="进入职位搜索页面">
-                <strong id="homeTotalStat">--</strong>
-                <span>有效职位</span>
-              </button>
-              <button class="stat" type="button" data-home-stat-target="companies" aria-label="进入公司搜索页面">
-                <strong id="homeCompanyStat">1000+</strong>
-                <span>重点公司</span>
-              </button>
-              <button class="stat" type="button" data-home-stat-target="saved" aria-label="进入收藏页面">
-                <strong id="homeSavedStat">0</strong>
-                <span>已收藏</span>
-              </button>
-            </div>
-          </div>
-          <div class="home-visual" aria-hidden="true">
-            <div class="visual-board">
-              <div class="pipeline-card">
-                <div class="pipeline-row"><span>搜索</span><div class="bar"><span style="width: 92%"></span></div><strong>17k+</strong></div>
-                <div class="pipeline-row"><span>筛选</span><div class="bar"><span style="width: 68%"></span></div><strong>精准</strong></div>
-                <div class="pipeline-row"><span>收藏</span><div class="bar"><span style="width: 44%"></span></div><strong>跟进</strong></div>
-              </div>
-              <div class="job-preview-stack">
-                <div class="job-preview">
-                  <strong>AI 产品经理</strong>
-                  <span>上海 · 25k-45k/月 · 近 3 天更新</span>
-                  <small>可投递</small>
-                </div>
-                <div class="job-preview">
-                  <strong>前端工程师</strong>
-                  <span>杭州 · 本科 · 官网入口</span>
-                  <small>已收藏</small>
-                </div>
-              </div>
-              <div class="insight-card">
-                <h2>今日建议</h2>
-                <p>优先看近 7 天更新、技能匹配度高、原始投递入口可访问的职位。</p>
-              </div>
-            </div>
+          <div class="departure-topics" aria-label="快速发现职位">
+            <a href="/jobs?experience=应届生">应届生</a>
+            <a href="/jobs?keyword=实习">实习</a>
+            <a href="/jobs?experience=1-3年">1–3 年</a>
+            <a href="/jobs?experience=3-5年">3–5 年</a>
+            <a href="/jobs?is_remote=true">远程机会</a>
           </div>
         </section>
+        <div class="departure-home-layout">
+          <aside class="departure-categories" aria-label="按方向发现工作">
+            <h2>职位方向</h2>
+            <a href="/jobs">全部机会</a>
+            <a href="/jobs?keyword=开发">技术研发</a>
+            <a href="/jobs?keyword=产品">产品</a>
+            <a href="/jobs?keyword=运营">运营</a>
+            <a href="/jobs?keyword=设计">设计</a>
+            <a href="/jobs?keyword=数据">数据</a>
+            <a href="/jobs?keyword=市场">市场</a>
+            <h2>工作城市</h2>
+            <a class="departure-city-link" href="/jobs?city=上海">上海</a>
+            <a class="departure-city-link" href="/jobs?city=北京">北京</a>
+            <a class="departure-city-link" href="/jobs?city=深圳">深圳</a>
+            <a class="departure-city-link" href="/jobs?city=杭州">杭州</a>
+          </aside>
+          <div class="departure-home-main">
+            <section class="departure-companion" aria-labelledby="departureJojoTitle">
+              <img src="/web-assets/jojo/jojo-thinking.png" alt="" width="112" height="100" loading="lazy">
+              <div><h2 id="departureJojoTitle">简历没头绪？我陪你理一理。</h2><p>聊聊专业、经历和求职方向，一起找到下一步。</p></div>
+              <a class="primary" href="/jobs#ai">和 JoJo 聊聊</a>
+            </section>
+            <div class="departure-section-head"><h2>看看这些新机会</h2><a href="/jobs">查看全部职位</a></div>
+            <div class="featured-jobs" id="featuredJobs" aria-live="polite"><div class="empty">正在寻找新机会…</div></div>
+            <div class="departure-home-facts" aria-label="当前职位与收藏">
+              <button type="button" data-home-stat-target="jobs"><strong id="homeTotalStat">--</strong> 个有效职位</button>
+              <button type="button" data-home-stat-target="companies"><strong id="homeCompanyStat">--</strong> 家收录企业</button>
+              <button type="button" data-home-stat-target="saved"><strong id="homeSavedStat">0</strong> 个我的收藏</button>
+            </div>
+          </div>
+        </div>
 
         <section class="company-showcase" aria-label="JobPal 收录企业">
           <div class="section-head">
             <div>
               <h2>已收录企业职位</h2>
-              <p>已覆盖阿里巴巴、腾讯、字节跳动、华为、比亚迪等 1000+ 家企业，优先聚合官方招聘入口与校招社招页面。</p>
+              <p>从企业招聘页面发现机会，查看职位来源和原始投递入口。</p>
             </div>
           </div>
           <div class="company-shell">
@@ -10632,17 +10621,6 @@
           </div>
         </section>
 
-        <section class="home-section">
-          <div class="section-head">
-            <div>
-              <h2>最近机会</h2>
-              <p>来自当前职位库的最新结果。</p>
-            </div>
-            <a class="secondary" href="/jobs">查看全部</a>
-          </div>
-          <div class="featured-jobs" id="featuredJobs"></div>
-        </section>
-
         <section class="app-download" aria-label="下载 JobPal iOS App">
           <div class="app-download-copy">
             <div class="app-icon" aria-hidden="true">
@@ -10666,7 +10644,8 @@
           </div>
           <div class="company-hero-media" aria-hidden="true">
             <div class="company-image">
-              <img id="companyHeroLogo" alt="">
+              <img id="companyHeroLogo" alt="" hidden>
+              <span class="company-hero-initial" id="companyHeroInitial" hidden></span>
             </div>
             <div class="company-fact-grid">
               <div class="company-fact">
@@ -10707,6 +10686,10 @@
       </section>
 
       <section class="page" id="jobsPage">
+      <section class="departure-search-intro" aria-labelledby="jobSearchTitle">
+        <div><h1 id="jobSearchTitle">好机会，慢慢选。</h1><p>按方向、城市和经验筛选，找到值得了解的下一份工作。</p></div>
+        <img src="/web-assets/jojo/jojo-search.png" width="106" height="94" alt="" loading="lazy">
+      </section>
       <section class="search-workbench" aria-label="搜索工作台">
         <section class="search-band" aria-label="搜索职位">
           <form class="search-box" id="searchForm">
@@ -10747,7 +10730,7 @@
             </div>
             <div class="search-overview">
               <span><strong id="searchHeroTotal">--</strong>有效职位</span>
-              <span><strong id="searchHeroCompanyTotal">1000+</strong>收录公司</span>
+              <span><strong id="searchHeroCompanyTotal">--</strong>收录公司</span>
             </div>
           </div>
           <div class="company-category-filter" id="companyCategoryFilter" aria-label="公司分类筛选"></div>
@@ -10818,10 +10801,10 @@
               </div>
               <button class="ai-new-chat" id="aiNewChatButton" type="button">新聊天</button>
               <div class="ai-context-grid" aria-label="JOJO AI 当前上下文">
-                <div><span>stage</span><strong id="aiSignalStage">待判断</strong></div>
-                <div><span>roles</span><strong id="aiSignalRoles">-</strong></div>
-                <div><span>memory</span><strong id="aiSignalMemories">0 条</strong></div>
-                <div><span>resume</span><strong id="aiSignalResumes">0 份</strong></div>
+                <div><span>当前阶段</span><strong id="aiSignalStage">待判断</strong></div>
+                <div><span>求职方向</span><strong id="aiSignalRoles">-</strong></div>
+                <div><span>记住的事</span><strong id="aiSignalMemories">0 条</strong></div>
+                <div><span>简历</span><strong id="aiSignalResumes">0 份</strong></div>
               </div>
               <div class="ai-usage-card" id="aiUsageCard" aria-live="polite" role="button" tabindex="0" aria-label="查看 JOJO AI 请求次数和会员权益">
                 <div class="ai-usage-head">
@@ -10843,7 +10826,7 @@
                 <span aria-hidden="true"></span>
                 <div>
                   <strong>JOJO AI</strong>
-                  <small>JobPal Memory OS</small>
+                  <small>你的求职小搭子</small>
                 </div>
               </div>
               <div class="ai-top-actions">
@@ -10855,8 +10838,8 @@
             <section class="ai-chat-panel">
               <div class="ai-conversation">
                 <div class="ai-empty-state" id="aiEmptyState">
-                  <h1>准备好了，随时开始</h1>
-                  <p>JOJO 会结合你的职业档案、简历、收藏、投递记录和长期记忆回答，和右下角浮窗使用同一个 AI。</p>
+                  <h1>求职这件事，JoJo 陪你。</h1>
+                  <p>聊聊你的目标、经历或正在准备的面试，我们一起想想下一步。</p>
                 </div>
                 <div class="ai-messages" id="aiMessages" aria-live="polite"></div>
               </div>
@@ -10900,22 +10883,22 @@
             <div class="memory-page-copy">
               <div class="memory-title-line">
                 <div class="eyebrow">Jojo Memory OS</div>
-                <span class="memory-sync-chip">JobPal 数据已接入</span>
+                <span class="memory-sync-chip">你的求职偏好，在这里慢慢积累</span>
               </div>
               <h1>Jojo 记忆星图</h1>
-              <p>星图现在按 Jojo 的记忆生命周期组织：行为事件先成为证据，聚合为 episode，再晋升为长期记忆，并通过关系演化、检索预算、画像和治理策略持续更新。</p>
+              <p>看看 JoJo 记住了哪些目标、偏好和求职经历。点开一个记忆，可以查看来源，也可以修改或删除。</p>
               <div class="memory-legend" aria-label="记忆节点状态">
-                <span><i class="memory-legend-dot" aria-hidden="true"></i>active note</span>
-                <span><i class="memory-legend-dot context" aria-hidden="true"></i>evidence / episode</span>
-                <span><i class="memory-legend-dot candidate" aria-hidden="true"></i>candidate</span>
-                <span><i class="memory-legend-dot is-empty" aria-hidden="true"></i>pending</span>
+                <span><i class="memory-legend-dot" aria-hidden="true"></i>已记住</span>
+                <span><i class="memory-legend-dot context" aria-hidden="true"></i>近期经历</span>
+                <span><i class="memory-legend-dot candidate" aria-hidden="true"></i>待确认</span>
+                <span><i class="memory-legend-dot is-empty" aria-hidden="true"></i>待积累</span>
               </div>
             </div>
             <div class="memory-page-actions">
               <button class="secondary" id="refreshMemoryGraphButton" type="button">刷新星图</button>
             </div>
           </header>
-          <div class="memory-status-line" id="memoryGraphStatus">正在同步 Jojo Memory OS。</div>
+          <div class="memory-status-line" id="memoryGraphStatus">正在整理 JoJo 的记忆。</div>
           <div class="memory-starmap-layout">
             <section class="memory-starmap-field" id="memoryGraphField" aria-label="Jojo 记忆星图">
               <canvas class="memory-starmap-canvas" id="memoryGraphCanvas"></canvas>
@@ -10925,7 +10908,7 @@
                   <div class="memory-loading-core">
                     <div class="memory-loading-mark">jojo</div>
                     <strong id="memoryGraphLoadingTitle">正在校准记忆星图</strong>
-                    <p id="memoryGraphLoadingText">读取近期行为、episode、长期记忆和职业画像，先展示可交互星图，再补齐深层信号。</p>
+                    <p id="memoryGraphLoadingText">正在整理你的目标、偏好和最近的求职经历，请稍等。</p>
                     <div class="memory-loading-track" aria-hidden="true"></div>
                     <div class="memory-loading-steps">
                       <span class="memory-loading-step is-active" data-memory-loading-step="workspace">工作台资料</span>
@@ -10942,8 +10925,8 @@
             </section>
             <aside class="memory-side-panel">
               <div class="memory-side-head">
-                <span>Memory OS Inspector</span>
-                <strong>当前生命周期节点</strong>
+                <span class="sr-only">JoJo 记忆详情</span>
+                <strong>JoJo 记得的事</strong>
               </div>
               <div class="memory-stats" id="memoryGraphStats"></div>
               <section class="memory-detail-panel" id="memoryGraphDetail" aria-live="polite"></section>
@@ -11896,8 +11879,8 @@
             <span class="jojo-task-badge"></span>
           </span>
           <div>
-            <strong id="jojoTitle">jojo AI</strong>
-            <span id="jojoSubtitle">连接 JobPal iOS 同款后端 AI</span>
+            <strong id="jojoTitle">JoJo</strong>
+            <span id="jojoSubtitle">一起找方向，认真准备下一步</span>
           </div>
         </div>
         <button class="icon-button" id="closeJojoButton" type="button" aria-label="关闭 jojo AI">×</button>
@@ -13285,13 +13268,23 @@
       ].filter(Boolean).map((item) => `<span>${escapeHtml(item)}</span>`).join("");
       const fallbackLogoSrc = staticCompanyLogoSrc(company);
       const heroLogoSrc = getCompanyLogoSource(company) || fallbackLogoSrc;
-      el.companyHeroLogo.onerror = heroLogoSrc !== fallbackLogoSrc
-        ? () => {
-            el.companyHeroLogo.onerror = null;
-            el.companyHeroLogo.src = fallbackLogoSrc;
-          }
-        : null;
-      el.companyHeroLogo.src = heroLogoSrc;
+      const initial = document.querySelector("#companyHeroInitial");
+      initial.textContent = companyName.slice(0, 1);
+      initial.hidden = true;
+      el.companyHeroLogo.hidden = false;
+      el.companyHeroLogo.onerror = () => {
+        if (fallbackLogoSrc && el.companyHeroLogo.getAttribute("src") !== fallbackLogoSrc) {
+          el.companyHeroLogo.src = fallbackLogoSrc;
+          return;
+        }
+        el.companyHeroLogo.hidden = true;
+        initial.hidden = false;
+      };
+      if (heroLogoSrc) el.companyHeroLogo.src = heroLogoSrc;
+      else {
+        el.companyHeroLogo.hidden = true;
+        initial.hidden = false;
+      }
       el.companyHeroLogo.alt = `${companyName} logo`;
       el.companyHeroLogo.referrerPolicy = "no-referrer";
       el.companyJobsTitle.textContent = `${companyName} 全部可申请职位`;
@@ -13331,11 +13324,11 @@
         card.innerHTML = `
           <div class="job-title-row">
             <h2 class="job-title">${escapeHtml(job.title)}</h2>
+            <span class="job-salary">${escapeHtml(formatSalary(job))}</span>
           </div>
           <div class="meta">
             <span>${escapeHtml(job.company || state.company.name || "公司待确认")}</span>
             <span>${escapeHtml(formatCity(job.city))}</span>
-            <span>${escapeHtml(formatSalary(job))}</span>
             ${job.experience_required ? `<span>${escapeHtml(job.experience_required)}</span>` : ""}
             ${job.education_required ? `<span>${escapeHtml(job.education_required)}</span>` : ""}
           </div>
@@ -16680,6 +16673,15 @@
       const keyword = params.get("keyword")?.trim();
       const company = params.get("company")?.trim();
       const city = params.get("city")?.trim();
+      const experience = params.get("experience")?.trim();
+      if (experience) {
+        if (!Array.from(el.experienceSelect.options).some((option) => option.value === experience)) {
+          el.experienceSelect.add(new Option(experience, experience));
+        }
+        el.experienceSelect.value = experience;
+      }
+      const remote = params.get("is_remote");
+      if (remote === "true" || remote === "false") el.remoteSelect.value = remote;
       if (keyword) el.keywordInput.value = keyword;
       if (city) setSelectedCity(city, false);
       if (!company) return;
@@ -16931,14 +16933,15 @@
       updateSavedStats();
       const jobs = state.items.slice(0, 6);
       if (!jobs.length) {
-        el.featuredJobs.innerHTML = '<div class="empty">职位加载后会显示最新机会。</div>';
+        el.featuredJobs.innerHTML = '<div class="departure-empty"><img src="/web-assets/jojo/jojo-rest.png" width="130" height="115" alt=""><p>暂时没有新职位，去搜索页看看其他机会吧。</p><a class="secondary" href="/jobs">发现职位</a></div>';
         return;
       }
       el.featuredJobs.innerHTML = jobs.map((job) => `
-        <article class="mini-job">
-          <h3>${escapeHtml(job.title)}</h3>
-          <p>${escapeHtml(job.company || "公司待确认")} · ${escapeHtml(formatCity(job.city))} · ${escapeHtml(formatSalary(job))}</p>
-        </article>
+        <a class="departure-job" href="/jobs?keyword=${encodeURIComponent(job.title)}">
+          <div class="departure-job-head"><h3>${escapeHtml(job.title)}</h3><span class="departure-salary">${escapeHtml(formatSalary(job))}</span></div>
+          <p>${escapeHtml(job.company || "公司待确认")} · ${escapeHtml(formatCity(job.city))}${job.experience_required ? ` · ${escapeHtml(job.experience_required)}` : ""}</p>
+          <div class="tags">${[...(job.tags || []), ...(job.skills || [])].slice(0, 4).map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}${job.pub_date ? `<span class="tag">${escapeHtml(formatDate(job.pub_date))}</span>` : ""}</div>
+        </a>
       `).join("");
     }
 
@@ -17333,7 +17336,7 @@
     const MEMORY_GRAPH_SLOTS = [
       {
         id: "event_stream",
-        label: "Event Stream",
+        label: "最近活动",
         stateLabel: "行为证据",
         emptyText: "还没有近期行为事件。搜索、查看、收藏、忽略、投递、反馈都会先落到这里。",
         color: "#334155",
@@ -17342,18 +17345,18 @@
       },
       {
         id: "episode_builder",
-        label: "Episodes",
+        label: "求职片段",
         stateLabel: "求职片段",
-        emptyText: "还没有打开的求职 episode。连续行为会按 session/day/thread 聚合成故事。",
+        emptyText: "最近的求职经历会在这里逐渐整理成片段。",
         color: "#64748b",
         glow: "rgba(100, 116, 139, 0.12)",
         position: { x: 0.30, y: 0.26 }
       },
       {
         id: "memory_notes",
-        label: "Memory Notes",
+        label: "已记住的事",
         stateLabel: "长期结论",
-        emptyText: "还没有 active/candidate note。明确表达或重复证据会在这里形成记忆。",
+        emptyText: "还没有记住的目标或偏好。你可以在聊天中告诉 JoJo。",
         color: "#0f172a",
         glow: "rgba(15, 23, 42, 0.16)",
         position: { x: 0.50, y: 0.18 },
@@ -17361,27 +17364,27 @@
       },
       {
         id: "evolution_links",
-        label: "Evolution Links",
+        label: "偏好变化",
         stateLabel: "关系演化",
-        emptyText: "有多条记忆后，Jojo 会判断 supports / updates / supersedes / contradicts。",
+        emptyText: "当你的目标或偏好改变，JoJo 会整理新旧信息之间的关系。",
         color: "#475569",
         glow: "rgba(71, 85, 105, 0.12)",
         position: { x: 0.70, y: 0.26 }
       },
       {
         id: "hybrid_retrieval",
-        label: "Retrieval Plan",
-        stateLabel: "检索预算",
-        emptyText: "Jojo 回答前会规划 lexical + vector + graph + rerank，并按 token budget 注入。",
+        label: "回答参考",
+        stateLabel: "回答依据",
+        emptyText: "JoJo 回答时，会从你的记忆中寻找与当前问题相关的内容。",
         color: "#0369a1",
         glow: "rgba(3, 105, 161, 0.14)",
         position: { x: 0.84, y: 0.52 }
       },
       {
         id: "career_portrait",
-        label: "Career Portrait",
+        label: "我的方向",
         stateLabel: "长期画像",
-        emptyText: "长期画像会由 episodes 与 active notes 合并生成，供推荐和对话使用。",
+        emptyText: "你的目标、经历和偏好，会帮助 JoJo 更了解你的求职方向。",
         color: "#0f766e",
         glow: "rgba(15, 118, 110, 0.14)",
         position: { x: 0.68, y: 0.76 },
@@ -17389,18 +17392,18 @@
       },
       {
         id: "maintenance",
-        label: "Maintenance",
-        stateLabel: "衰减队列",
-        emptyText: "后台任务会做 episode refine、link judge、portrait canonicalize、vector sync 和衰减。",
+        label: "记忆更新",
+        stateLabel: "持续整理",
+        emptyText: "JoJo 会持续整理记忆，减少重复，并检查是否需要更新。",
         color: "#b38b00",
         glow: "rgba(179, 139, 0, 0.14)",
         position: { x: 0.50, y: 0.84 }
       },
       {
         id: "governance",
-        label: "Governance",
+        label: "由我决定",
         stateLabel: "用户控制",
-        emptyText: "用户确认、编辑、删除、hard purge 和审计会在这里收束。",
+        emptyText: "哪些信息值得记住，由你决定。你可以确认、修改或删除记忆。",
         color: "#7f1d1d",
         glow: "rgba(127, 29, 29, 0.12)",
         position: { x: 0.32, y: 0.76 }
@@ -17633,7 +17636,7 @@
       const latest = events[0] || {};
       const payload = latest.payload || {};
       return {
-        source: "AgentMemoryEvent",
+        source: "最近活动",
         value: compactMemoryGraphParts([
           `近期事件 ${events.length} 条`,
           latest.event_type ? `最新：${memoryKeyLabel(latest.event_type)}` : "",
@@ -17652,15 +17655,15 @@
       if (!episodes.length) return null;
       const children = episodes.map((episode, index) => memoryGraphChild(
         `episode-${episode.episode_id || index}`,
-        episode.title || episode.episode_type || `Episode ${index + 1}`,
+        episode.title || episode.episode_type || `求职片段 ${index + 1}`,
         episode.summary || "正在聚合这段求职行为。",
-        "AgentMemoryEpisode",
+        "求职片段",
         { weight: 3, type: "episode", keywords: memoryGraphKeywords(episode.title, episode.summary, episode.episode_type) }
       ));
       return {
-        source: "AgentMemoryEpisode",
+        source: "求职片段",
         value: compactMemoryGraphParts([
-          `打开的 episode：${episodes.length} 个`,
+          `最近求职片段：${episodes.length} 个`,
           episodes[0]?.summary ? shortMemoryGraphText(episodes[0].summary, 96) : ""
         ]),
         count: episodes.length,
@@ -17676,7 +17679,7 @@
       const candidates = memories.filter((memory) => memory.status === "candidate").length;
       const contextual = memories.filter((memory) => memory?.metadata?.contextual_description).length;
       return {
-        source: "AgentMemory",
+        source: "求职记忆",
         value: compactMemoryGraphParts([
           `active ${active}`,
           candidates ? `candidate ${candidates}` : "",
@@ -17699,14 +17702,14 @@
         `evolve-${index}-${getMemoryId(memory)}`,
         memoryKeyLabel(memory.key),
         memory.metadata?.contextual_description || memory.summary || memory.value,
-        memory.metadata?.link_evolution_pending ? "待 LLM judge" : "关系证据",
+        memory.metadata?.link_evolution_pending ? "正在整理关系" : "关系证据",
         { weight: 2.4, type: "link", memory, keywords: memoryGraphKeywords(memory.key, memory.value, memory.metadata?.contextual_description) }
       ));
       return {
-        source: "AgentMemoryLink",
+        source: "偏好变化",
         value: compactMemoryGraphParts([
-          `可演化 notes：${memories.length}`,
-          linked.length ? `有关系证据 ${linked.length}` : "等待 link/refine job 判断 supports / updates / supersedes / contradicts"
+          `相关记忆：${memories.length} 条`,
+          linked.length ? `有关系证据 ${linked.length}` : "还没有发现目标或偏好的变化"
         ]),
         count: Math.max(linked.length, memories.length > 1 ? 1 : 0),
         children: compactMemoryGraphChildren(children, 6),
@@ -17716,29 +17719,19 @@
 
     function summarizeMemoryGraphRetrieval() {
       const context = getMemorySyncContext();
-      const vector = state.agentMemorySync?.vector_index || {};
+      if (!Object.keys(context).length) return null;
       const selected = memoryGraphArray(context.retrieved_memories);
       const candidates = memoryGraphArray(context.candidate_memories);
-      const warnings = memoryGraphArray(context.warnings);
-      if (!Object.keys(context).length && !Object.keys(vector).length) return null;
       const children = [
-        memoryGraphChild("retrieval-budget", "Token budget", `${context.used_tokens || 0}/${context.budget_tokens || "-"} tokens`, "Context Planner", { weight: 3, type: "retrieval" }),
-        memoryGraphChild("retrieval-selected", "Selected", `已选 ${selected.length} 条 active memory`, "Hybrid Retrieval", { weight: selected.length || 1, type: "retrieval" }),
-        candidates.length ? memoryGraphChild("retrieval-candidates", "Candidates", `${candidates.length} 条候选记忆参与预览`, "Hybrid Retrieval", { weight: candidates.length, type: "retrieval" }) : null,
-        vector.mode ? memoryGraphChild("retrieval-vector", "Vector Index", `${vector.mode}${vector.native_index ? " · pgvector" : ""}`, "Vector Index", { weight: 2.5, type: "retrieval" }) : null,
-        warnings.length ? memoryGraphChild("retrieval-warning", "Warnings", warnings.map((item) => item.code).join(" / "), "MemGPT Budget", { weight: 2, type: "warning" }) : null
+        memoryGraphChild("retrieval-selected", "已参考的记忆", `${selected.length} 条记忆被选作回答参考`, "回答依据", { weight: selected.length || 1, type: "retrieval" }),
+        candidates.length ? memoryGraphChild("retrieval-candidates", "待确认的内容", `${candidates.length} 条待确认记忆可供预览`, "回答依据", { weight: candidates.length, type: "retrieval" }) : null
       ];
       return {
-        source: "plan_memory_context",
-        value: compactMemoryGraphParts([
-          `预算 ${context.used_tokens || 0}/${context.budget_tokens || "-"} tokens`,
-          `selected ${selected.length}`,
-          candidates.length ? `candidate ${candidates.length}` : "",
-          vector.mode ? `index ${vector.mode}` : ""
-        ]),
-        count: selected.length + candidates.length + (vector.indexed_memories || 0),
-        children: compactMemoryGraphChildren(children, 7),
-        keywords: memoryGraphKeywords(context.intent, context.scopes || [], vector.mode, warnings.map((warning) => warning.code))
+        source: "回答依据",
+        value: selected.length ? `最近一次回答参考了 ${selected.length} 条记忆。` : "还没有可展示的回答参考记录。",
+        count: selected.length + candidates.length,
+        children: compactMemoryGraphChildren(children),
+        keywords: memoryGraphKeywords(context.intent, context.scopes || [])
       };
     }
 
@@ -17758,15 +17751,15 @@
       const hasPortrait = Boolean(portrait && Object.keys(profile).length);
       if (!hasPortrait && !fallbackIntent && !fallbackProfile && !fallbackPreference) return null;
       const children = [
-        ...(roles || []).slice(0, 4).map((role, index) => memoryGraphChild(`portrait-role-${index}`, role.role || role, `目标角色：${role.role || role}`, "Career Portrait", { weight: role.confidence || 3, type: "portrait", keywords: memoryGraphKeywords(role.role || role) })),
-        ...(cities || []).slice(0, 4).map((city, index) => memoryGraphChild(`portrait-city-${index}`, city.city || city, `目标城市：${city.city || city}`, "Career Portrait", { weight: city.confidence || 2, type: "portrait", keywords: memoryGraphKeywords(city.city || city) })),
-        ...(constraints || []).slice(0, 4).map((item, index) => memoryGraphChild(`portrait-constraint-${index}`, shortMemoryGraphText(item.value || item, 16), item.value || item, "Career Portrait", { weight: item.confidence || 2, type: "portrait", keywords: memoryGraphKeywords(item.value || item) })),
+        ...(roles || []).slice(0, 4).map((role, index) => memoryGraphChild(`portrait-role-${index}`, role.role || role, `目标角色：${role.role || role}`, "求职方向", { weight: role.confidence || 3, type: "portrait", keywords: memoryGraphKeywords(role.role || role) })),
+        ...(cities || []).slice(0, 4).map((city, index) => memoryGraphChild(`portrait-city-${index}`, city.city || city, `目标城市：${city.city || city}`, "求职方向", { weight: city.confidence || 2, type: "portrait", keywords: memoryGraphKeywords(city.city || city) })),
+        ...(constraints || []).slice(0, 4).map((item, index) => memoryGraphChild(`portrait-constraint-${index}`, shortMemoryGraphText(item.value || item, 16), item.value || item, "求职方向", { weight: item.confidence || 2, type: "portrait", keywords: memoryGraphKeywords(item.value || item) })),
         ...(fallbackIntent?.children || []).slice(0, 2),
         ...(fallbackProfile?.children || []).slice(0, 2),
         ...(fallbackPreference?.children || []).slice(0, 2)
       ];
       return {
-        source: hasPortrait ? "CareerPortraitConsolidator" : "JobPal profile fallback",
+        source: hasPortrait ? "求职方向" : "职业档案",
         value: compactMemoryGraphParts([
           profile.current_stage ? `阶段：${profile.current_stage}` : "",
           roles?.length ? `角色：${roles.map((item) => item.role || item).slice(0, 3).join("、")}` : fallbackIntent?.value,
@@ -17781,53 +17774,36 @@
 
     function summarizeMemoryGraphMaintenance() {
       const memories = state.agentMemories || [];
-      const vector = state.agentMemorySync?.vector_index || {};
+      if (!memories.length) return null;
       const candidates = memories.filter((memory) => memory.status === "candidate");
       const used = memories.filter((memory) => Number(memory.use_count) > 0);
       const stale = memories.filter((memory) => memory.valid_until || memory.expires_at);
-      if (!memories.length && !Object.keys(vector).length) return null;
       const children = [
-        candidates.length ? memoryGraphChild("maintenance-candidates", "Candidate expiry", `${candidates.length} 条候选记忆需要晋升或过期`, "MemoryDecayJob", { weight: candidates.length, type: "maintenance" }) : null,
-        used.length ? memoryGraphChild("maintenance-strength", "Strength", `${used.length} 条记忆被真实引用过`, "Citation Trace", { weight: used.length, type: "maintenance" }) : null,
-        stale.length ? memoryGraphChild("maintenance-expiry", "Expiry", `${stale.length} 条记忆有有效期`, "Lifecycle", { weight: stale.length, type: "maintenance" }) : null,
-        vector.indexed_memories != null ? memoryGraphChild("maintenance-vector", "Vector sync", `${vector.indexed_memories || 0}/${vector.total_memories || 0} indexed`, "Vector Index", { weight: vector.indexed_memories || 1, type: "maintenance" }) : null
+        candidates.length ? memoryGraphChild("maintenance-candidates", "等待你确认", `${candidates.length} 条记忆等待确认`, "记忆整理", { weight: candidates.length, type: "maintenance" }) : null,
+        used.length ? memoryGraphChild("maintenance-strength", "已经派上用场", `${used.length} 条记忆曾被回答引用`, "记忆整理", { weight: used.length, type: "maintenance" }) : null,
+        stale.length ? memoryGraphChild("maintenance-expiry", "有时效的内容", `${stale.length} 条记忆带有有效期`, "记忆整理", { weight: stale.length, type: "maintenance" }) : null
       ];
       return {
-        source: "AgentMemoryJob / Maintenance",
-        value: compactMemoryGraphParts([
-          candidates.length ? `候选 ${candidates.length}` : "",
-          used.length ? `已引用 ${used.length}` : "",
-          vector.indexed_memories != null ? `索引 ${vector.indexed_memories}/${vector.total_memories}` : "",
-          "异步处理 episode / note / link / portrait"
-        ]),
-        count: candidates.length + used.length + (vector.indexed_memories || 0),
-        children: compactMemoryGraphChildren(children, 6),
-        keywords: memoryGraphKeywords("decay", "maintenance", "vector", "citation", candidates.map((memory) => memory.value))
+        source: "记忆整理",
+        value: compactMemoryGraphParts([candidates.length ? `待确认 ${candidates.length} 条` : "", used.length ? `已被引用 ${used.length} 条` : "", "你可以随时检查和更新已有记忆"]),
+        count: memories.length,
+        children: compactMemoryGraphChildren(children),
+        keywords: memoryGraphKeywords(memories.map((memory) => memory.value))
       };
     }
 
     function summarizeMemoryGraphGovernance() {
-      const sync = state.agentMemorySync || {};
-      if (!Object.keys(sync).length) return null;
       const memories = state.agentMemories || [];
-      const schema = sync.memory_control_schema || {};
-      const policy = sync.client_cache_policy || {};
-      const children = [
-        memoryGraphChild("governance-authority", "Backend authority", sync.long_term_memory_authority || sync.authority || "backend", "Sync Protocol", { weight: 3, type: "governance" }),
-        memoryGraphChild("governance-ios", "iOS cache", policy.ios || "short_term_session_cache_only", "Client Boundary", { weight: 2, type: "governance" }),
-        memoryGraphChild("governance-web", "Web cache", policy.web || "short_term_session_cache_only", "Client Boundary", { weight: 2, type: "governance" }),
-        ...(schema.user_actions || []).slice(0, 5).map((action) => memoryGraphChild(`governance-${action}`, action, `用户可执行：${action}`, "Memory Center", { weight: 1.5, type: "governance" }))
-      ];
+      if (!Object.keys(state.agentMemorySync || {}).length && !memories.length) return null;
+      const candidates = memories.filter((memory) => memory.status === "candidate");
       return {
-        source: "Memory Governance",
-        value: compactMemoryGraphParts([
-          `authority：${sync.long_term_memory_authority || sync.authority || "backend"}`,
-          `可管理 ${memories.length} 条 note`,
-          schema.user_actions?.length ? `actions：${schema.user_actions.join(" / ")}` : ""
+        source: "记忆管理",
+        value: "点开已有记忆，可以查看来源、修改或删除。待确认的内容由你决定是否保存。",
+        count: memories.length,
+        children: compactMemoryGraphChildren([
+          memoryGraphChild("governance-review", "待确认", `${candidates.length} 条内容等待确认`, "由我决定", { weight: candidates.length || 1, type: "governance" })
         ]),
-        count: memories.length + (schema.user_actions || []).length,
-        children: compactMemoryGraphChildren(children, 8),
-        keywords: memoryGraphKeywords(sync.authority, policy.ios, policy.web, schema.user_actions || [])
+        keywords: ["确认", "修改", "删除"]
       };
     }
 
@@ -17865,9 +17841,9 @@
       el.memoryGraphField?.classList.toggle("is-loading", state.memoryGraphLoading);
       if (el.memoryGraphLoading) el.memoryGraphLoading.hidden = !state.memoryGraphLoading;
       const phaseCopy = {
-        workspace: ["正在整理工作台资料", "同步职业档案、简历、收藏和投递记录，先生成星图骨架。"],
-        events: ["正在读取行为事件", "拉取近期搜索、浏览、收藏、反馈和 open episode。"],
-        notes: ["正在同步长期记忆", "读取 active note、candidate、职业画像和治理策略。"],
+        workspace: ["正在整理求职资料", "读取职业档案、简历、收藏和求职记录。"],
+        events: ["正在查看最近活动", "整理最近的搜索、浏览、收藏和求职经历。"],
+        notes: ["正在读取记住的事", "整理已保存和待确认的记忆，以及你的求职方向。"],
         render: ["正在点亮记忆星图", "计算节点大小、关系和检索上下文，即将完成。"],
         slow: ["记忆服务响应偏慢", "星图骨架已可查看，后台同步还在等待接口返回。"]
       };
@@ -17907,14 +17883,14 @@
 
     async function loadMemoryGraphPage() {
       if (!localStorage.getItem("jobpal_auth_token")) {
-        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "登录后可以查看 Jojo Memory OS 星图。";
+        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "登录后可以查看 JoJo 记住的目标与偏好。";
         renderMemoryGraph();
-        openLoginModal({ title: "登录后查看 Jojo 记忆", intro: "记忆星图需要读取你的账号事件、episode、长期记忆和职业画像。" });
+        openLoginModal({ title: "登录后查看 Jojo 记忆", intro: "登录后查看你的求职目标、偏好和最近经历，也可以修改或删除已有记忆。" });
         return;
       }
       const loadId = state.memoryGraphLoadId + 1;
       state.memoryGraphLoadId = loadId;
-      if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "正在校准星图：先展示 Memory OS 结构，再同步你的真实记忆信号。";
+      if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "正在整理你的求职记忆，请稍等。";
       setMemoryGraphLoading(true, "workspace");
       renderMemoryGraph();
       let slowTimer = null;
@@ -17941,8 +17917,8 @@
         if (el.memoryGraphStatus) {
           const contextCount = Object.values(buildMemoryGraphContextSlots()).filter(Boolean).length;
           el.memoryGraphStatus.textContent = state.agentMemories.length || contextCount
-            ? "已同步事件、episode、长期记忆、检索计划、职业画像和治理策略。节点大小按证据量和使用强度计算。"
-            : "暂无可用记忆证据。Memory OS 节点已展示，搜索、收藏、投递或明确告诉 Jojo 偏好后会生成信号。";
+            ? "记忆已更新。点开一个记忆，看看它的来源和相关内容。"
+            : "还没有记忆。找找职位，或者告诉 JoJo 你的目标和偏好，慢慢积累就好。";
         }
       } catch (error) {
         if (state.memoryGraphLoadId !== loadId) return;
@@ -18118,7 +18094,7 @@
         label: memoryDisplayTitle(memory),
         value: memory.value || "",
         source: "长期记忆",
-        stateLabel: "extra note",
+        stateLabel: "其他记忆",
         color: memoryNodeColor(memory),
         glow: "rgba(14, 165, 233, 0.18)",
         size: memoryGraphNodeSizeFromScore(dataScore, false, false),
@@ -18204,7 +18180,7 @@
         <button class="memory-node ${node.isEmpty ? "is-empty" : node.isContext ? "is-context" : "is-filled"}${node.isChild ? " is-child" : ""}${node.id === state.memoryGraphSelectedId ? " is-selected" : ""}${isMemoryGraphNodeDimmed(node) ? " is-dimmed" : ""}" type="button" data-memory-node="${escapeAttr(node.id)}" style="left:${node.x}px;top:${node.y}px;--node-color:${node.color};--node-glow:${node.glow || "rgba(56, 189, 248, 0.18)"};--node-size:${node.size}px;">
           <span class="memory-node-dot" aria-hidden="true"></span>
           <span class="memory-node-label">${escapeHtml(node.label)}</span>
-          <span class="memory-node-state">${escapeHtml(node.isEmpty ? "pending" : node.isChild ? node.source || "signal" : node.stateLabel || (node.childCount ? `${node.childCount} signals` : node.isContext ? "context" : node.memoryCount > 1 ? `${node.memoryCount} notes` : "active"))}</span>
+          <span class="memory-node-state">${escapeHtml(node.isEmpty ? "待积累" : node.isChild ? node.source || "相关内容" : node.stateLabel || (node.childCount ? `${node.childCount} 条内容` : node.isContext ? "参考资料" : node.memoryCount > 1 ? `${node.memoryCount} 条记忆` : "已记住"))}</span>
         </button>
       `).join("");
       drawMemoryGraph(state.memoryGraphNodes, performance.now());
@@ -18330,7 +18306,7 @@
         node.context.source || "JobPal 数据",
         `${node.context.count || 1} 条信号`,
         node.childCount ? `${node.childCount} 个子节点` : ""
-      ] : [node.stateLabel || "Memory OS", "pending"];
+      ] : [node.stateLabel || "求职记忆", "待积累"];
       el.memoryGraphHoverCard.innerHTML = `
         <h3>${escapeHtml(node.label)}</h3>
         <div class="memory-hover-meta">${meta.filter(Boolean).map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div>
@@ -18455,17 +18431,15 @@
 
     function renderMemoryGraphStats(memories) {
       if (!el.memoryGraphStats) return;
-      const context = getMemorySyncContext();
       const working = getWorkingMemoryContext();
       const active = memories.filter((memory) => memory.status !== "candidate").length;
       const eventCount = memoryGraphArray(working.recent_events).length;
       const episodeCount = memoryGraphArray(working.open_episodes).length;
-      const budget = context.budget_tokens ? `${context.used_tokens || 0}/${context.budget_tokens}` : "-";
       const stats = [
-        ["active notes", active],
-        ["recent events", eventCount],
-        ["open episodes", episodeCount],
-        ["token budget", budget]
+        ["长期记忆", active],
+        ["最近活动", eventCount],
+        ["求职片段", episodeCount],
+        ["待确认", memories.length - active]
       ];
       el.memoryGraphStats.innerHTML = stats.map(([label, value]) => `
         <div class="memory-stat"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>
@@ -18505,7 +18479,7 @@
           el.memoryGraphDetail.innerHTML = `
             <h2>${escapeHtml(graphNode.label)}</h2>
             <div class="memory-detail-meta">
-              <span>${escapeHtml(graphNode.stateLabel || "Memory OS")}</span>
+              <span>${escapeHtml(graphNode.stateLabel || "求职记忆")}</span>
               <span>${escapeHtml(graphNode.context?.source || "待补充")}</span>
               <span>${escapeHtml(graphNode.childCount ? `${graphNode.childCount} 个信号` : graphNode.context ? "可用于 Jojo 上下文" : "等待真实证据")}</span>
               <span>${escapeHtml(`数据量 ${Math.round(graphNode.dataScore || 0)}`)}</span>
@@ -18781,6 +18755,8 @@
         if (el.sendAccountPasswordCodeButton) el.sendAccountPasswordCodeButton.disabled = true;
         if (el.saveAccountPasswordButton) el.saveAccountPasswordButton.disabled = true;
         setAccountPasswordStatus("当前账号未绑定手机号，暂时无法在网页版修改密码。", "error");
+      } else if (phone && el.accountPasswordStatus?.textContent === "当前账号未绑定手机号，暂时无法在网页版修改密码。") {
+        setAccountPasswordStatus("");
       }
     }
 
@@ -24472,7 +24448,7 @@
         const fullDate = `${cellYear}年${cellMonth}月${cell.day}日`;
         const isToday = key === todayKey;
         return `
-          <div class="calendar-day ${cell.currentMonth ? "" : "is-muted"} ${dayEvents.length ? "has-event" : ""} ${isToday ? "is-today" : ""}" aria-label="${fullDate}${dayEvents.length ? `，${dayEvents.length}场面试` : ""}">
+          <div class="calendar-day ${cell.currentMonth ? "" : "is-muted"} ${dayEvents.length ? "has-event" : ""} ${isToday ? "is-today" : ""}" aria-label="${fullDate}${isToday ? "，今天" : ""}${dayEvents.length ? `，${dayEvents.length}场面试` : ""}">
             <div class="calendar-day-header">
               <span class="calendar-day-number">${cell.day}</span>
               ${isToday ? '<span class="calendar-today-pill">今天</span>' : ""}
@@ -24711,7 +24687,7 @@
     function renderJobs(append = false) {
       if (!append) el.jobsList.innerHTML = "";
       if (!state.items.length) {
-        el.jobsList.innerHTML = '<div class="empty">没有找到匹配职位。可以放宽城市、公司或发布时间筛选。</div>';
+        el.jobsList.innerHTML = '<div class="departure-empty"><img src="/web-assets/jojo/jojo-search.png" width="130" height="115" alt=""><p>暂时没有匹配职位，试试放宽城市、经验或发布时间。</p><button class="secondary" type="button" data-reset-search>清除筛选，再找找</button></div>';
         return;
       }
 
@@ -24725,6 +24701,7 @@
         card.innerHTML = `
           <div class="job-title-row">
             <h2 class="job-title">${escapeHtml(job.title)}</h2>
+            <span class="job-salary">${escapeHtml(formatSalary(job))}</span>
           </div>
           <div class="meta">
             <span>${escapeHtml(job.company || "公司待确认")}</span>
@@ -24747,6 +24724,7 @@
 
     async function search(nextPage = 1) {
       if (state.loading) return;
+      const previousPage = state.page;
       state.loading = true;
       state.initialSearchLoaded = true;
       state.page = nextPage;
@@ -24783,7 +24761,17 @@
         el.loadMoreButton.hidden = state.items.length >= state.total;
         if (!state.selectedId && state.items[0]) selectJob(state.items[0].id, false);
       } catch (error) {
-        setStatus(error.message, "error");
+        state.page = nextPage === 1 ? 1 : previousPage;
+        if (nextPage === 1) {
+          state.items = [];
+          state.total = 0;
+          state.initialSearchLoaded = false;
+          el.resultCount.textContent = "";
+          el.jobsList.innerHTML = '<div class="departure-empty"><p>职位暂时没加载出来，请检查网络后再试。</p><button class="secondary" type="button" data-retry-search>重新搜索</button></div>';
+          el.loadMoreButton.hidden = true;
+          el.detailEmpty.textContent = "职位加载后，可以在这里查看详情。";
+        }
+        setStatus(`${error.message}。${nextPage === 1 ? "可以点击重新搜索。" : "已保留当前结果，点击加载更多重试。"}`, "error");
       } finally {
         state.loading = false;
         el.loadMoreButton.disabled = false;
@@ -25063,10 +25051,10 @@
       applyJobSearchParams();
 
       el.homeTotalStat.textContent = (stats.active_jobs || stats.total_jobs || 0).toLocaleString("zh-CN");
-      const companyTotal = Math.max(state.companyDirectory.length || companyOptions.length || 0, 1000);
-      el.homeCompanyStat.textContent = `${companyTotal.toLocaleString("zh-CN")}+`;
+      const companyTotal = companiesData.total || state.companyDirectory.length || companyOptions.length || 0;
+      el.homeCompanyStat.textContent = companyTotal.toLocaleString("zh-CN");
       el.searchHeroTotal.textContent = (stats.active_jobs || stats.total_jobs || 0).toLocaleString("zh-CN");
-      el.searchHeroCompanyTotal.textContent = `${companyTotal.toLocaleString("zh-CN")}+`;
+      el.searchHeroCompanyTotal.textContent = companyTotal.toLocaleString("zh-CN");
       updateSavedStats();
     }
 
@@ -25127,7 +25115,9 @@
             if (el.searchHeroTotal) el.searchHeroTotal.textContent = total ? total.toLocaleString("zh-CN") : "--";
             renderHomeFeatured();
           })
-          .catch(() => {});
+          .catch(() => {
+            el.featuredJobs.innerHTML = '<div class="departure-empty"><p>新职位暂时没加载出来，请稍后再试。</p><button class="secondary" type="button" data-retry-featured>重新加载</button><a href="/jobs">去搜索页找找</a></div>';
+          });
       };
       if ("requestIdleCallback" in window) {
         window.requestIdleCallback(run, { timeout: 1800 });
@@ -25344,6 +25334,7 @@
       setSearchMode("jobs");
       el.keywordInput.value = el.homeKeywordInput.value.trim();
       const requestedCity = el.homeCityInput.value.trim();
+      setSelectedCity("", false);
       if (requestedCity) {
         const matchingOption = Array.from(el.areaSelect.options).find((option) => option.value === requestedCity || option.textContent === requestedCity);
         setSelectedCity(matchingOption ? matchingOption.value : "", false);
@@ -25355,9 +25346,18 @@
       search(1);
     });
     el.homePage?.addEventListener("click", (event) => {
+      if (event.target.closest("[data-retry-featured]")) {
+        state.homeWarmupStarted = false;
+        scheduleHomeWarmup();
+        return;
+      }
       const statButton = event.target.closest("[data-home-stat-target]");
       if (!statButton) return;
       openHomeStatTarget(statButton.dataset.homeStatTarget);
+    });
+    el.jobsList.addEventListener("click", (event) => {
+      if (event.target.closest("[data-reset-search]")) el.resetButton.click();
+      if (event.target.closest("[data-retry-search]")) search(1);
     });
     el.loadMoreButton.addEventListener("click", () => search(state.page + 1));
     el.companyLoadMoreButton.addEventListener("click", () => loadCompanyJobs(state.company.page + 1));
@@ -26336,8 +26336,8 @@
     renderJojoHistory();
     renderResumeBuilderTemplateCards();
     restoreResumeTemplateSidebarState();
-    showPage();
     applyJobSearchParams();
+    showPage();
     updateSavedStats();
   </script>
 </body>

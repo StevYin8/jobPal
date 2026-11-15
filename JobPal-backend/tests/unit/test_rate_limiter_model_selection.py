@@ -13,7 +13,7 @@ from app.services.rate_limiter import RateLimiter, settings
 
 class TestRateLimiterModelSelection(unittest.TestCase):
     def test_pro_general_chat_uses_low_latency_chat_model(self):
-        user = SimpleNamespace(id=1, is_pro=True)
+        user = SimpleNamespace(id=1, is_pro=True, pro_expire_at=None, pro_type="lifetime")
         limiter = RateLimiter(db=None)
 
         with patch.object(limiter, "get_requests_per_minute", return_value=0):
@@ -24,7 +24,7 @@ class TestRateLimiterModelSelection(unittest.TestCase):
         self.assertFalse(blocked)
 
     def test_pro_resume_optimize_still_uses_primary_model(self):
-        user = SimpleNamespace(id=1, is_pro=True)
+        user = SimpleNamespace(id=1, is_pro=True, pro_expire_at=None, pro_type="lifetime")
         limiter = RateLimiter(db=None)
 
         with patch.object(limiter, "get_requests_per_minute", return_value=0), \

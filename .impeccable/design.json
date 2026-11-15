@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-14T11:03:25.292567+00:00",
+  "title": "Design System: JobPal 蓝色出发站",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0800 253.75)",
+          "oklch(27% 0.1400 253.75)",
+          "oklch(38% 0.1400 253.75)",
+          "oklch(50% 0.1400 253.75)",
+          "oklch(61% 0.1400 253.75)",
+          "oklch(73% 0.1400 253.75)",
+          "oklch(84% 0.1400 253.75)",
+          "oklch(95% 0.0800 253.75)"
+        ]
+      },
+      "primary-pressed": {
+        "role": "primary",
+        "displayName": "primary-pressed",
+        "tonalRamp": [
+          "oklch(15% 0.0800 254.72)",
+          "oklch(27% 0.1400 254.72)",
+          "oklch(38% 0.1400 254.72)",
+          "oklch(50% 0.1400 254.72)",
+          "oklch(61% 0.1400 254.72)",
+          "oklch(73% 0.1400 254.72)",
+          "oklch(84% 0.1400 254.72)",
+          "oklch(95% 0.0800 254.72)"
+        ]
+      },
+      "brand-blue": {
+        "role": "primary",
+        "displayName": "brand-blue",
+        "tonalRamp": [
+          "oklch(15% 0.0800 248.81)",
+          "oklch(27% 0.1400 248.81)",
+          "oklch(38% 0.1400 248.81)",
+          "oklch(50% 0.1400 248.81)",
+          "oklch(61% 0.1400 248.81)",
+          "oklch(73% 0.1400 248.81)",
+          "oklch(84% 0.1400 248.81)",
+          "oklch(95% 0.0800 248.81)"
+        ]
+      },
+      "sky": {
+        "role": "primary",
+        "displayName": "sky",
+        "tonalRamp": [
+          "oklch(15% 0.0291 233.59)",
+          "oklch(27% 0.0291 233.59)",
+          "oklch(38% 0.0291 233.59)",
+          "oklch(50% 0.0291 233.59)",
+          "oklch(61% 0.0291 233.59)",
+          "oklch(73% 0.0291 233.59)",
+          "oklch(84% 0.0291 233.59)",
+          "oklch(95% 0.0291 233.59)"
+        ]
+      },
+      "butter": {
+        "role": "secondary",
+        "displayName": "butter",
+        "tonalRamp": [
+          "oklch(15% 0.0800 97.51)",
+          "oklch(27% 0.0896 97.51)",
+          "oklch(38% 0.0896 97.51)",
+          "oklch(50% 0.0896 97.51)",
+          "oklch(61% 0.0896 97.51)",
+          "oklch(73% 0.0896 97.51)",
+          "oklch(84% 0.0896 97.51)",
+          "oklch(95% 0.0800 97.51)"
+        ]
+      },
+      "lilac": {
+        "role": "tertiary",
+        "displayName": "lilac",
+        "tonalRamp": [
+          "oklch(15% 0.0408 304.32)",
+          "oklch(27% 0.0408 304.32)",
+          "oklch(38% 0.0408 304.32)",
+          "oklch(50% 0.0408 304.32)",
+          "oklch(61% 0.0408 304.32)",
+          "oklch(73% 0.0408 304.32)",
+          "oklch(84% 0.0408 304.32)",
+          "oklch(95% 0.0408 304.32)"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "bg",
+        "tonalRamp": [
+          "oklch(15% 0.0062 255.47)",
+          "oklch(27% 0.0062 255.47)",
+          "oklch(38% 0.0062 255.47)",
+          "oklch(50% 0.0062 255.47)",
+          "oklch(61% 0.0062 255.47)",
+          "oklch(73% 0.0062 255.47)",
+          "oklch(84% 0.0062 255.47)",
+          "oklch(95% 0.0062 255.47)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "panel",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.88)",
+          "oklch(27% 0.0000 89.88)",
+          "oklch(38% 0.0000 89.88)",
+          "oklch(50% 0.0000 89.88)",
+          "oklch(61% 0.0000 89.88)",
+          "oklch(73% 0.0000 89.88)",
+          "oklch(84% 0.0000 89.88)",
+          "oklch(95% 0.0000 89.88)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "text",
+        "tonalRamp": [
+          "oklch(15% 0.0503 264.99)",
+          "oklch(27% 0.0503 264.99)",
+          "oklch(38% 0.0503 264.99)",
+          "oklch(50% 0.0503 264.99)",
+          "oklch(61% 0.0503 264.99)",
+          "oklch(73% 0.0503 264.99)",
+          "oklch(84% 0.0503 264.99)",
+          "oklch(95% 0.0503 264.99)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "muted",
+        "tonalRamp": [
+          "oklch(15% 0.0390 259.36)",
+          "oklch(27% 0.0390 259.36)",
+          "oklch(38% 0.0390 259.36)",
+          "oklch(50% 0.0390 259.36)",
+          "oklch(61% 0.0390 259.36)",
+          "oklch(73% 0.0390 259.36)",
+          "oklch(84% 0.0390 259.36)",
+          "oklch(95% 0.0390 259.36)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "line",
+        "tonalRamp": [
+          "oklch(15% 0.0181 245.40)",
+          "oklch(27% 0.0181 245.40)",
+          "oklch(38% 0.0181 245.40)",
+          "oklch(50% 0.0181 245.40)",
+          "oklch(61% 0.0181 245.40)",
+          "oklch(73% 0.0181 245.40)",
+          "oklch(84% 0.0181 245.40)",
+          "oklch(95% 0.0181 245.40)"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "soft",
+        "tonalRamp": [
+          "oklch(15% 0.0154 247.99)",
+          "oklch(27% 0.0154 247.99)",
+          "oklch(38% 0.0154 247.99)",
+          "oklch(50% 0.0154 247.99)",
+          "oklch(61% 0.0154 247.99)",
+          "oklch(73% 0.0154 247.99)",
+          "oklch(84% 0.0154 247.99)",
+          "oklch(95% 0.0154 247.99)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "首页大标题",
+        "purpose": "首页主要标题；窄屏采用源代码中的响应式覆盖。"
+      },
+      "headline": {
+        "displayName": "个人页面标题",
+        "purpose": "个人求职页面的主要标题。"
+      },
+      "title": {
+        "displayName": "职位标题",
+        "purpose": "搜索结果中的职位名称。"
+      },
+      "body": {
+        "displayName": "正文",
+        "purpose": "系统字体与基础行高，字号由页面继承。"
+      },
+      "label": {
+        "displayName": "元信息",
+        "purpose": "职位标签和次要信息。"
+      }
+    },
+    "shadows": [
+      {
+        "name": "jojo-chat",
+        "value": "0 16px 48px #173e6826",
+        "purpose": "JoJo 悬浮聊天面板。"
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-transition",
+        "value": "160ms ease",
+        "purpose": "按钮背景、边框与位移；减少动态效果偏好下关闭。"
+      },
+      {
+        "name": "button-pressed",
+        "value": "scale(.98)",
+        "purpose": "可用按钮按下反馈。"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-desktop",
+        "value": "1100px"
+      },
+      {
+        "name": "mobile",
+        "value": "800px"
+      },
+      {
+        "name": "login-code-stack",
+        "value": "420px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "主要按钮",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "常规主要行动；最小高度 44px。",
+      "html": "<button class=\"ds-primary\">发现职位</button>",
+      "css": ".ds-primary{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--primary,#0075db);color:#fff;font-weight:800;cursor:pointer;transition:background-color 160ms ease,transform 160ms ease}.ds-primary:hover,.ds-primary:active{background:var(--primary-pressed,#005db5)}.ds-primary:active:not(:disabled){transform:scale(.98)}.ds-primary:disabled{opacity:.58;cursor:not-allowed}.ds-primary:focus-visible{outline:3px solid #0075db;outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}"
+    },
+    {
+      "name": "次要按钮",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "白底描边的补充行动。",
+      "html": "<button class=\"ds-secondary\">清除筛选，再找找</button>",
+      "css": ".ds-secondary{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line,#dae5ef);border-radius:999px;background:#fff;color:var(--text,#152039);cursor:pointer;transition:background-color 160ms ease,transform 160ms ease}.ds-secondary:active:not(:disabled){transform:scale(.98)}.ds-secondary:focus-visible{outline:3px solid #0075db;outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}"
+    },
+    {
+      "name": "登录字段",
+      "kind": "input",
+      "refersTo": "login-input",
+      "description": "抽取独立登录页面的输入外观，保留标签与聚焦态。",
+      "html": "<label class=\"ds-field-label\" for=\"ds-phone\">手机号</label><input class=\"ds-field\" id=\"ds-phone\" type=\"tel\" placeholder=\"输入手机号\">",
+      "css": ".ds-field-label{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;display:block;margin:12px 0 6px;color:#343946;font-size:13px;font-weight:700}.ds-field{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;height:48px;width:100%;padding:0 12px;border:1px solid var(--line,#dae5ef);border-radius:12px;background:var(--bg,#f8fbff);color:var(--text,#152039);font-size:16px}.ds-field:focus{border-color:var(--primary,#0075db);box-shadow:0 0 0 3px rgba(11,92,255,.12);background:#fff}.ds-field:focus-visible{outline:3px solid #0075db;outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}"
+    },
+    {
+      "name": "主导航",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "浅蓝胶囊表示当前页面；链接使用本地真实路由。",
+      "html": "<nav class=\"ds-nav\" aria-label=\"主导航\"><a href=\"/\">首页</a><a href=\"/jobs\" aria-current=\"page\">搜索</a><a href=\"/jobs#ai\">JOJO AI</a></nav>",
+      "css": ".ds-nav{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;display:flex;gap:8px;overflow-x:auto}.ds-nav a{padding:10px 12px;border-radius:999px;color:#465269;font-weight:600;white-space:nowrap;text-decoration:none}.ds-nav a:hover,.ds-nav a[aria-current]{background:#e6f4ff;color:#0757a1}.ds-nav a:focus-visible{outline:3px solid #0075db;outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}"
+    },
+    {
+      "name": "职位标签",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "三组轻色元信息，不预设业务语义。",
+      "html": "<div class=\"ds-tags\"><span>经验要求</span><span>工作方式</span><span>学历要求</span></div>",
+      "css": ".ds-tags{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;display:flex;gap:7px;flex-wrap:wrap;font-size:13px;line-height:1.45}.ds-tags span{display:inline-flex;align-items:center;min-height:24px;padding:2px 8px;border-radius:999px}.ds-tags span:nth-child(3n+1){background:#e4f3ff;color:#175a8b}.ds-tags span:nth-child(3n+2){background:#f0e8ff;color:#654488}.ds-tags span:nth-child(3n){background:#fff2bd;color:#705714}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}"
+    },
+    {
+      "name": "职位卡片",
+      "kind": "card",
+      "refersTo": "job-card",
+      "description": "本地职位卡片的边框、间距与交互示例；不展示虚构职位。",
+      "html": "<button class=\"ds-job\"><strong>职位名称</strong><span>企业与城市信息</span></button>",
+      "css": ".ds-job{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;display:grid;gap:12px;width:100%;padding:22px;border:1px solid var(--line,#dae5ef);border-radius:16px;background:#fff;color:var(--text,#152039);text-align:left;cursor:pointer}.ds-job strong{font-size:20px;line-height:1.35}.ds-job span{font-size:13px;color:var(--muted,#59677d)}.ds-job:hover{background:#f8fbff;border-color:#68b7f2}.ds-job:active{background:#f1f9ff;border-color:#6ab8f5;transform:scale(.98)}.ds-job:focus-visible{outline:3px solid #0075db;outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "蓝色出发站",
+    "overview": "JobPal 用清爽的蓝色、明亮留白与原创 JoJo 小蓝鸟，陪伴应届生及 0～5 年工作经验的求职者发现机会、准备材料并推进下一步。表达轻松友善，职位信息与行动保持清晰，避免沉重的后台管理视觉。\n\n蓝色负责品牌与主要行动，黄色和紫色以少量标签、贴纸和任务提示出现。公开首页可以更有表情；个人求职页面延续同一品牌层，以易扫描的内容和稳定的控件为主。记忆页延续浅蓝平面与中心 JoJo，表单填写时收起悬浮入口，手机日历以蓝色圆形日期标识今天。",
+    "keyCharacteristics": [
+      "明亮蓝白底色与低密度的黄紫点缀。",
+      "平面卡片、细边框和圆角胶囊行动。",
+      "JoJo 在欢迎、搜索、思考与空状态中提供陪伴。"
+    ],
+    "rules": [
+      {
+        "name": "The Blue Action Rule",
+        "body": "主要行动保持蓝色；黄紫色提供分类和陪伴，避免与主要行动争夺注意力。",
+        "section": "colors"
+      },
+      {
+        "name": "The Flat Content Rule",
+        "body": "常规职位与个人内容面保持平面，优先用边框、底色和间距区分层级；浮层才使用明确的悬浮深度。",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** 用蓝色承担主要行动，用浅蓝和白色形成明亮阅读层次。",
+      "**Do** 将黄紫色限制在少量标签、贴纸与任务提示中。",
+      "**Do** 使用原创 JoJo 小蓝鸟陪伴真实状态，并保留可继续操作的入口。",
+      "**Do** 在窄屏重排内容、保留可见焦点和减少动态效果支持。"
+    ],
+    "donts": [
+      "**Don't** 把页面改回深色、绿色或厚重后台工作台风格。",
+      "**Don't** 为普通卡片叠加大面积阴影或让装饰遮挡职位信息。",
+      "**Don't** 用概念图或本地代码记录宣称线上发布、真实用户数据或 iOS 已完成。"
+    ]
+  }
+}

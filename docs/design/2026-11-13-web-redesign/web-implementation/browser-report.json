@@ -1,0 +1,432 @@
+[
+  {
+    "name": "home-desktop",
+    "title": "JobPal 首页",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "homePage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "home-mobile",
+    "title": "JobPal 首页",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "homePage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "search-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "jobsPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "search-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "jobsPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "ai-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "aiPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "ai-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "aiPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "memory-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "memoryPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "memory-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "memoryPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "workspace-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "workspacePage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "workspace-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "workspacePage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "profile-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "profilePage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "profile-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "profilePage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "calendar-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "calendarPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "calendar-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "calendarPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "account-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "accountPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "account-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "accountPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "saved-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "savedPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "saved-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "savedPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "pro-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "proPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "pro-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "proPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "company-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "companyPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "company-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "companyPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "companies-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "jobsPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "companies-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "jobsPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "login-desktop",
+    "title": "登录 JobPal",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [],
+    "broken": []
+  },
+  {
+    "name": "login-mobile",
+    "title": "登录 JobPal",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [],
+    "broken": []
+  },
+  {
+    "test": "home search",
+    "passed": true
+  },
+  {
+    "test": "experience deep link first request",
+    "passed": true,
+    "requests": [
+      "/api/public/jobs?experience=%E5%BA%94%E5%B1%8A%E7%94%9F&days=30&page=1&page_size=20&include_total=false"
+    ]
+  },
+  {
+    "name": "search-empty-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "jobsPage"
+    ],
+    "broken": []
+  },
+  {
+    "test": "empty reset",
+    "passed": true
+  },
+  {
+    "name": "home-error-mobile",
+    "title": "JobPal 首页",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "homePage"
+    ],
+    "broken": []
+  },
+  {
+    "test": "home error recovery available",
+    "passed": true
+  },
+  {
+    "test": "home retry",
+    "passed": true
+  },
+  {
+    "test": "password tab",
+    "passed": true
+  },
+  {
+    "test": "login escape",
+    "passed": true
+  },
+  {
+    "name": "memory-authenticated-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "memoryPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "memory-authenticated-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "memoryPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "workspace-authenticated-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "workspacePage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "workspace-authenticated-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "workspacePage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "profile-authenticated-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "profilePage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "profile-authenticated-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "profilePage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "calendar-authenticated-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "calendarPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "calendar-authenticated-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "calendarPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "account-authenticated-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "accountPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "account-authenticated-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "accountPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "resume-builder-authenticated-desktop",
+    "title": "JobPal 搜索",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "visible": [
+      "resumeBuilderPage"
+    ],
+    "broken": []
+  },
+  {
+    "name": "resume-builder-authenticated-mobile",
+    "title": "JobPal 搜索",
+    "width": 390,
+    "scrollWidth": 390,
+    "visible": [
+      "resumeBuilderPage"
+    ],
+    "broken": []
+  },
+  {
+    "errors": []
+  }
+]

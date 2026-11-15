@@ -1,0 +1,32 @@
+[
+  {
+    "file": "jojo-welcome.png",
+    "source": "exec-872ed31b-7b3a-4bd4-a78e-2b13e6c3e36d.png",
+    "origin": "JobPal original JoJo mascot, generated with native image generation in the JobPal redesign session; source exec-872ed31b-7b3a-4bd4-a78e-2b13e6c3e36d.png. Approved web B character reference; transparent PNG, resized to 720px for web. Original generation prompt was not preserved in the asset output.",
+    "role": "welcome"
+  },
+  {
+    "file": "jojo-thinking.png",
+    "source": "exec-da000555-5956-4261-9f1d-00a60738c844.png",
+    "origin": "JobPal original JoJo mascot, generated with native image generation in the JobPal redesign session; source exec-da000555-5956-4261-9f1d-00a60738c844.png. Approved web B character reference; transparent PNG, resized to 720px for web. Original generation prompt was not preserved in the asset output.",
+    "role": "thinking"
+  },
+  {
+    "file": "jojo-search.png",
+    "source": "exec-89338a72-4166-4309-9132-e54b0856726d.png",
+    "origin": "JobPal original JoJo mascot, generated with native image generation in the JobPal redesign session; source exec-89338a72-4166-4309-9132-e54b0856726d.png. Approved web B character reference; transparent PNG, resized to 720px for web. Original generation prompt was not preserved in the asset output.",
+    "role": "search"
+  },
+  {
+    "file": "jojo-rest.png",
+    "source": "exec-e0873b5d-1891-4d0a-99c6-ac51198f7ac3.png",
+    "origin": "JobPal original JoJo mascot, generated with native image generation in the JobPal redesign session; source exec-e0873b5d-1891-4d0a-99c6-ac51198f7ac3.png. Approved web B character reference; transparent PNG, resized to 720px for web. Original generation prompt was not preserved in the asset output.",
+    "role": "rest"
+  },
+  {
+    "file": "jojo-cheer.png",
+    "source": "exec-86fca47d-3278-4d1f-b331-157256b522dd.png",
+    "origin": "JobPal original JoJo mascot, generated with native image generation in the JobPal redesign session; source exec-86fca47d-3278-4d1f-b331-157256b522dd.png. Approved web B character reference; transparent PNG, resized to 720px for web. Original generation prompt was not preserved in the asset output.",
+    "role": "cheer"
+  }
+]

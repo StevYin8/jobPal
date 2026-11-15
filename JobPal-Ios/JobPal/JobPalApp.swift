@@ -31,12 +31,9 @@ struct JobPalApp: App {
                     cloudKitSyncManager.checkiCloudAvailability()
                     dataManager.reloadShareImports()
                     dataManager.revalidateNextActionNotifications()
-                    if TrackerFeatureFlags.emailConnections {
+                    if TrackerFeatureFlags.emailConnections, !MailTrackingManager.shared.connections.isEmpty {
                         Task {
-                            await MailTrackingManager.shared.syncAll(
-                                jobs: dataManager.jobs,
-                                isPro: dataManager.isSubscriptionActive
-                            )
+                            await MailTrackingManager.shared.syncAll(jobs: dataManager.jobs)
                         }
                     }
                 }

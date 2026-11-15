@@ -3,20 +3,28 @@ import SwiftUI
 struct MailConnectionsView: View {
     @EnvironmentObject private var dataManager: DataManager
     @ObservedObject private var manager = MailTrackingManager.shared
+    private let showsMailEntry: Bool
     @State private var selectedIMAPProvider: MailProvider?
     @State private var disconnectingConnection: MailConnection?
     @State private var isWorking = false
     @State private var errorMessage: String?
 
+    init(showsMailEntry: Bool = true) {
+        self.showsMailEntry = showsMailEntry
+    }
+
     var body: some View {
         List {
-            Section {
-                Text("mail.connections.privacy".localized)
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
-            }
-
             if !manager.connections.isEmpty {
+                if showsMailEntry {
+                    Section {
+                        Button {
+                            NavigationCoordinator.shared.selectedTab = NavigationCoordinator.mailTab
+                        } label: {
+                            Label("mail.open".localized, systemImage: "envelope")
+                        }
+                    }
+                }
                 Section("mail.connections.connected".localized) {
                     ForEach(manager.connections) { connection in
                         connectionRow(connection)
@@ -30,13 +38,6 @@ struct MailConnectionsView: View {
                 }
             }
 
-            if !dataManager.isSubscriptionActive {
-                Section {
-                    Text("mail.connections.free.preview".localized)
-                        .font(.footnote)
-                        .foregroundColor(.secondary)
-                }
-            }
         }
         .navigationTitle("mail.connections.title".localized)
         .sheet(item: $selectedIMAPProvider) { provider in
@@ -72,6 +73,9 @@ struct MailConnectionsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(connection.provider.displayName).font(.headline)
                     Text(connection.displayEmail).font(.caption).foregroundColor(.secondary)
+                    Text(String(format: "mail.inbox.cached.count".localized,
+                                manager.messages.filter { $0.connectionID == connection.id }.count))
+                        .font(.caption2).foregroundColor(.secondary)
                 }
                 Spacer()
                 Text(syncStatus(connection))
@@ -81,7 +85,7 @@ struct MailConnectionsView: View {
             if let error = connection.lastErrorCode {
                 Text(error.localizedDescription).font(.caption).foregroundColor(.red)
             }
-            if connection.provider == .microsoft && dataManager.isSubscriptionActive && TrackerFeatureFlags.releaseCAdvancedOrganization {
+            if connection.provider == .microsoft && TrackerFeatureFlags.releaseCAdvancedOrganization {
                 Toggle("mail.connections.outlook.archive".localized, isOn: Binding(
                     get: { connection.outlookFolderCursors.contains { $0.wellKnownName == "archive" } },
                     set: { manager.setOutlookArchiveTracking($0, connectionID: connection.id) }
@@ -94,7 +98,7 @@ struct MailConnectionsView: View {
                 }
                 .buttonStyle(.bordered)
                 Button("mail.connections.sync.now".localized) {
-                    Task { await manager.sync(connectionID: connection.id, jobs: dataManager.jobs, isPro: dataManager.isSubscriptionActive) }
+                    Task { await manager.sync(connectionID: connection.id, jobs: dataManager.jobs) }
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(connection.isPaused || manager.isSyncing)
@@ -109,7 +113,7 @@ struct MailConnectionsView: View {
     private func providerRow(_ provider: MailProvider) -> some View {
         Button {
             guard TrackerFeatureFlags.isMailProviderEnabled(provider) else {
-                errorMessage = "mail.connections.provider.gated".localized
+                errorMessage = MailConnectionErrorCode.configurationMissing.localizedDescription
                 return
             }
             if provider.isOAuth { Task { await connectOAuth(provider) } }
@@ -124,43 +128,43 @@ struct MailConnectionsView: View {
                 }
                 Spacer()
                 if !TrackerFeatureFlags.isMailProviderEnabled(provider) {
-                    Text("mail.connections.testflight".localized).font(.caption2).foregroundColor(.orange)
+                    Text(MailConnectionErrorCode.configurationMissing.localizedDescription).font(.caption2).foregroundColor(.orange)
                 }
                 Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
             }
         }
-        .disabled(isWorking || manager.connections.count >= manager.maximumConnections(isPro: dataManager.isSubscriptionActive))
+        .disabled(isWorking || manager.connections.count >= manager.maximumConnections)
     }
 
     private func connectOAuth(_ provider: MailProvider) async {
         isWorking = true
         defer { isWorking = false }
         do {
-            try await manager.connectOAuth(provider: provider, isPro: dataManager.isSubscriptionActive)
+            try await manager.connectOAuth(provider: provider)
             if let connection = manager.connections.last {
-                await manager.sync(connectionID: connection.id, jobs: dataManager.jobs, isPro: dataManager.isSubscriptionActive)
+                await manager.sync(connectionID: connection.id, jobs: dataManager.jobs)
             }
         } catch let error as MailConnectionErrorCode { errorMessage = error.localizedDescription }
         catch { errorMessage = MailConnectionErrorCode.unknown.localizedDescription }
     }
 
     private func connectIMAP(provider: MailProvider, email: String, code: String) async -> Bool {
+        isWorking = true
+        defer { isWorking = false }
         do {
-            try await manager.connectIMAP(provider: provider, email: email, authorizationCode: code, confirmedDedicatedCode: true, isPro: dataManager.isSubscriptionActive)
+            try await manager.connectIMAP(provider: provider, email: email, authorizationCode: code, confirmedDedicatedCode: true)
             if let connection = manager.connections.last {
-                await manager.sync(connectionID: connection.id, jobs: dataManager.jobs, isPro: dataManager.isSubscriptionActive)
+                await manager.sync(connectionID: connection.id, jobs: dataManager.jobs)
             }
             return true
-        } catch let error as MailConnectionErrorCode { errorMessage = error.localizedDescription; return false }
-        catch { errorMessage = MailConnectionErrorCode.unknown.localizedDescription; return false }
+        } catch { return false }
     }
 
     private func syncStatus(_ connection: MailConnection) -> String {
         switch connection.lastSyncResult {
-        case .idle: return "mail.sync.idle".localized
+        case .idle, .pausedForPaywall: return "mail.sync.idle".localized
         case .syncing: return "mail.sync.syncing".localized
         case .success: return connection.lastSyncAt.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "mail.sync.success".localized
-        case .pausedForPaywall: return "mail.sync.preview.complete".localized
         case .needsReauth: return "mail.sync.reauth".localized
         case .failed: return "mail.sync.failed".localized
         }
@@ -179,11 +183,21 @@ private struct IMAPAuthorizationView: View {
     @State private var authorizationCode = ""
     @State private var confirmed = false
     @State private var isConnecting = false
+    @State private var connectionFailed = false
 
     var body: some View {
         NavigationView {
             Form {
-                Section { Text("mail.imap.explanation".localized).font(.footnote) }
+                Section {
+                    Text("mail.imap.explanation".localized).font(.footnote)
+                    if let url = ProviderConfig.bundled[provider]?.authorizationHelpURL {
+                        Link("mail.imap.help".localized, destination: url)
+                    }
+                    if connectionFailed {
+                        Text(MailTrackingManager.shared.lastError?.localizedDescription ?? MailConnectionErrorCode.invalidAuthorizationCode.localizedDescription)
+                            .foregroundColor(.red).font(.footnote)
+                    }
+                }
                 Section {
                     TextField("mail.imap.email".localized, text: $email).textInputAutocapitalization(.never).keyboardType(.emailAddress)
                     SecureField("mail.imap.authorization.code".localized, text: $authorizationCode)
@@ -191,14 +205,15 @@ private struct IMAPAuthorizationView: View {
                 }
                 Section { Text("mail.imap.revocation.notice".localized).font(.footnote).foregroundColor(.secondary) }
             }
+            .interactiveDismissDisabled(isConnecting)
             .navigationTitle(provider.displayName)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("common.cancel".localized) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("common.cancel".localized) { dismiss() }.disabled(isConnecting) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("mail.connections.connect".localized) {
                         Task {
                             isConnecting = true
-                            if await onConnect(email, authorizationCode) { dismiss() }
+                            if await onConnect(email, authorizationCode) { dismiss() } else { connectionFailed = true }
                             isConnecting = false
                         }
                     }

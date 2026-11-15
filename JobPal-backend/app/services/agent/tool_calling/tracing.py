@@ -217,11 +217,24 @@ class ToolTraceStore:
             self.db.query(AiToolApproval)
             .filter(AiToolApproval.tool_call_id == tool_call_id)
             .order_by(AiToolApproval.created_at.desc())
+            .with_for_update()
             .first()
         )
         if not approval:
             return None
         now = datetime.utcnow()
+        if approval.expires_at and approval.expires_at <= now:
+            approval.status = ApprovalStatus.EXPIRED.value
+            self.db.commit()
+            return None
+        target = ApprovalStatus.APPROVED.value if approved else ApprovalStatus.REJECTED.value
+        if approval.status != ApprovalStatus.PENDING_USER_APPROVAL.value:
+            if approval.status == target:
+                return {"approval_id": approval.id, "tool_call_id": tool_call_id, "status": approval.status}
+            return None
+        call = self.get_call(tool_call_id)
+        if not call or call.run_id or call.status != ToolCallStatus.PENDING_APPROVAL.value:
+            return None
         approval.status = ApprovalStatus.APPROVED.value if approved else ApprovalStatus.REJECTED.value
         approval.approval_message = user_note or approval.approval_message
         if approved:
@@ -256,7 +269,7 @@ class ToolTraceStore:
         )
         if not approval:
             return ApprovalStatus.NOT_REQUIRED
-        if approval.status == ApprovalStatus.PENDING_USER_APPROVAL.value and approval.expires_at and approval.expires_at < datetime.utcnow():
+        if approval.status in {ApprovalStatus.PENDING_USER_APPROVAL.value, ApprovalStatus.APPROVED.value} and approval.expires_at and approval.expires_at < datetime.utcnow():
             approval.status = ApprovalStatus.EXPIRED.value
             self.db.commit()
         return ApprovalStatus(approval.status)

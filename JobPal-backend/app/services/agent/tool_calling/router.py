@@ -106,6 +106,8 @@ class ToolRouter:
 
     def execute_tool_call(self, context: ToolExecutionContext, tool_call_id: str) -> ToolExecutionResult:
         row = self.trace_store.get_call(tool_call_id)
+        if row and row.user_id != context.user_id:
+            row = None
         if not row:
             return ToolExecutionResult(
                 tool_call_id=tool_call_id,
@@ -118,7 +120,24 @@ class ToolRouter:
                     "recoverable": False,
                 },
             )
+        if row.run_id:
+            return ToolExecutionResult(tool_call_id=tool_call_id, tool_name=row.tool_name,
+                                       status=ToolCallStatus.POLICY_DENIED, summary="请通过任务接口继续此操作")
+        if row.status == ToolCallStatus.SUCCEEDED.value:
+            return ToolExecutionResult(tool_call_id=tool_call_id, tool_name=row.tool_name,
+                                       status=ToolCallStatus.SUCCEEDED, result=row.result or {}, summary=row.result_summary or "已完成")
+        if row.status not in {ToolCallStatus.QUEUED.value, ToolCallStatus.PENDING_APPROVAL.value}:
+            return ToolExecutionResult(tool_call_id=tool_call_id, tool_name=row.tool_name,
+                                       status=ToolCallStatus.POLICY_DENIED, summary="当前工具状态不允许再次执行")
         tool = self.registry.get(row.tool_name, version=row.tool_version)
+        arguments = validate_json_schema(tool.spec.input_schema, row.arguments or {})
+        decision = self.policy_engine.check(tool.spec, arguments, context)
+        if not decision.allowed:
+            return ToolExecutionResult(tool_call_id=tool_call_id, tool_name=row.tool_name,
+                                       status=ToolCallStatus.POLICY_DENIED, summary=decision.reason or "策略已拒绝执行")
+        if decision.requires_approval and not row.requires_approval:
+            return ToolExecutionResult(tool_call_id=tool_call_id, tool_name=row.tool_name,
+                                       status=ToolCallStatus.POLICY_DENIED, summary="策略变化，需要重新申请批准")
         if row.requires_approval:
             approval_status = self.trace_store.get_approval_status(tool_call_id)
             if approval_status != ApprovalStatus.APPROVED:
@@ -130,7 +149,6 @@ class ToolRouter:
                     result={"approval_status": approval_status.value},
                     metadata={"model_visible": True},
                 )
-        arguments = (row.result or {}).get("arguments") or row.arguments or {}
         if tool.spec.side_effect_level != SideEffectLevel.READ_ONLY:
             duplicate = self.trace_store.find_succeeded_duplicate(row)
             if duplicate:
