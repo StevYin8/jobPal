@@ -23,6 +23,7 @@ from app.api.routes import health_router, resume_router, resume_library_router, 
 from app.middleware import RequestIDMiddleware
 from app.utils.request_context import request_id_filter
 from app.services.public_api_guard import PublicApiLimitExceeded, public_jobs_guard
+from app.api.routes.jojo_runs import router as jojo_runs_router
 
 settings = get_settings()
 APP_DIR = Path(__file__).resolve().parent
@@ -237,6 +238,7 @@ app.include_router(saved_jobs_router, prefix="/api")
 app.include_router(agent_memory_router, prefix="/api")
 app.include_router(agent_router, prefix="/api")
 app.include_router(jojo_tools_router, prefix="/api")
+app.include_router(jojo_runs_router, prefix="/api")
 
 
 def render_web_page(initial_route: str = "jobs") -> str:

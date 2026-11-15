@@ -38,6 +38,10 @@ struct OAuthProviderSettings {
               isConfigured(clientID),
               let redirectURI = bundle.object(forInfoDictionaryKey: "\(prefix)_REDIRECT_URI") as? String,
               isConfigured(redirectURI),
+              let callback = URL(string: redirectURI), let scheme = callback.scheme,
+              scheme != "http", scheme != "https",
+              let types = bundle.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]],
+              types.contains(where: { ($0["CFBundleURLSchemes"] as? [String])?.contains(scheme) == true }),
               let authorizationEndpoint = URL(string: authorization),
               let tokenEndpoint = URL(string: token),
               let discoveryEndpoint = URL(string: discovery) else {
@@ -272,6 +276,11 @@ final class MailOAuthService: NSObject, ASWebAuthenticationPresentationContextPr
             throw MailConnectionErrorCode.configurationMissing
         }
         let callback = try await startSession(url: authorizationURL, callbackScheme: callbackScheme)
+        guard callback.scheme == URL(string: settings.redirectURI)?.scheme,
+              callback.host == URL(string: settings.redirectURI)?.host,
+              callback.path == URL(string: settings.redirectURI)?.path else {
+            throw MailConnectionErrorCode.invalidCallback
+        }
         let callbackItems = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         if let error = callbackItems.first(where: { $0.name == "error" })?.value {
             if error == "access_denied" { throw MailConnectionErrorCode.authorizationDeclined }

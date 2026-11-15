@@ -114,18 +114,20 @@ private enum GmailSyncClient {
                 messageIDs = result.ids
                 connection.gmailCursor?.historyID = result.latestHistoryID ?? historyID
             } catch MailConnectionErrorCode.cursorExpired {
+                let history = try await profileHistoryID(token: credential.accessToken)
                 messageIDs = try await initialMessageIDs(days: connection.normalizedLookbackDays, token: credential.accessToken)
                 connection.gmailCursor?.lastFullScanAt = Date()
-                connection.gmailCursor?.historyID = try await profileHistoryID(token: credential.accessToken)
+                connection.gmailCursor?.historyID = history
             }
         } else {
+            let history = try await profileHistoryID(token: credential.accessToken)
             messageIDs = try await initialMessageIDs(days: connection.normalizedLookbackDays, token: credential.accessToken)
             connection.gmailCursor = connection.gmailCursor ?? OAuthCursor()
             connection.gmailCursor?.lastFullScanAt = Date()
-            connection.gmailCursor?.historyID = try await profileHistoryID(token: credential.accessToken)
+            connection.gmailCursor?.historyID = history
         }
         var messages: [MailMessageEnvelope] = []
-        for id in Array(Set(messageIDs)).prefix(500) {
+        for id in Array(Set(messageIDs)) {
             if let message = try await fetchMessage(id: id, token: credential.accessToken) { messages.append(message) }
         }
         return MailSyncOutput(messages: messages, connection: connection)
@@ -150,7 +152,7 @@ private enum GmailSyncClient {
                 let response = try JSONDecoder().decode(ListResponse.self, from: data)
                 ids.append(contentsOf: response.messages?.map(\.id) ?? [])
                 pageToken = response.nextPageToken
-            } while pageToken != nil && ids.count < 500
+            } while pageToken != nil
         }
         return ids
     }
@@ -199,7 +201,7 @@ private enum GmailSyncClient {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         let (data, _) = try await MailHTTP.data(for: request)
         let value = try JSONDecoder().decode(GmailMessage.self, from: data)
-        let headers = Dictionary(uniqueKeysWithValues: (value.payload?.headers ?? []).map { ($0.name.lowercased(), $0.value) })
+        let headers = Dictionary((value.payload?.headers ?? []).map { ($0.name.lowercased(), $0.value) }, uniquingKeysWith: { first, _ in first })
         let body = bodyText(value.payload)
         let links = URLs(in: body)
         let milliseconds = Double(value.internalDate ?? "") ?? Date().timeIntervalSince1970 * 1000
@@ -303,6 +305,7 @@ private enum OutlookSyncClient {
                 let (data, _) = try await MailHTTP.data(for: request)
                 let response = try decoder.decode(GraphResponse.self, from: data)
                 messages.append(contentsOf: response.value.compactMap { message in
+                    guard message.receivedDateTime != nil else { return nil }
                     guard cutoff == nil || (message.receivedDateTime ?? .distantPast) >= cutoff! else { return nil }
                     let body = message.body?.content.map { message.body?.contentType?.lowercased() == "html" ? stripHTML($0) : $0 } ?? message.bodyPreview ?? ""
                     return MailMessageEnvelope(
@@ -339,8 +342,8 @@ private enum IMAPSyncClient {
         }
         let credential = try SecureCredentialStore.shared.load(IMAPCredential.self, reference: input.keychainCredentialReference)
         let client = IMAPReadOnlySession(host: host, port: port)
-        try await client.connect()
         defer { Task { await client.disconnect() } }
+        try await client.connect()
         try await client.authenticate(email: credential.email, authorizationCode: credential.authorizationCode)
         try await client.validateReadable(folder: inbox)
     }
@@ -352,21 +355,24 @@ private enum IMAPSyncClient {
         }
         let credential = try SecureCredentialStore.shared.load(IMAPCredential.self, reference: input.keychainCredentialReference)
         let client = IMAPReadOnlySession(host: host, port: port)
-        try await client.connect()
         defer { Task { await client.disconnect() } }
+        try await client.connect()
         try await client.authenticate(email: credential.email, authorizationCode: credential.authorizationCode)
 
         var connection = input
         var messages: [MailMessageEnvelope] = []
-        let folders = Array(Set(Array(config.inboxFolderAliases.prefix(1)) + Array(config.junkFolderAliases.prefix(1))))
-        for folder in folders {
+        // Try junk aliases in order; stop after the first readable junk mailbox.
+        let folders = Array(config.inboxFolderAliases.prefix(1)) + config.junkFolderAliases
+        for (index, folder) in folders.enumerated() {
             do {
                 let previous = connection.imapFolderCursors.first(where: { $0.normalizedFolder == folder.lowercased() })
                 let result = try await client.read(folder: folder, cursor: previous, lookbackDays: connection.normalizedLookbackDays)
                 messages.append(contentsOf: result.messages)
                 connection.imapFolderCursors.removeAll { $0.normalizedFolder == folder.lowercased() }
                 connection.imapFolderCursors.append(result.cursor)
+                if index > 0 { break }
             } catch IMAPReadOnlySession.SessionError.folderMissing {
+                if index == 0 { throw MailConnectionErrorCode.imapNotEnabled }
                 continue
             }
         }
@@ -394,14 +400,22 @@ actor IMAPReadOnlySession {
         self.connection = connection
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let gate = OneShotGate()
+            let timeout = DispatchWorkItem {
+                guard gate.claim() else { return }
+                connection.cancel()
+                continuation.resume(throwing: MailConnectionErrorCode.networkUnavailable)
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 30, execute: timeout)
             connection.stateUpdateHandler = { state in
                 switch state {
                 case .ready:
                     guard gate.claim() else { return }
+                    timeout.cancel()
                     connection.stateUpdateHandler = nil
                     continuation.resume()
                 case .failed:
                     guard gate.claim() else { return }
+                    timeout.cancel()
                     connection.stateUpdateHandler = nil
                     continuation.resume(throwing: MailConnectionErrorCode.tlsTrustFailed)
                 default: break
@@ -409,24 +423,31 @@ actor IMAPReadOnlySession {
             }
             connection.start(queue: DispatchQueue(label: "jobpal.imap.connection"))
         }
-        _ = try await receiveUntil { $0.contains(" OK ") || $0.hasPrefix("* OK") }
+        let greeting = try await readLine()
+        guard greeting.uppercased().hasPrefix("* OK") else { throw SessionError.invalidResponse }
     }
 
     func authenticate(email: String, authorizationCode: String) async throws {
-        let payload = Data("\0\(email)\0\(authorizationCode)".utf8).base64EncodedString()
-        let response = try await command("AUTHENTICATE PLAIN \(payload)")
+        // LOGIN is sent only inside the certificate-validated TLS connection.
+        guard !email.contains(where: { $0.isNewline || $0 == "\0" }),
+              !authorizationCode.contains(where: { $0.isNewline || $0 == "\0" }) else {
+            throw SessionError.authenticationFailed
+        }
+        let response = try await command("LOGIN \"\(escaped(email))\" \"\(escaped(authorizationCode))\"")
         guard response.completion.uppercased().contains(" OK") else { throw SessionError.authenticationFailed }
+        // NetEase requires client identification before allowing mailbox reads.
+        _ = try await command("ID (\"name\" \"JobPal\" \"version\" \"1.0\" \"vendor\" \"JobPal\")")
     }
 
     func validateReadable(folder: String) async throws {
-        let examine = try await command("EXAMINE \"\(escaped(folder))\"")
+        let examine = try await command("EXAMINE \"\(escaped(Self.encodedMailbox(folder)))\"")
         guard examine.completion.uppercased().contains(" OK") else {
             throw examine.completion.uppercased().contains("NO") ? SessionError.folderMissing : SessionError.invalidResponse
         }
     }
 
     func read(folder: String, cursor: IMAPFolderCursor?, lookbackDays: Int) async throws -> (messages: [MailMessageEnvelope], cursor: IMAPFolderCursor) {
-        let examine = try await command("EXAMINE \"\(escaped(folder))\"")
+        let examine = try await command("EXAMINE \"\(escaped(Self.encodedMailbox(folder)))\"")
         if examine.completion.uppercased().contains("NO") { throw SessionError.folderMissing }
         guard examine.completion.uppercased().contains(" OK") else { throw SessionError.invalidResponse }
         let uidValidity = captureUInt(#"\[UIDVALIDITY\s+(\d+)\]"#, in: examine.all) ?? 0
@@ -440,27 +461,28 @@ actor IMAPReadOnlySession {
             search = "UID SEARCH SINCE \(formatter.string(from: date))"
         }
         let searchResponse = try await command(search)
-        let uids = searchResponse.all.split(separator: "\n")
-            .first(where: { $0.uppercased().hasPrefix("* SEARCH") })?
-            .split(separator: " ").dropFirst(2).compactMap { UInt64($0) } ?? []
+        guard searchResponse.completion.uppercased().contains(" OK") else { throw SessionError.invalidResponse }
+        let uids = Self.searchUIDs(searchResponse.all)
         var messages: [MailMessageEnvelope] = []
-        for uid in uids.suffix(200) {
-            let fetch = try await command("UID FETCH \(uid) (UID BODY.PEEK[HEADER.FIELDS (MESSAGE-ID FROM SUBJECT DATE)] BODY.PEEK[TEXT])")
-            messages.append(parseMessage(fetch.all, uid: uid, folder: normalizedFolder, uidValidity: uidValidity))
+        for uid in uids.sorted() where !cursorStillValid || uid > (cursor?.lastSeenUID ?? 0) {
+            let fetch = try await command("UID FETCH \(uid) (UID BODY.PEEK[])")
+            guard fetch.completion.uppercased().contains(" OK"), let raw = fetch.literals.first else {
+                throw SessionError.invalidResponse
+            }
+            messages.append(parseMessage(raw, uid: uid, folder: normalizedFolder, uidValidity: uidValidity))
         }
         let latestUID = max(cursorStillValid ? cursor?.lastSeenUID ?? 0 : 0, uids.max() ?? 0)
         return (messages, IMAPFolderCursor(normalizedFolder: normalizedFolder, uidValidity: uidValidity, lastSeenUID: latestUID, highestModSequence: captureUInt(#"\[HIGHESTMODSEQ\s+(\d+)\]"#, in: examine.all), lastRebuildAt: cursorStillValid ? cursor?.lastRebuildAt : Date()))
     }
 
     func disconnect() async {
-        if connection != nil { _ = try? await command("LOGOUT") }
         connection?.cancel()
         connection = nil
     }
 
-    private func command(_ value: String) async throws -> (all: String, completion: String) {
+    private func command(_ value: String) async throws -> (all: String, completion: String, literals: [Data]) {
         let verb = value.split(separator: " ").prefix(2).joined(separator: " ").uppercased()
-        let allowed = ["AUTHENTICATE PLAIN", "EXAMINE", "UID SEARCH", "UID FETCH", "LOGOUT"]
+        let allowed = ["LOGIN", "ID", "EXAMINE", "UID SEARCH", "UID FETCH", "LOGOUT"]
         guard allowed.contains(where: { verb.hasPrefix($0) || $0.hasPrefix(verb) }) else { throw SessionError.invalidResponse }
         guard let connection else { throw SessionError.notConnected }
         tag += 1
@@ -471,54 +493,74 @@ actor IMAPReadOnlySession {
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }
             })
         }
-        let output = try await receiveUntil { $0.hasPrefix(currentTag + " ") }
-        let lines = output.components(separatedBy: "\r\n")
-        guard let completion = lines.last(where: { $0.hasPrefix(currentTag + " ") }) else { throw SessionError.invalidResponse }
-        return (output, completion)
-    }
-
-    private func receiveUntil(_ predicate: @escaping (String) -> Bool) async throws -> String {
+        var lines: [String] = []
+        var literals: [Data] = []
         while true {
-            if let text = String(data: receiveBuffer, encoding: .utf8), text.components(separatedBy: "\r\n").contains(where: predicate) {
-                receiveBuffer.removeAll(keepingCapacity: true)
-                return text
+            let line = try await readLine()
+            lines.append(line)
+            if line.hasPrefix(currentTag + " ") {
+                return (lines.joined(separator: "\r\n"), line, literals)
             }
-            guard let connection else { throw SessionError.notConnected }
-            let data = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, Error>) in
-                connection.receive(minimumIncompleteLength: 1, maximumLength: 1_048_576) { data, _, complete, error in
-                    if let error { continuation.resume(throwing: error) }
-                    else if let data { continuation.resume(returning: data) }
-                    else if complete { continuation.resume(throwing: SessionError.notConnected) }
-                    else { continuation.resume(returning: Data()) }
-                }
+            if line.hasPrefix("* BYE") { throw SessionError.notConnected }
+            if let length = captureUInt(#"\{(\d+)\}$"#, in: line) {
+                guard length <= 25 * 1024 * 1024 else { throw SessionError.invalidResponse }
+                while receiveBuffer.count < Int(length) { try await receiveMore() }
+                literals.append(Data(receiveBuffer.prefix(Int(length))))
+                receiveBuffer.removeFirst(Int(length))
             }
-            receiveBuffer.append(data)
         }
     }
 
-    private func parseMessage(_ value: String, uid: UInt64, folder: String, uidValidity: UInt64) -> MailMessageEnvelope {
-        let headers = value.components(separatedBy: "\r\n\r\n").first ?? value
-        let body = value.components(separatedBy: "\r\n\r\n").dropFirst().joined(separator: "\n")
-        let messageID = header("Message-ID", in: headers)
-        let date = header("Date", in: headers).flatMap { value -> Date? in
-            let formatter = DateFormatter(); formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.dateFormat = "EEE, d MMM yyyy HH:mm:ss Z"
-            return formatter.date(from: value)
-        } ?? Date()
+    private func readLine() async throws -> String {
+        while true {
+            if let range = receiveBuffer.range(of: Data([13, 10])) {
+                let line = String(decoding: receiveBuffer[..<range.lowerBound], as: UTF8.self)
+                receiveBuffer.removeSubrange(..<range.upperBound)
+                return line
+            }
+            guard receiveBuffer.count < 1_048_576 else { throw SessionError.invalidResponse }
+            try await receiveMore()
+        }
+    }
+
+    private func receiveMore() async throws {
+        guard let connection else { throw SessionError.notConnected }
+        let data = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, Error>) in
+            let gate = OneShotGate()
+            let timeout = DispatchWorkItem {
+                guard gate.claim() else { return }
+                connection.cancel()
+                continuation.resume(throwing: MailConnectionErrorCode.networkUnavailable)
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 30, execute: timeout)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 1_048_576) { data, _, complete, error in
+                guard gate.claim() else { return }
+                if let error { continuation.resume(throwing: error) }
+                else if let data, !data.isEmpty { continuation.resume(returning: data) }
+                else { continuation.resume(throwing: SessionError.notConnected) }
+            }
+        }
+        receiveBuffer.append(data)
+    }
+
+    private func parseMessage(_ value: Data, uid: UInt64, folder: String, uidValidity: UInt64) -> MailMessageEnvelope {
+        let parsed = MailMIME.body(value)
+        let messageID = parsed.headers["message-id"]
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "EEE, d MMM yyyy HH:mm:ss Z"
+        let date = parsed.headers["date"].flatMap { formatter.date(from: $0) } ?? Date()
         return MailMessageEnvelope(
             immutableMessageID: messageID ?? "\(folder):\(uidValidity):\(uid)",
             internetMessageID: messageID,
-            sender: header("From", in: headers) ?? "",
-            subject: header("Subject", in: headers) ?? "",
+            sender: MailMIME.decodeHeader(parsed.headers["from"] ?? ""),
+            subject: MailMIME.decodeHeader(parsed.headers["subject"] ?? ""),
             receivedAt: date,
-            bodyText: body,
-            links: URLs(in: body),
+            bodyText: parsed.text,
+            bodyHTML: MailMIME.htmlBody(value),
+            links: URLs(in: parsed.text),
             folder: folder
         )
-    }
-
-    private func header(_ name: String, in value: String) -> String? {
-        value.components(separatedBy: "\r\n").first(where: { $0.lowercased().hasPrefix(name.lowercased() + ":") })
-            .map { String($0.dropFirst(name.count + 1)).trimmingCharacters(in: .whitespaces) }
     }
 
     private func captureUInt(_ pattern: String, in value: String) -> UInt64? {
@@ -526,6 +568,34 @@ actor IMAPReadOnlySession {
               let match = regex.firstMatch(in: value, range: NSRange(value.startIndex..., in: value)),
               match.numberOfRanges > 1, let range = Range(match.range(at: 1), in: value) else { return nil }
         return UInt64(value[range])
+    }
+
+    static func searchUIDs(_ response: String) -> [UInt64] {
+        response.components(separatedBy: "\r\n")
+            .first(where: { $0.uppercased().hasPrefix("* SEARCH") })?
+            .split(whereSeparator: { $0.isWhitespace }).dropFirst(2).compactMap { UInt64($0) } ?? []
+    }
+
+    // IMAP4rev1 mailbox names use modified UTF-7, including Chinese junk folders.
+    static func encodedMailbox(_ value: String) -> String {
+        var result = ""
+        var pending = ""
+        func flush() {
+            guard !pending.isEmpty else { return }
+            let encoded = Data(pending.utf16.flatMap { [UInt8($0 >> 8), UInt8($0 & 255)] })
+                .base64EncodedString().replacingOccurrences(of: "/", with: ",")
+                .replacingOccurrences(of: "=", with: "")
+            result += "&" + encoded + "-"
+            pending = ""
+        }
+        for scalar in value.unicodeScalars {
+            if (0x20...0x7e).contains(scalar.value) {
+                flush()
+                result += scalar == "&" ? "&-" : String(scalar)
+            } else { pending.unicodeScalars.append(scalar) }
+        }
+        flush()
+        return result
     }
 
     private func escaped(_ value: String) -> String { value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") }
@@ -537,10 +607,5 @@ private func URLs(in text: String) -> [URL] {
 }
 
 private func stripHTML(_ value: String) -> String {
-    value.replacingOccurrences(of: #"<script[\s\S]*?</script>"#, with: " ", options: [.regularExpression, .caseInsensitive])
-        .replacingOccurrences(of: #"<style[\s\S]*?</style>"#, with: " ", options: [.regularExpression, .caseInsensitive])
-        .replacingOccurrences(of: #"<[^>]+>"#, with: " ", options: .regularExpression)
-        .replacingOccurrences(of: "&nbsp;", with: " ")
-        .replacingOccurrences(of: "&amp;", with: "&")
-        .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+    MailMIME.readableHTML(value)
 }

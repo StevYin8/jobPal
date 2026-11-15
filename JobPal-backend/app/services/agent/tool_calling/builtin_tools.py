@@ -715,7 +715,7 @@ class ResumeVersionCreateTool(JojoTool):
     )
 
     def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
-        content = arguments.get("content") or extract_primary_resume_text(context.agent_context)
+        content = arguments.get("content")
         if len((content or "").strip()) < 80:
             raise ToolExecutionError("缺少可保存的简历版本正文。", error_code="TOOL_VALIDATION_FAILED")
         payload = {

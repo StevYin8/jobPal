@@ -73,6 +73,7 @@ struct MailConnection: Identifiable, Codable, Equatable {
     var ruleVersion: String = MailRuleEngine.ruleVersion
     var isPaused: Bool = false
     var hasConsumedFreePreview: Bool = false
+    var mailboxSnapshotVersion: Int?
     var gmailCursor: OAuthCursor?
     var outlookFolderCursors: [OutlookFolderCursor] = []
     var imapFolderCursors: [IMAPFolderCursor] = []
@@ -153,8 +154,8 @@ struct PendingMailCandidate: Identifiable, Codable, Equatable {
     }
 }
 
-/// Ephemeral transport object. `bodyText` must never be written to persistent storage.
-struct MailMessageEnvelope: Equatable {
+/// Message content retained in the protected local browsing cache.
+struct MailMessageEnvelope: Equatable, Codable {
     var immutableMessageID: String
     var internetMessageID: String?
     var threadID: String?
@@ -162,6 +163,7 @@ struct MailMessageEnvelope: Equatable {
     var subject: String
     var receivedAt: Date
     var bodyText: String
+    var bodyHTML: String?
     var links: [URL]
     var folder: String?
     var providerMetadata: [String: String] = [:]
@@ -200,8 +202,11 @@ struct ProviderConfig: Codable, Equatable {
 
     func accepts(email: String) -> Bool {
         guard !allowedEmailDomains.isEmpty else { return true }
-        let domain = email.split(separator: "@").last.map(String.init)?.lowercased()
-        return domain.map(allowedEmailDomains.contains) == true
+        let parts = email.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "@", omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty,
+              !email.contains(where: { $0.isNewline || $0 == "\0" }) else { return false }
+        let domain = String(parts[1]).lowercased()
+        return allowedEmailDomains.contains(domain)
     }
 }
 
@@ -216,4 +221,13 @@ enum SourceMessageHasher {
         }
         return SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
     }
+}
+
+
+// A local, file-protected snapshot for read-only message browsing.
+struct BrowsableMailMessage: Identifiable, Codable, Equatable {
+    var connectionID: UUID
+    var message: MailMessageEnvelope
+
+    var id: String { connectionID.uuidString + ":" + message.immutableMessageID }
 }

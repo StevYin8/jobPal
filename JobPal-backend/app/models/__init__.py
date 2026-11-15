@@ -1,5 +1,6 @@
 """Database models."""
 from app.models.user import User
+from app.models.agent_runtime import AgentRun, AgentRunEvent
 from app.models.ai_usage import AILog, AIUsageMonthly
 from app.models.sms_code import SmsCode
 from app.models.email_code import EmailCode
@@ -44,6 +45,8 @@ from app.models.knowledge import (
 )
 
 __all__ = [
+    "AgentRun",
+    "AgentRunEvent",
     "User",
     "AILog",
     "AIUsageMonthly",

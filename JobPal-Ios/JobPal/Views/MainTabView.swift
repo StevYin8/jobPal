@@ -4,6 +4,7 @@ struct MainTabView: View {
     @StateObject private var navigationCoordinator = NavigationCoordinator.shared
     @EnvironmentObject var themeManager: ThemeManager
     @EnvironmentObject var dataManager: DataManager
+    @ObservedObject private var mailManager = MailTrackingManager.shared
     @StateObject private var aiChatViewModel = AIChatViewModel()
     
     var body: some View {
@@ -16,6 +17,17 @@ struct MainTabView: View {
                 Text(LocalizedStrings.tabHome.localized)
             }
             .tag(0)
+
+            if TrackerFeatureFlags.emailConnections {
+                NavigationView {
+                    MailInboxView()
+                }
+                .tabItem {
+                    Label("mail.tab".localized, systemImage: "envelope.fill")
+                }
+                .badge(mailManager.pendingCandidates.count)
+                .tag(NavigationCoordinator.mailTab)
+            }
 
             if TrackerFeatureFlags.explore {
                 NavigationView { JobExploreView() }

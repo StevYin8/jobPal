@@ -30,6 +30,7 @@ final class ApplicationTrackingTests: XCTestCase {
         XCTAssertEqual(NavigationCoordinator.migratedTab(99), 0)
         XCTAssertEqual(NavigationCoordinator.migratedTab(3), 3)
         XCTAssertEqual(NavigationCoordinator.migratedTab(4), 4)
+        XCTAssertEqual(NavigationCoordinator.migratedTab(NavigationCoordinator.mailTab), NavigationCoordinator.mailTab)
     }
 
     func testLegacyJobDecodesWithoutChangingID() throws {
@@ -102,5 +103,39 @@ final class ApplicationTrackingTests: XCTestCase {
         let decoded = try JSONDecoder().decode(Job.self, from: JSONEncoder().encode(job))
         XCTAssertEqual(decoded.customWorkflowID, workflowID)
         XCTAssertEqual(decoded.customStageID, stageID)
+    }
+    func testIMAPSearchIncludesLastUIDBeforeCRLF() {
+        XCTAssertEqual(IMAPReadOnlySession.searchUIDs("* SEARCH 5 12 99\r\nJ0001 OK completed"), [5, 12, 99])
+        XCTAssertEqual(IMAPReadOnlySession.searchUIDs("* SEARCH\r\nJ0001 OK completed"), [])
+    }
+
+    func testIMAPMailboxUsesModifiedUTF7() {
+        XCTAssertEqual(IMAPReadOnlySession.encodedMailbox("INBOX"), "INBOX")
+        XCTAssertEqual(IMAPReadOnlySession.encodedMailbox("A&B"), "A&-B")
+        XCTAssertEqual(IMAPReadOnlySession.encodedMailbox("垃圾邮件"), "&V4NXPpCuTvY-")
+    }
+
+    func testIMAPProviderRejectsMalformedAccount() {
+        let config = ProviderConfig.bundled[.qq]!
+        XCTAssertTrue(config.accepts(email: "123@qq.com"))
+        XCTAssertFalse(config.accepts(email: "123@@qq.com"))
+        XCTAssertFalse(config.accepts(email: "@qq.com"))
+        XCTAssertFalse(config.accepts(email: "123@163.com"))
+    }
+    func testLegacyConnectionHasNoBrowsableSnapshot() throws {
+        let connection = MailConnection(provider: .qq, displayEmail: "test@qq.com",
+                                        providerAccountStableID: "test", credentialKind: .imapAuthorizationCode,
+                                        keychainCredentialReference: "test")
+        let data = try JSONEncoder().encode(connection)
+        let decoded = try JSONDecoder().decode(MailConnection.self, from: data)
+        XCTAssertNil(decoded.mailboxSnapshotVersion)
+    }
+
+    func testBrowsableMessageRoundTripPreservesBody() throws {
+        let item = BrowsableMailMessage(connectionID: UUID(), message: MailMessageEnvelope(
+            immutableMessageID: "1", sender: "test@example.com", subject: "普通邮件",
+            receivedAt: Date(), bodyText: "可以浏览的正文", links: []))
+        let data = try JSONEncoder().encode(item)
+        XCTAssertEqual(try JSONDecoder().decode(BrowsableMailMessage.self, from: data), item)
     }
 }

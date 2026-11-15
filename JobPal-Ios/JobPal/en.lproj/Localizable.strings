@@ -85,6 +85,14 @@
 "addjob.position" = "Position Title";
 "addjob.position.placeholder" = "Enter position title";
 "addjob.status" = "Position Status";
+"addjob.status.hint" = "Tap to choose the current stage";
+"addjob.workflow.plan" = "Workflow";
+"addjob.workflow.plan.hint" = "Choose the workflow that fits your search";
+"addjob.workflow.type" = "Recruiting Type";
+"addjob.workflow.international" = "International";
+"addjob.workflow.international.hint" = "Experienced / Global";
+"addjob.workflow.campus" = "China Campus";
+"addjob.workflow.campus.hint" = "Graduate / Campus";
 "addjob.date" = "Application Date";
 "addjob.date.picker" = "Select date";
 "addjob.salary.info" = "Salary Information";
@@ -1824,7 +1832,7 @@
 /* Mail tracking */
 "common.error" = "Something went wrong";
 "mail.connections.title" = "Mail Connections";
-"mail.connections.privacy" = "JobPal connects only to the provider you choose and never reads Apple Mail. Raw message text is classified in memory on this device and is not uploaded to JobPal servers.";
+"mail.connections.privacy" = "JobPal connects only to the provider you choose and never reads Apple Mail. Messages are classified on this device and stored in a protected local cache for browsing.";
 "mail.connections.connected" = "Connected";
 "mail.connections.providers" = "Connect a mail provider";
 "mail.connections.free.preview" = "Free includes one 30-day preview with up to 10 candidates. Pro adds continuous incremental sync and up to three accounts.";
@@ -1889,3 +1897,26 @@
 "workflow.custom" = "Custom workflow";
 "workflow.builtin" = "Use built-in workflow";
 "snapshot.title" = "Job Description Snapshot";
+
+"mail.imap.help" = "Open IMAP setup instructions";
+
+"mail.tab" = "Mail";
+"mail.open" = "View mail";
+"mail.empty.connect" = "Connect a mailbox from settings to find job emails such as interviews and offers.";
+"mail.empty.sync.issue" = "Sync did not finish. Check Mail Connections for details.";
+"mail.empty.preview" = "The free preview is complete. There are no job emails awaiting review.";
+
+"mail.inbox.empty" = "No messages";
+"mail.inbox.empty.detail" = "Refresh to sync recent mail, or check your mailbox connection.";
+"mail.inbox.recent" = "Recent messages";
+"mail.inbox.no.subject" = "No subject";
+"mail.inbox.no.body" = "This message has no displayable text body.";
+
+"mail.inbox.cached.count" = "%d cached messages";
+
+"mail.filter.title" = "Mail filter";
+"mail.filter.all" = "All mail";
+"mail.filter.job" = "Job-related";
+"mail.filter.job.empty" = "No job-related messages";
+
+"mail.search" = "Search mail";

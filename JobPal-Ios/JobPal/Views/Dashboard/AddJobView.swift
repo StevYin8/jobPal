@@ -138,51 +138,7 @@ struct AddJobView: View {
                             .cornerRadius(10)
                     }
                     
-                    FormFieldView(label: LocalizedStrings.addJobStatus.localized) {
-                        Picker("流程", selection: $workflowTemplate) {
-                            Text("International").tag(WorkflowTemplate.international)
-                            Text("中国校招").tag(WorkflowTemplate.chinaCampus)
-                        }
-                        .pickerStyle(.segmented)
-                        .onChange(of: workflowTemplate) { _ in
-                            selectedCustomWorkflowID = nil
-                            selectedCustomStageID = nil
-                        }
-
-                        if dataManager.isSubscriptionActive && !workflowManager.workflows.isEmpty {
-                            Picker("workflow.custom".localized, selection: $selectedCustomWorkflowID) {
-                                Text("workflow.builtin".localized).tag(UUID?.none)
-                                ForEach(workflowManager.workflows) { workflow in
-                                    Text(workflow.name).tag(UUID?.some(workflow.id))
-                                }
-                            }
-                            .pickerStyle(.menu)
-                            .onChange(of: selectedCustomWorkflowID) { id in
-                                selectedCustomStageID = workflowManager.workflow(id: id)?.stages.sorted { $0.order < $1.order }.first?.id
-                                applySelectedCustomStage()
-                            }
-                        }
-
-                        if let workflow = workflowManager.workflow(id: selectedCustomWorkflowID) {
-                            Picker("当前阶段", selection: $selectedCustomStageID) {
-                                ForEach(workflow.stages.sorted { $0.order < $1.order }) { stage in
-                                    Text(stage.name).tag(UUID?.some(stage.id))
-                                }
-                            }
-                            .pickerStyle(.menu)
-                            .onChange(of: selectedCustomStageID) { _ in applySelectedCustomStage() }
-                            .padding(.vertical, 8)
-                        } else {
-                            Picker("当前阶段", selection: $detailedStage) {
-                                ForEach(stagesForTemplate) { stage in
-                                    Text(stage.displayName).tag(stage)
-                                }
-                            }
-                            .pickerStyle(.menu)
-                            .onChange(of: detailedStage) { newValue in status = newValue.legacyStatus }
-                            .padding(.vertical, 8)
-                        }
-                    }
+                    applicationProgressEditor
                     
                     // 申请日期：只有在状态不是愿望清单时才显示
                     if status != .wishlist {
@@ -380,6 +336,136 @@ struct AddJobView: View {
             }
         }
     }
+
+    private var applicationProgressEditor: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if dataManager.isSubscriptionActive && !workflowManager.workflows.isEmpty {
+                FormFieldView(label: "addjob.workflow.plan".localized) {
+                    Menu {
+                        Button("workflow.builtin".localized) {
+                            selectedCustomWorkflowID = nil
+                            selectedCustomStageID = nil
+                        }
+                        ForEach(workflowManager.workflows) { workflow in
+                            Button(workflow.name) {
+                                selectedCustomWorkflowID = workflow.id
+                                selectedCustomStageID = workflow.stages
+                                    .sorted { $0.order < $1.order }
+                                    .first?.id
+                                applySelectedCustomStage()
+                            }
+                        }
+                    } label: {
+                        SelectionFieldRow(
+                            icon: "slider.horizontal.3",
+                            tint: Color.primaryAccent,
+                            title: selectedWorkflowName,
+                            subtitle: "addjob.workflow.plan.hint".localized
+                        )
+                    }
+                }
+            }
+
+            if selectedCustomWorkflowID == nil {
+                FormFieldView(label: "addjob.workflow.type".localized) {
+                    HStack(spacing: 10) {
+                        WorkflowTemplateCard(
+                            title: "addjob.workflow.international".localized,
+                            subtitle: "addjob.workflow.international.hint".localized,
+                            icon: "globe.americas.fill",
+                            isSelected: workflowTemplate == .international
+                        ) {
+                            selectWorkflowTemplate(.international)
+                        }
+
+                        WorkflowTemplateCard(
+                            title: "addjob.workflow.campus".localized,
+                            subtitle: "addjob.workflow.campus.hint".localized,
+                            icon: "graduationcap.fill",
+                            isSelected: workflowTemplate == .chinaCampus
+                        ) {
+                            selectWorkflowTemplate(.chinaCampus)
+                        }
+                    }
+                }
+            }
+
+            FormFieldView(label: LocalizedStrings.addJobStatus.localized) {
+                if let workflow = workflowManager.workflow(id: selectedCustomWorkflowID) {
+                    Menu {
+                        ForEach(workflow.stages.sorted { $0.order < $1.order }) { stage in
+                            Button(stage.name) {
+                                selectedCustomStageID = stage.id
+                                applySelectedCustomStage()
+                            }
+                        }
+                    } label: {
+                        SelectionFieldRow(
+                            icon: statusIcon(for: detailedStage),
+                            tint: selectedCustomStage?.legacyStatus.color ?? detailedStage.color,
+                            title: selectedCustomStage?.name ?? detailedStage.displayName,
+                            subtitle: "addjob.status.hint".localized
+                        )
+                    }
+                } else {
+                    Menu {
+                        ForEach(stagesForTemplate) { stage in
+                            Button(stage.displayName) {
+                                detailedStage = stage
+                                status = stage.legacyStatus
+                            }
+                        }
+                    } label: {
+                        SelectionFieldRow(
+                            icon: statusIcon(for: detailedStage),
+                            tint: detailedStage.color,
+                            title: detailedStage.displayName,
+                            subtitle: "addjob.status.hint".localized
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private var selectedWorkflowName: String {
+        workflowManager.workflow(id: selectedCustomWorkflowID)?.name ?? "workflow.builtin".localized
+    }
+
+    private func selectWorkflowTemplate(_ template: WorkflowTemplate) {
+        guard workflowTemplate != template else { return }
+        workflowTemplate = template
+        selectedCustomWorkflowID = nil
+        selectedCustomStageID = nil
+
+        if !stagesForTemplate.contains(detailedStage) {
+            detailedStage = .saved
+            status = .wishlist
+        }
+    }
+
+    private func statusIcon(for stage: ApplicationStage) -> String {
+        switch stage {
+        case .saved:
+            return "bookmark.fill"
+        case .applied:
+            return "paperplane.fill"
+        case .assessment:
+            return "doc.text.fill"
+        case .recruiterScreen:
+            return "person.crop.circle"
+        case .groupInterview:
+            return "person.3.fill"
+        case .interview, .firstRound, .secondRound, .finalRound:
+            return "person.2.fill"
+        case .offer:
+            return "checkmark.seal.fill"
+        case .rejected:
+            return "xmark.circle.fill"
+        case .withdrawn:
+            return "archivebox.fill"
+        }
+    }
     
     // 获取状态对应的颜色
     private func statusColor(for status: JobStatus) -> Color {
@@ -573,6 +659,95 @@ struct CompactStatusButton: View {
         }
         .buttonStyle(PlainButtonStyle())
         .foregroundColor(isSelected ? Color(hex: "2196F3") : .gray)
+    }
+}
+
+private struct WorkflowTemplateCard: View {
+    let title: String
+    let subtitle: String
+    let icon: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(isSelected ? .white : Color.primaryAccent)
+                    .frame(width: 34, height: 34)
+                    .background(isSelected ? Color.primaryAccent : Color.primaryAccent.opacity(0.10))
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Color.primaryText)
+                        .lineLimit(1)
+
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundColor(Color.secondaryText)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundColor(isSelected ? Color.primaryAccent : Color.secondaryText.opacity(0.45))
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(isSelected ? Color.primaryAccent.opacity(0.07) : Color.tertiaryBackground)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(isSelected ? Color.primaryAccent.opacity(0.55) : Color.divider, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct SelectionFieldRow: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(tint)
+                .frame(width: 36, height: 36)
+                .background(tint.opacity(0.12))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+            }
+
+            Spacer()
+
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Color.secondaryText)
+        }
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, minHeight: 60)
+        .background(Color.tertiaryBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 

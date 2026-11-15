@@ -86,6 +86,14 @@
 "addjob.position" = "职位名称";
 "addjob.position.placeholder" = "请输入职位名称";
 "addjob.status" = "职位状态";
+"addjob.status.hint" = "点击选择当前求职阶段";
+"addjob.workflow.plan" = "流程方案";
+"addjob.workflow.plan.hint" = "选择适合你的求职流程";
+"addjob.workflow.type" = "招聘类型";
+"addjob.workflow.international" = "国际招聘";
+"addjob.workflow.international.hint" = "社招 / 海外";
+"addjob.workflow.campus" = "中国校招";
+"addjob.workflow.campus.hint" = "应届 / 校园";
 "addjob.date" = "申请日期";
 "addjob.date.picker" = "选择日期";
 "addjob.salary.info" = "薪资信息";
@@ -1822,7 +1830,7 @@
 /* Mail tracking */
 "common.error" = "发生错误";
 "mail.connections.title" = "邮箱连接";
-"mail.connections.privacy" = "JobPal 只会直连你选择的邮箱服务商，不读取 Apple Mail。原始正文仅在本机内存中识别，不会上传到 JobPal 服务器。";
+"mail.connections.privacy" = "JobPal 只会直连你选择的邮箱服务商，不读取 Apple Mail。邮件在本机识别并保存在受保护的本机缓存中，供浏览使用。";
 "mail.connections.connected" = "已连接";
 "mail.connections.providers" = "连接邮箱服务商";
 "mail.connections.free.preview" = "免费版可任选一个邮箱预览最近 30 天、最多 10 条候选；Pro 支持持续增量同步，最多连接 3 个邮箱。";
@@ -1887,3 +1895,26 @@
 "workflow.custom" = "自定义流程";
 "workflow.builtin" = "使用内置流程";
 "snapshot.title" = "职位描述快照";
+
+"mail.imap.help" = "查看 IMAP 开启与授权码获取步骤";
+
+"mail.tab" = "邮件";
+"mail.open" = "查看邮件";
+"mail.empty.connect" = "连接邮箱后，这里会显示识别到的求职邮件。";
+"mail.empty.sync.issue" = "同步未完成，请在邮箱连接中查看原因。";
+"mail.empty.preview" = "免费预览已完成，目前没有待确认的求职邮件。";
+
+"mail.inbox.empty" = "暂无邮件";
+"mail.inbox.empty.detail" = "可点击刷新同步最近邮件；也可以检查邮箱连接状态。";
+"mail.inbox.recent" = "最近邮件";
+"mail.inbox.no.subject" = "无主题";
+"mail.inbox.no.body" = "这封邮件没有可显示的文字正文。";
+
+"mail.inbox.cached.count" = "已缓存 %d 封邮件";
+
+"mail.filter.title" = "邮件筛选";
+"mail.filter.all" = "全部邮件";
+"mail.filter.job" = "求职相关";
+"mail.filter.job.empty" = "暂无求职相关邮件";
+
+"mail.search" = "搜索邮件";

@@ -255,6 +255,16 @@ class Settings(BaseSettings):
     scraper_schedule_preset_eleduck: str = "daily"
     scraper_schedule_preset_guopin: str = "daily"
     
+    # Durable Jojo tasks are opt-in and never replace legacy chat implicitly.
+    jojo_runs_enabled: bool = False
+    jojo_run_max_decisions: int = 12
+    jojo_run_max_tools: int = 12
+    jojo_run_max_model_calls: int = 16
+    jojo_run_max_tokens: int = 80000
+    jojo_run_max_cost: float = 1.0
+    jojo_run_active_seconds: int = 180
+    jojo_run_wait_days: int = 7
+
     class Config:
         env_file = (str(PROJECT_ROOT / ".env"), ".env")
         env_file_encoding = "utf-8"

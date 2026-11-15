@@ -205,10 +205,12 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/web-assets/blue-departure.css?v=20261113">
 </head>
-<body>
+<body class="departure-login">
   <main>
-    <h1>登录 JobPal</h1>
+    <a class="departure-login-brand" href="/"><img src="/web-assets/jobpal-logo-128.webp" width="38" height="38" alt=""><span>JobPal</span></a>
+    <div class="departure-login-hello"><div><h1>登录 JobPal</h1><p>下一站，一起出发。</p></div><img src="/web-assets/jojo/jojo-welcome.png" width="96" height="90" alt="JoJo 小蓝鸟欢迎你"></div>
     <p class="intro" id="intro">可使用手机验证码或密码登录，登录后账号数据会同步到当前浏览器。</p>
 
     <div class="tabs" role="tablist" aria-label="登录方式">
@@ -246,6 +248,7 @@
 
     <div class="status" id="status" aria-live="polite"></div>
     <div class="signed-in hidden" id="signedIn"></div>
+    <a class="departure-login-back" href="/">先看看职位</a>
   </main>
 
   <script>

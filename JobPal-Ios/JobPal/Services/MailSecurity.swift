@@ -147,6 +147,14 @@ final class ProtectedMailStore {
         try write(candidates.filter { $0.expiresAt > Date() }, fileName: "candidates.json")
     }
 
+    func loadMessages() throws -> [BrowsableMailMessage] {
+        try read([BrowsableMailMessage].self, fileName: "messages.json") ?? []
+    }
+
+    func saveMessages(_ messages: [BrowsableMailMessage]) throws {
+        try write(messages, fileName: "messages.json")
+    }
+
     func clear(connectionID: UUID) throws {
         try saveCandidates(try loadCandidates().filter { $0.mailConnectionID != connectionID })
     }
@@ -179,6 +187,10 @@ final class ProtectedMailStore {
         if !fileManager.fileExists(atPath: folder.path) {
             try fileManager.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.complete])
         }
+        var protectedFolder = folder
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try protectedFolder.setResourceValues(values)
         return folder
     }
 }

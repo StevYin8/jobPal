@@ -1,0 +1,74 @@
+[
+  {
+    "test": "cold search failure finishes loading",
+    "passed": true
+  },
+  {
+    "test": "cold search retry",
+    "passed": true
+  },
+  {
+    "test": "filter failure clears stale results",
+    "passed": true
+  },
+  {
+    "test": "page two failure keeps first page",
+    "passed": true
+  },
+  {
+    "test": "page two retry does not skip",
+    "passed": true
+  },
+  {
+    "test": "account hydration clears specific unbound phone error",
+    "passed": true
+  },
+  {
+    "test": "focused account form has no mascot overlay",
+    "passed": true
+  },
+  {
+    "test": "375 /jobs#profile width",
+    "passed": true
+  },
+  {
+    "test": "768 /jobs#calendar width",
+    "passed": true
+  },
+  {
+    "test": "375 /jobs#resume-builder width",
+    "passed": true
+  },
+  {
+    "test": "structured career profile fixture renders content",
+    "passed": true
+  },
+  {
+    "test": "missing logo uses company initial",
+    "passed": true
+  },
+  {
+    "test": "logo no primary",
+    "passed": true
+  },
+  {
+    "test": "logo primary and fallback fail",
+    "passed": true
+  },
+  {
+    "test": "logo failed primary loads valid fallback",
+    "passed": true
+  },
+  {
+    "errors": [],
+    "pageQueries": [
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      1
+    ]
+  }
+]
