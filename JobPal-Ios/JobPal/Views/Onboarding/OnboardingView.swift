@@ -107,6 +107,7 @@ struct OnboardingFlowView: View {
                         .foregroundColor(Color.secondaryText)
                 }
                 .padding(.bottom, 30)
+                .accessibilityIdentifier("onboarding.skip")
             }
         }
     }

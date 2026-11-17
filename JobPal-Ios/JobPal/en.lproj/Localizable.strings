@@ -1920,3 +1920,314 @@
 "mail.filter.job.empty" = "No job-related messages";
 
 "mail.search" = "Search mail";
+
+// JoJo 陪伴
+"jojo.home.title" = "My job search";
+"jojo.empty.title" = "Start with your first record";
+"jojo.empty.message" = "Save a company, a role and your next step. JoJo is here to help you keep moving.";
+"jojo.add.record" = "Add job record";
+"jojo.companion.title" = "Your next step starts here";
+"jojo.companion.message" = "Keep track of opportunities and prepare one step at a time.";
+"jojo.interview.title" = "Get ready for your next interview";
+"jojo.interview.message" = "Your next interview: %@. Check the details and make time to prepare.";
+"jojo.view.interviews" = "View interviews";
+
+"jojo.profile.subtitle" = "Your next step starts here";
+"jojo.profile.edit" = "Edit personal details";
+"jojo.profile.backup" = "Backup and restore";
+"jojo.profile.name" = "Your name";
+"jojo.profile.headline" = "A little about you";
+"jojo.profile.local" = "Your details are stored locally. No account is required.";
+"jojo.profile.discard" = "Discard unsaved changes?";
+"jojo.profile.discard.confirm" = "Discard changes";
+
+"jojo.interview.company" = "Company";
+"jojo.interview.role" = "Role";
+"jojo.interview.missing.job" = "The linked job is missing. Go back and try again.";
+"jojo.interview.schedule" = "Interview time";
+"jojo.interview.day" = "Date";
+"jojo.interview.format" = "Interview type";
+"jojo.interview.custom" = "Use a custom type";
+"jojo.interview.custom.name" = "For example: portfolio review";
+"jojo.interview.location" = "Meeting link or address (optional)";
+"jojo.interview.preparation" = "Preparation and notes";
+"jojo.interview.invalid.time" = "End time must be later than start time on the same day.";
+"jojo.interview.add" = "Add interview";
+"jojo.interview.edit" = "Edit interview";
+"jojo.interview.stage" = "Update application progress";
+"jojo.interview.stage.current" = "Current stage";
+"jojo.interview.stage.save" = "Save progress";
+"jojo.interview.stage.archived" = "Restore the archived record before updating its progress.";
+
+"jojo.interview.status" = "Interview status";
+"jojo.interview.system.calendar" = "Add to system calendar";
+"jojo.interview.feedback" = "Reflection and feedback";
+"jojo.interview.no.feedback" = "Record what you learned and what to improve next time.";
+"jojo.interview.edit.feedback" = "Edit feedback";
+"jojo.interview.result" = "Interview result";
+"jojo.interview.record.result" = "Record interview result";
+"jojo.interview.change.status" = "Update interview status";
+"jojo.interview.delete" = "Delete this interview";
+"jojo.interview.removed" = "This interview no longer exists.";
+"jojo.interview.confirm.result" = "Update this interview result?";
+"jojo.interview.failure.effect" = "The interview will be marked unsuccessful and the application rejected. Withdrawn applications stay withdrawn.";
+"jojo.interview.result.effect" = "The interview will be marked completed and the selected result saved.";
+"jojo.interview.confirm.delete" = "This interview cannot be restored after deletion. Delete it?";
+"jojo.interview.calendar.saved" = "Saved to the system calendar.";
+"jojo.interview.calendar.denied" = "Calendar permission was not granted. You can still view the schedule in JobPal or allow calendar access in Settings.";
+
+"jojo.record.actions" = "More actions, %@";
+
+"jojo.archive.help" = "Archived records keep their interviews, notes, and attachments. Restore a record to the home screen with its stage unchanged.";
+
+"jojo.interview.calendar.duplicate" = "This interview was already added";
+
+"jojo.interview.calendar.add.again" = "Add another event";
+
+"jojo.interview.calendar.duplicate.message" = "JobPal does not automatically edit existing calendar events. After rescheduling, update the original in Calendar or choose to add another event.";
+
+"jojo.intention.intro" = "Save the direction you want to explore. You can change it anytime; everything is saved on this device.";
+
+"jojo.intention.required" = "Enter your desired role to save.";
+
+"jojo.intention.optional" = "Not selected (optional)";
+
+"jojo.intention.salary.presets" = "Common salary ranges";
+
+"jojo.intention.salary.min" = "Minimum monthly pay (K)";
+
+"jojo.intention.salary.max" = "Maximum monthly pay (K)";
+
+"jojo.intention.salary.help" = "Amounts are in thousands per month. Set both to 0 for negotiable pay.";
+
+"jojo.intention.salary.invalid" = "Pay cannot be negative, and the maximum must be at least the minimum.";
+
+"jojo.intention.selection.limit" = "%d selected, up to %d. Deselect an item to choose another.";
+
+"jojo.intention.custom" = "Add another option";
+
+"jojo.intention.custom.placeholder" = "Enter a name";
+
+"jojo.detail.removed" = "This application no longer exists.";
+
+"jojo.detail.next" = "Next step";
+
+"jojo.detail.next.empty" = "Choose one small next step";
+
+"jojo.detail.next.done" = "Completed";
+
+"jojo.detail.next.todo" = "To do";
+
+"jojo.detail.next.add" = "Add a next step";
+
+"jojo.detail.next.edit" = "Edit or complete this step";
+
+"jojo.detail.information" = "Role details";
+
+"jobdetail.salary" = "Pay";
+
+"jojo.detail.unfilled" = "Not provided";
+
+"jojo.detail.open.map" = "Open in Maps";
+
+"jojo.detail.source" = "Source";
+
+"jojo.detail.applied.date" = "Applied on";
+
+"jojo.detail.contacts" = "Contact details";
+
+"jojo.detail.timeline" = "Application history";
+
+"jojo.detail.interview.limit" = "This role has reached the free interview limit. You can still view, edit, or delete existing interviews.";
+
+"jojo.detail.snapshot.delete" = "Delete this role snapshot";
+
+"jojo.detail.snapshot.confirm" = "Delete this role snapshot? This cannot be undone.";
+
+"jojo.detail.file.unavailable" = "Unable to open file";
+
+"jojo.detail.file.missing" = "This resume file is missing on this device. Import it again in Profile — Resumes, then link it to this role.";
+
+"jojo.detail.resume.none" = "No linked resume";
+
+"jojo.detail.resume.help" = "Choosing a resume saves the link immediately. Choose no linked resume to clear it. Viewing a role never selects a default resume automatically.";
+
+"jojo.next.content" = "Action";
+
+"jojo.next.placeholder" = "For example: prepare a project story or follow up";
+
+"jojo.next.deadline" = "Set a deadline";
+
+"jojo.next.due" = "Due";
+
+"jojo.next.reminder" = "Reminder";
+
+"jojo.next.reminder.none" = "No reminder";
+
+"jojo.next.reminder.hour" = "1 hour before";
+
+"jojo.next.reminder.day" = "1 day before";
+
+"jojo.next.reminder.past" = "The reminder time has passed. The deadline will be saved without this reminder.";
+
+"jojo.next.reminder.denied" = "Notifications are disabled. Your action will still be saved on this device.";
+
+"jojo.next.reminder.settings" = "Open Settings";
+
+"jojo.next.local" = "Reminders are optional. Completing or deleting an action cancels its reminders.";
+
+"jojo.next.delete" = "Delete next step";
+
+"jojo.next.delete.confirm" = "Delete this next step and cancel its reminders?";
+
+"jojo.next.deleted" = "Next step deleted";
+
+"jojo.backup.local" = "On this device";
+
+"jojo.backup.jobs" = "Applications";
+
+"jojo.backup.interviews" = "Interviews";
+
+"jojo.backup.resumes" = "Resumes";
+
+"jojo.backup.attachments" = "Attachment files";
+
+"jojo.backup.scope" = "Backups include applications, interviews, resume files, role images, your profile, custom workflows, and existing history. Email passwords, login credentials, and system calendars are excluded.";
+
+"jojo.backup.export" = "Export full backup";
+
+"jojo.backup.import" = "Choose a backup to restore";
+
+"jojo.backup.import.help" = "Older JobPal JSON backups are supported. Review the contents before restoring.";
+
+"jojo.backup.export.saved" = "The backup was saved to your chosen location.";
+
+"jojo.backup.raw" = "Save a raw data copy";
+
+"jojo.backup.raw.help" = "If records cannot be read, this copy preserves the original data for recovery support. It is not a directly restorable backup.";
+
+"jojo.backup.preparing" = "Preparing file…";
+
+"jojo.backup.restoring" = "Restoring…";
+
+"jojo.backup.review" = "Review backup";
+
+"jojo.backup.restore" = "Restore";
+
+"jojo.backup.failed" = "Unable to restore";
+
+"jojo.backup.mode" = "Restore mode";
+
+"jojo.backup.merge" = "Add missing records";
+
+"jojo.backup.replace" = "Replace local records";
+
+"jojo.backup.merge.help" = "Records are matched by ID. Existing records are kept; missing applications, interviews, and resumes are added.";
+
+"jojo.backup.replace.help" = "Your local applications, interviews, and resume list will be replaced by this backup. Export a current backup first.";
+
+"jojo.backup.profile" = "Also restore profile and preferences";
+
+"jojo.backup.replace.confirm" = "Replace local records with this backup? Records absent from the backup will be removed.";
+
+"jojo.backup.replace.action" = "Replace and restore";
+
+"jojo.backup.reminders" = "Deadlines are retained. System notifications and calendar events are not transferred; set reminders again as needed.";
+
+"jojo.backup.restored" = "Restored %d applications, %d interviews, and %d resumes; skipped %d existing records.";
+
+"jojo.backup.recovery.title" = "Some local records cannot be read";
+
+"jojo.backup.recovery.message" = "Original records are protected from being overwritten. Save a raw copy, then restore a valid backup. You can cancel before confirming.";
+
+"jojo.backup.error.format" = "This is not a valid JobPal backup. Choose a complete JSON backup.";
+
+"jojo.backup.error.version" = "This backup version is not supported. Export it using a compatible JobPal version.";
+
+"jojo.backup.error.duplicates" = "The backup contains duplicate record IDs. Local data was not changed. Export a fresh backup.";
+
+"jojo.backup.error.parent" = "Some interviews have no related application. Choose a complete backup.";
+
+"jojo.backup.error.attachment.invalid" = "An attachment is damaged or has an invalid filename. The backup could not be restored.";
+
+"jojo.backup.error.attachment.missing" = "Some attachment files are missing. Re-import the missing files before exporting, or choose a complete backup with attachments.";
+
+"jojo.backup.error.workflow.missing" = "A referenced custom workflow is missing. Choose a full backup that includes custom workflows.";
+
+"jojo.backup.error.workflow.invalid" = "A custom workflow in the backup is incomplete. It could not be restored.";
+
+"jojo.backup.error.local.unreadable" = "Some local data cannot be read. Save a raw copy, then replace it with a valid backup.";
+
+"jojo.backup.count.unreadable" = "Unable to read";
+
+// JoJo 本地简历
+"jojo.resume.error.name" = "Enter a resume name.";
+"jojo.resume.error.type" = "Choose a PDF or TXT file.";
+"jojo.resume.error.invalid" = "This file cannot be read. Choose an unlocked PDF or a UTF-8 / UTF-16 text file.";
+"jojo.resume.error.large" = "This file exceeds 25 MB. Choose a smaller file.";
+"jojo.resume.error.missing" = "The local attachment is missing or unreadable. Your record is kept. Choose the file again.";
+"jojo.resume.error.record" = "This resume no longer exists. Return to the list and try again.";
+"jojo.resume.error.quota" = "The free plan supports one resume. Edit your existing resume to replace its file while keeping job links.";
+"jojo.resume.empty.title" = "Keep your experience close";
+"jojo.resume.empty.message" = "Import a resume, preview it, and link it to your job records.";
+"jojo.resume.missing.short" = "Attachment missing. Choose the file again.";
+"jojo.resume.actions" = "Resume actions, %@";
+"jojo.resume.local" = "My resumes";
+"jojo.resume.library.help" = "Tap a resume to preview or export it. Use more actions to rename, replace, or delete.";
+"jojo.resume.privacy" = "Imported files are stored on this device. Local import needs no account and does not start AI parsing or uploading. Save a full copy regularly in Backup & Restore.";
+"jojo.resume.delete.message" = "Delete this resume and its in-app file copy? Linked jobs will be unlinked. Job records and the original source file will be kept.";
+"jojo.resume.limit.title" = "Resume limit reached";
+"jojo.resume.file" = "Resume file";
+"jojo.resume.selection.remove" = "Undo file selection";
+"jojo.resume.file.help" = "PDF or TXT, up to 25 MB. Review the name after selecting. An in-app copy is created only when you save. Canceling leaves your original untouched.";
+"jojo.resume.replace.help" = "Replacement keeps the resume identity, default setting, and job links. Linked jobs will show the new file. Export the old file first if you need to keep that version.";
+"jojo.resume.saving" = "Saving resume…";
+"jojo.resume.discard.title" = "Discard changes?";
+"jojo.resume.discard" = "Discard changes";
+"jojo.resume.export" = "Export resume file";
+"jojo.resume.export.saved" = "The resume was saved to your chosen location.";
+
+"jojo.resume.loading" = "Loading resume…";
+"jojo.resume.preview.failed" = "Unable to preview this resume";
+
+// JoJo 原生求职编辑
+"jojo.form.error.required" = "Enter the company name and position.";
+"jojo.form.error.url" = "Enter a valid HTTP or HTTPS job link, such as careers.example.com/jobs/123.";
+"jojo.form.error.image" = "This image is unreadable or exceeds 25 MB. Choose another image.";
+"jojo.form.error.image.count" = "You can save up to five JD images. Remove an image first.";
+"jojo.form.error.archived" = "This record is archived. Restore it before editing.";
+"jojo.form.error.quota" = "The free plan supports 20 active records. Archive finished applications before adding another.";
+"jojo.form.error.workflow" = "This workflow or stage is unavailable. Select a valid stage or switch to the built-in workflow.";
+"jojo.form.error.resume" = "The linked resume no longer exists. Select a resume or remove the link.";
+"jojo.form.required.help" = "Company and position are required. You can add other details later.";
+"jojo.form.role.info" = "Role details";
+"jojo.form.resume" = "Linked resume";
+"jojo.form.resume.none" = "None";
+"jojo.form.resume.missing" = "Resume unavailable. Choose again";
+"jojo.form.source.title" = "Source and resume";
+"jojo.form.jd.display" = "Show first";
+"jojo.form.jd.text" = "JD text";
+"jojo.form.jd.images" = "JD images";
+"jojo.form.jd.text.empty" = "Paste the job description or add it later";
+"jojo.form.jd.help" = "Text and images are both kept. Changing the display does not delete them. Up to five images, 25 MB each. Local copies are created only when you save.";
+"jojo.form.jd.text.help" = "Going back keeps the text in your draft. Save the main form to update the record.";
+"jojo.form.image.number" = "Image %d";
+"jojo.form.image.actions" = "Actions for image %d";
+"jojo.form.image.up" = "Move up";
+"jojo.form.image.down" = "Move down";
+"jojo.form.image.remove" = "Remove image";
+"jojo.form.image.photos" = "Choose from Photos";
+"jojo.form.image.files" = "Choose images from Files";
+"jojo.form.image.preview" = "JD image preview";
+"jojo.form.image.missing" = "This image is missing or unreadable. Edit the record to remove it and choose another image.";
+"jojo.form.notes.placeholder" = "Add preparation notes, updates, or your thoughts";
+"jojo.form.optional" = "Optional";
+"jojo.form.contact.person" = "Contact name";
+"jojo.form.contact.email" = "Contact email";
+"jojo.form.contact.phone" = "Contact phone";
+"jojo.form.preparing" = "Preparing attachments and saving…";
+"jojo.form.alert" = "Save job record";
+"jojo.form.workflow.missing" = "Workflow unavailable";
+"jojo.form.workflow.select.stage" = "Select a stage";
+"jojo.form.date.include" = "Add an application date";
+"jojo.form.date.help" = "Leave this off when the application date is unknown. It will not be replaced with today.";

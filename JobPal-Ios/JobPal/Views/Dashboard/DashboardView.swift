@@ -5,6 +5,7 @@ struct DashboardView: View {
     @ObservedObject private var mailManager = MailTrackingManager.shared
     @State private var searchText = ""
     @State private var selectedStatus: JobStatus? = nil
+    @State private var recordConfirmation: JobRecordConfirmation?
     @State private var showingUpgradePrompt = false
     @State private var showingSubscriptionUpgrade = false
     @State private var showingAddJobView = false
@@ -174,6 +175,12 @@ struct DashboardView: View {
                     .padding(.top, 8)
                 }
 
+                if !dataManager.jobs.isEmpty {
+                    companionCard
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+                }
+
                 // 搜索栏和日历按钮
                 HStack(spacing: 12) {
                     SearchBarView(text: $searchText, placeholder: LocalizedStrings.dashboardSearch.localized)
@@ -223,13 +230,14 @@ struct DashboardView: View {
                                     // 在 DashboardView 级别控制导航
                                     selectedJobId = selectedJob.id
                                     isShowingJobDetail = true
-                                })
+                                }, onArchive: { recordConfirmation = .archive(job.id) },
+                                   onDelete: { recordConfirmation = .delete(job.id) })
                                     .transition(.opacity)
                             }
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 8)
-                        .padding(.bottom, 100) // 底部增加更多padding给TabBar留空间
+                        .padding(.bottom, 24)
                         .animation(.easeInOut(duration: 0.2), value: filteredJobs.count)
                     }
                 }
@@ -251,22 +259,22 @@ struct DashboardView: View {
             }
             .hidden()
         )
-        .overlay(
-            // 添加职位按钮
-            Button(action: {
-                // 检查免费版限制
-                if !dataManager.canAddNewJob() {
-                    showingUpgradePrompt = true
-                    return
+        .alert(recordConfirmation?.title ?? "", isPresented: Binding(get: { recordConfirmation != nil }, set: { if !$0 { recordConfirmation = nil } }), presenting: recordConfirmation) { action in
+            Button(action.buttonTitle, role: action.role) { action.perform(using: dataManager) }
+                .accessibilityIdentifier("tracker.record.confirm")
+            Button("common.cancel".localized, role: .cancel) { }
+        } message: { action in Text(action.message) }
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    if dataManager.canAddNewJob() { showingAddJobView = true }
+                    else { showingUpgradePrompt = true }
+                } label: {
+                    Label("jojo.add.record".localized, systemImage: "plus")
                 }
-                showingAddJobView = true
-            }) {
-                AddButtonView()
+                .accessibilityIdentifier("tracker.add")
             }
-            .padding(.trailing, 20)
-            .padding(.bottom, 120), // 增加底部padding避免被TabBar遮挡
-            alignment: .bottomTrailing
-        )
+        }
         .sheet(isPresented: $showingAddJobView) {
             NavigationView {
                 AddJobView()
@@ -293,7 +301,8 @@ struct DashboardView: View {
                 }
             ) : nil
         )
-        .navigationBarHidden(true)
+        .navigationTitle("jojo.home.title".localized)
+        .navigationBarTitleDisplayMode(.large)
         .fullScreenCover(isPresented: $showingCalendarView) {
             CalendarView()
                 .environmentObject(dataManager)
@@ -302,6 +311,25 @@ struct DashboardView: View {
         }
     }
     
+    private var nextInterview: Interview? {
+        dataManager.getActiveInterviews()
+            .filter { ($0.status == .scheduled || $0.status == .rescheduled) && $0.date >= Calendar.current.startOfDay(for: Date()) }
+            .min { $0.date < $1.date }
+    }
+
+    private var companionCard: some View {
+        JoJoCompanionCard(
+            pose: nextInterview == nil ? .welcome : .thinking,
+            title: (nextInterview == nil ? "jojo.companion.title" : "jojo.interview.title").localized,
+            message: nextInterview.map { String(format: "jojo.interview.message".localized, $0.date.formatted(date: .abbreviated, time: .shortened)) } ?? "jojo.companion.message".localized,
+            actionTitle: (nextInterview == nil ? "jojo.add.record" : "jojo.view.interviews").localized
+        ) {
+            if nextInterview != nil { showingCalendarView = true }
+            else if dataManager.canAddNewJob() { showingAddJobView = true }
+            else { showingUpgradePrompt = true }
+        }
+    }
+
     // 日历按钮（带提醒圆点）
     private var calendarButton: some View {
         Button(action: {
@@ -320,8 +348,8 @@ struct DashboardView: View {
                         .offset(x: 2, y: -2)
                 }
             }
-            .frame(width: 40, height: 40)
-            .background(Color.divider)
+            .frame(width: 44, height: 44)
+            .background(Color.jojoSurface)
             .cornerRadius(10)
         }
     }
@@ -332,111 +360,35 @@ struct EmptyStateView: View {
     @EnvironmentObject var dataManager: DataManager
     @Binding var showingUpgradePrompt: Bool
     @Binding var showingAddJobView: Bool
-    
+
     var body: some View {
-        VStack(spacing: 24) {
-            // 插图
-            Image(systemName: "doc.text.magnifyingglass")
-                .font(.system(size: 60))
-                .foregroundColor(Color(hex: "0088FF"))
-                .padding(.bottom, 8)
-            
-            // 文本内容
-            VStack(spacing: 12) {
-                Text(LocalizedStrings.dashboardEmpty.localized)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundColor(Color.primaryText)
-                
-                Text(LocalizedStrings.dashboardEmptySubtitle.localized)
-                    .font(.system(size: 16))
-                    .foregroundColor(Color.secondaryText)
+        ScrollView {
+            VStack(spacing: 20) {
+                JoJoIllustration(pose: .welcome, size: 144)
+                Text("jojo.empty.title".localized)
+                    .font(.title2.bold())
+                    .foregroundStyle(Color.primaryText)
                     .multilineTextAlignment(.center)
-            }
-            
-            // 发现职位按钮
-            Button(action: {
-                // 切换到发现 tab
-                NavigationCoordinator.shared.selectedTab = 1
-            }) {
-                HStack {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 18))
-                    
-                    Text(LocalizedStrings.dashboardExploreJobs.localized)
-                        .font(.system(size: 16, weight: .medium))
+                Text("jojo.empty.message".localized)
+                    .font(.body)
+                    .foregroundStyle(Color.secondaryText)
+                    .multilineTextAlignment(.center)
+                Button {
+                    if dataManager.canAddNewJob() {
+                        showingAddJobView = true
+                    } else {
+                        showingUpgradePrompt = true
+                    }
+                } label: {
+                    Label("jojo.add.record".localized, systemImage: "plus")
+                        .frame(maxWidth: .infinity, minHeight: 48)
                 }
-                .foregroundColor(.white)
-                .frame(height: 48)
-                .frame(minWidth: 200)
-                .background(Color(hex: "0088FF"))
-                .cornerRadius(24)
-                .padding(.top, 16)
-                .shadow(color: Color(hex: "0088FF").opacity(0.3), radius: 8, x: 0, y: 4)
+                .buttonStyle(.borderedProminent)
+                .tint(.primaryAccent)
+                .accessibilityIdentifier("tracker.empty.add")
             }
-            
-            // // 免费版限制提示
-            // if !dataManager.isSubscriptionActive {
-            //     VStack(spacing: 12) {
-            //         HStack {
-            //             Image(systemName: "crown.fill")
-            //                 .font(.system(size: 16))
-            //                 .foregroundColor(Color(hex: "FFD700"))
-                        
-            //             Text("免费版可创建3个求职记录")
-            //                 .font(.system(size: 14, weight: .medium))
-            //                 .foregroundColor(Color.primaryText)
-            //         }
-                    
-            //         NavigationLink(destination: SubscriptionUpgradeView()) {
-            //             Text("升级Pro版解锁无限记录")
-            //                 .font(.system(size: 13))
-            //                 .foregroundColor(Color(hex: "0088FF"))
-            //         }
-            //     }
-            //     .padding(.top, 24)
-            // }
-            
-            // 指引箭头和文本
-            // VStack(alignment: .center) {
-            //     Text("或点击右下角的按钮")
-            //         .font(.system(size: 14))
-            //         .foregroundColor(Color.gray)
-            //         .padding(.top, 24)
-                
-            //     // 使用GeometryReader获取屏幕尺寸，以便更准确地定位箭头
-            //     GeometryReader { geometry in
-            //         ZStack {
-            //             // 修改虚线路径，使其从水平线居中开始
-            //             Path { path in
-            //                 // 起点位于文字正下方居中位置
-            //                 let startX = geometry.size.width * 0.5
-            //                 let startY = 10.0
-            //                 path.move(to: CGPoint(x: startX, y: startY))
-                            
-            //                 // 曲线延伸到右下角，接近"+"号按钮
-            //                 let endX = geometry.size.width * 0.9 // 调整终点的X坐标，更接近"+"号按钮
-            //                 let endY = geometry.size.height * 0.82 // 调整终点的Y坐标，更接近"+"号按钮
-            //                 path.addCurve(
-            //                     to: CGPoint(x: endX, y: endY),
-            //                     control1: CGPoint(x: startX + (endX - startX) * 0.3, y: startY + (endY - startY) * 0.3),
-            //                     control2: CGPoint(x: startX + (endX - startX) * 0.7, y: startY + (endY - startY) * 0.7)
-            //                 )
-            //             }
-            //             .stroke(Color(hex: "0088FF"), style: StrokeStyle(lineWidth: 2, dash: [6, 6]))
-                        
-            //             // 直接使用箭头图标，不带圆形背景
-            //             Image(systemName: "arrow.left")
-            //                 .font(.system(size: 22, weight: .bold))
-            //                 .foregroundColor(Color(hex: "0088FF"))
-            //                 .rotationEffect(.degrees(-125)) // 调整旋转角度，使箭头指向"+"号按钮
-            //                 .position(x: geometry.size.width * 0.9, y: geometry.size.height * 0.82)
-            //         }
-            //     }
-            //     .frame(height: 300) // 增加高度以确保虚线和箭头完全显示
-            // }
+            .padding(24)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -478,6 +430,7 @@ struct NoSearchResultsView: View {
 }
 
 struct SearchBarView: View {
+    @FocusState private var focused: Bool
     @Binding var text: String
     var placeholder: String
     
@@ -488,6 +441,10 @@ struct SearchBarView: View {
                 .padding(.leading, 8)
             
             TextField(placeholder, text: $text)
+                .accessibilityIdentifier("tracker.search")
+                .focused($focused)
+                .submitLabel(.search)
+                .onSubmit { focused = false }
                 .padding(.vertical, 12)
             
             if !text.isEmpty {
@@ -509,375 +466,150 @@ struct FilterTagView: View {
     var title: String
     var isActive: Bool
     var action: () -> Void
-    
+
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 14))
+                .font(.subheadline)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(isActive ? Color.primaryAccent : Color.secondaryBackground)
-                .foregroundColor(isActive ? .white : Color.primaryText)
-                .cornerRadius(30)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 30)
-                        .stroke(isActive ? Color.clear : Color.divider, lineWidth: 1)
-                )
-                .shadow(color: isActive ? Color.primaryAccent.opacity(0.3) : Color.black.opacity(0.05), radius: isActive ? 4 : 2, x: 0, y: isActive ? 2 : 1)
+                .frame(minHeight: 44)
+                .background(isActive ? Color.primaryAccent : Color.secondaryBackground, in: Capsule())
+                .foregroundStyle(isActive ? Color.primaryButtonText : Color.primaryText)
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+    }
+}
+
+/// 确认弹窗由页面统一持有目标 ID，避免列表行重建后执行到另一条记录。
+enum JobRecordConfirmation: Identifiable {
+    case archive(UUID), restore(UUID), delete(UUID)
+
+    var id: String {
+        switch self {
+        case .archive(let id): return "archive.\(id)"
+        case .restore(let id): return "restore.\(id)"
+        case .delete(let id): return "delete.\(id)"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .archive: return "dashboard.archive.confirm.title".localized
+        case .restore: return "jobarchive.restore.title".localized
+        case .delete: return "common.delete.title".localized
+        }
+    }
+    var message: String {
+        switch self {
+        case .archive: return "dashboard.archive.confirm.message".localized
+        case .restore: return "jobarchive.restore.message".localized
+        case .delete: return "jobarchive.delete.message".localized
+        }
+    }
+    var buttonTitle: String {
+        switch self {
+        case .archive: return "dashboard.archive.confirm.button".localized
+        case .restore: return "jobarchive.restore.confirm".localized
+        case .delete: return "common.delete".localized
+        }
+    }
+    var role: ButtonRole? {
+        if case .delete = self { return .destructive }
+        return nil
+    }
+    func perform(using manager: DataManager) {
+        switch self {
+        case .archive(let id):
+            if let job = manager.getJob(byId: id) { manager.archiveJob(job) }
+        case .restore(let id):
+            if let job = manager.getJob(byId: id) { manager.unarchiveJob(job) }
+        case .delete(let id): manager.deleteJob(withId: id)
+        }
+    }
+
+}
+
+/// 首页与归档共用的记录摘要，不将阶段节点伪装为可点击控件。
+struct JobRecordSummary: View {
+    let job: Job
+
+    private var stageName: String {
+        if let workflow = CustomWorkflowManager.shared.workflow(id: job.customWorkflowID),
+           let stage = workflow.stages.first(where: { $0.id == job.customStageID }) {
+            return stage.name
+        }
+        return job.detailedStage.displayName
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if job.isPinned {
+                    Image(systemName: "pin.fill")
+                        .foregroundStyle(Color.primaryAccent)
+                        .accessibilityLabel("dashboard.pin".localized)
+                }
+                Text(job.companyName).font(.headline).foregroundStyle(Color.primaryText)
+            }
+            Text(job.position).font(.body).foregroundStyle(Color.secondaryText)
+            Text(stageName)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.primaryAccent)
+            Text((job.applicationDate ?? job.createdAt).formatted(date: .abbreviated, time: .omitted))
+                .font(.caption).foregroundStyle(Color.secondaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 struct JobCardView: View {
-    var job: Job
-    var onSelectDetail: ((Job) -> Void)?  // 可选的回调，用于在 DashboardView 级别控制导航
-    @EnvironmentObject var dataManager: DataManager
-    @State private var offset: CGFloat = 0
-    @State private var showingActionButtons = false
-    @State private var showingActionSheet = false
-    @State private var showingEditView = false
-    @State private var showingArchiveStatusSelection = false
-    @State private var showingArchiveConfirmation = false
-    
-    private let buttonWidth: CGFloat = 80
-    private let totalButtonsWidth: CGFloat = 320 // 4个按钮 * 80
-    
+    let job: Job
+    var onSelectDetail: ((Job) -> Void)?
+    let onArchive: () -> Void
+    let onDelete: () -> Void
+    @EnvironmentObject private var dataManager: DataManager
+    @State private var showingActions = false
+    @State private var showingEdit = false
+
     var body: some View {
-        ZStack {
-            actionButtonsBackgroundView
-            mainContentView
-        }
-        .cornerRadius(12)
-        .clipped()
-        .confirmationDialog(LocalizedStrings.dashboardSelectAction.localized, isPresented: $showingActionSheet, titleVisibility: .visible) {
-            Button(job.isPinned ? LocalizedStrings.dashboardUnpin.localized : LocalizedStrings.dashboardPin.localized) {
-                pinJob()
-            }
-            Button(LocalizedStrings.dashboardEdit.localized) {
-                editJob()
-            }
-            Button("dashboard.archive".localized) {
-                archiveJob()
-            }
-            Button(LocalizedStrings.dashboardDelete.localized, role: .destructive) {
-                deleteJob()
-            }
-            Button(LocalizedStrings.dashboardCancel.localized, role: .cancel) {
-                // 取消操作
-            }
-        } message: {
-            Text("\(job.companyName) - \(job.position)")
-        }
-        .confirmationDialog("dashboard.archive.status.select.title".localized, isPresented: $showingArchiveStatusSelection, titleVisibility: .visible) {
-            Button("status.offer".localized) {
-                archiveJobWithStatus(.offer)
-            }
-            Button("status.rejected".localized) {
-                archiveJobWithStatus(.rejected)
-            }
-            Button("dashboard.cancel".localized, role: .cancel) {
-                // 取消操作
-            }
-        } message: {
-            Text("dashboard.archive.status.select.message".localized)
-        }
-        .alert("dashboard.archive.confirm.title".localized, isPresented: $showingArchiveConfirmation) {
-            Button("common.cancel".localized, role: .cancel) { }
-            Button("dashboard.archive.confirm.button".localized, role: .destructive) {
-                confirmArchiveJob()
-            }
-        } message: {
-            Text("dashboard.archive.confirm.message".localized)
-        }
-        .background(
-            NavigationLink(destination: AddJobView(job: job).environmentObject(dataManager), isActive: $showingEditView) {
-                EmptyView()
-            }
-            .hidden()
-        )
-    }
-    
-    // MARK: - Private Methods
-    
-    private func resetPosition() {
-        withAnimation(.easeOut(duration: 0.25)) {
-            offset = 0
-            showingActionButtons = false
-        }
-    }
-    
-    private func pinJob() {
-        var updatedJob = job
-        updatedJob.isPinned = !job.isPinned
-        dataManager.updateJob(updatedJob)
-    }
-    
-    private func editJob() {
-        showingEditView = true
-    }
-    
-    private func deleteJob() {
-        dataManager.deleteJob(job)
-    }
-    
-    private func archiveJob() {
-        // 显示归档确认提示
-        showingArchiveConfirmation = true
-    }
-    
-    private func confirmArchiveJob() {
-        // 确认归档
-        dataManager.archiveJob(job)
-        withAnimation {
-            resetPosition()
-        }
-    }
-    
-    private func archiveJobWithStatus(_ status: JobStatus) {
-        var updatedJob = job
-        updatedJob.status = status
-        dataManager.archiveJob(updatedJob)
-        withAnimation {
-            resetPosition()
-        }
-    }
-    
-    // MARK: - 子视图
-    
-    private var actionButtonsBackgroundView: some View {
-        HStack(spacing: 0) {
-            Spacer()
-            archiveButton
-            pinButton
-            editButton
-            deleteButton
-        }
-    }
-    
-    private var archiveButton: some View {
-        Button(action: {
-            archiveJob()
-        }) {
-            VStack(spacing: 4) {
-                Image(systemName: "archivebox.fill")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.white)
-                
-                Text("dashboard.archive".localized)
-                    .font(.system(size: 10))
-                    .foregroundColor(.white)
-            }
-        }
-        .frame(width: buttonWidth)
-        .frame(maxHeight: .infinity)
-        .background(Color(hex: "8E8E93"))
-    }
-    
-    private var pinButton: some View {
-        Button(action: {
-            pinJob()
-            withAnimation {
-                resetPosition()
-            }
-        }) {
-            VStack(spacing: 4) {
-                Image(systemName: job.isPinned ? "pin.slash.fill" : "pin.fill")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.white)
-                
-                Text(job.isPinned ? LocalizedStrings.dashboardUnpin.localized : LocalizedStrings.dashboardPin.localized)
-                    .font(.system(size: 10))
-                    .foregroundColor(.white)
-            }
-        }
-        .frame(width: buttonWidth)
-        .frame(maxHeight: .infinity)
-        .background(Color.orange)
-    }
-    
-    private var editButton: some View {
-        Button(action: {
-            editJob()
-            withAnimation {
-                resetPosition()
-            }
-        }) {
-            VStack(spacing: 4) {
-                Image(systemName: "pencil")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.white)
-                
-                Text(LocalizedStrings.dashboardEdit.localized)
-                    .font(.system(size: 10))
-                    .foregroundColor(.white)
-            }
-        }
-        .frame(width: buttonWidth)
-        .frame(maxHeight: .infinity)
-        .background(Color.blue)
-    }
-    
-    private var deleteButton: some View {
-        Button(action: {
-            deleteJob()
-            withAnimation {
-                resetPosition()
-            }
-        }) {
-            VStack(spacing: 4) {
-                Image(systemName: "trash.fill")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.white)
-                
-                Text(LocalizedStrings.dashboardDelete.localized)
-                    .font(.system(size: 10))
-                    .foregroundColor(.white)
-            }
-        }
-        .frame(width: buttonWidth)
-        .frame(maxHeight: .infinity)
-        .background(Color.red)
-    }
-    
-    private var mainContentView: some View {
-        cardContentView
-            .contentShape(Rectangle())
-            .offset(x: offset)
-            .simultaneousGesture(swipeGesture) // 使用 simultaneousGesture 允许 ScrollView 同时处理垂直滚动
-            .onTapGesture {
-                if showingActionButtons {
-                    // 如果操作按钮显示中，收起按钮
-                    withAnimation {
-                        resetPosition()
+        HStack(alignment: .top, spacing: 8) {
+            Button { onSelectDetail?(job) } label: {
+                VStack(alignment: .leading, spacing: 16) {
+                    JobRecordSummary(job: job)
+                    if let next = dataManager.getInterviews(forJobId: job.id)
+                        .filter({ $0.status == .scheduled || $0.status == .rescheduled })
+                        .sorted(by: { $0.date < $1.date }).first {
+                        Label(next.date.formatted(date: .abbreviated, time: .shortened), systemImage: "calendar")
+                            .font(.subheadline).foregroundStyle(Color.secondaryText)
                     }
-                } else {
-                    // 否则跳转到详情页
-                    onSelectDetail?(job)
                 }
+                .contentShape(Rectangle())
             }
-    }
-    
-    private var cardContentView: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            headerView
-            progressView
-            recentInterviewView
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("tracker.job.open.\(job.id)")
+            Button { showingActions = true } label: {
+                Image(systemName: "ellipsis").frame(width: 44, height: 44)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(String(format: "jojo.record.actions".localized, job.companyName))
+            .accessibilityIdentifier("tracker.job.actions.\(job.id)")
         }
         .padding(16)
-        .background(Color.secondaryBackground)
-        .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
-    }
-    
-    private var headerView: some View {
-        HStack {
-            companyInfoView
-            Spacer()
-            menuButton
-        }
-    }
-    
-    private var companyInfoView: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                if job.isPinned {
-                    Image(systemName: "pin.fill")
-                        .font(.system(size: 12))
-                        .foregroundColor(.orange)
-                }
-                
-                Text(job.companyName)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundColor(Color.primaryText)
+        .background(Color.secondaryBackground, in: RoundedRectangle(cornerRadius: 16))
+        .confirmationDialog(LocalizedStrings.dashboardSelectAction.localized, isPresented: $showingActions, titleVisibility: .visible) {
+            Button(job.isPinned ? LocalizedStrings.dashboardUnpin.localized : LocalizedStrings.dashboardPin.localized) {
+                guard var current = dataManager.getJob(byId: job.id) else { return }
+                current.isPinned.toggle()
+                dataManager.updateJob(current)
             }
-            
-            Text(job.position)
-                .font(.system(size: 16))
-                .foregroundColor(Color.secondaryText)
-        }
-    }
-    
-    private var menuButton: some View {
-        Button(action: {
-            showingActionSheet = true
-        }) {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 20))
-                .foregroundColor(.gray)
-        }
-        .buttonStyle(PlainButtonStyle())
-    }
-    
-    private var progressView: some View {
-        UnifiedProgressTrackView(status: job.status, job: job)
-            .environmentObject(dataManager)
-    }
-    
-    @ViewBuilder
-    private var recentInterviewView: some View {
-        // 从 dataManager 获取最新的面试数据，确保状态同步
-        let interviews = dataManager.getInterviews(forJobId: job.id)
-        if !interviews.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(LocalizedStrings.dashboardRecentInterview.localized)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(Color.primaryText)
-                
-                if let latestInterview = interviews.sorted(by: { $0.date > $1.date }).first {
-                    InterviewItemView(interview: latestInterview)
-                }
-            }
-        }
-    }
-    
-    private var swipeGesture: some Gesture {
-        DragGesture(minimumDistance: 30) // 增加最小距离，避免与 ScrollView 冲突
-            .onChanged { value in
-                // 只允许水平向左滑动，并且水平位移必须明显大于垂直位移
-                let horizontalAmount = abs(value.translation.width)
-                let verticalAmount = abs(value.translation.height)
-                
-                // 只有当水平滑动距离是垂直滑动距离的2倍以上时，才认为是水平滑动
-                if value.translation.width < -20 && horizontalAmount > verticalAmount * 2 {
-                    withAnimation(.interactiveSpring(response: 0.15, dampingFraction: 0.9)) {
-                        let newOffset = min(0, max(-totalButtonsWidth, value.translation.width))
-                        offset = newOffset
-                    }
-                }
-            }
-            .onEnded { value in
-                withAnimation(.easeOut(duration: 0.25)) {
-                    // 只有在明确向左滑动且距离足够时才显示按钮
-                    if value.translation.width < -50 && offset < -totalButtonsWidth / 3 {
-                        offset = -totalButtonsWidth
-                        showingActionButtons = true
-                    } else {
-                        resetPosition()
-                    }
-                }
-            }
-    }
-    
-    @ViewBuilder
-    private var actionSheetButtons: some View {
-        Button(job.isPinned ? LocalizedStrings.dashboardUnpin.localized : LocalizedStrings.dashboardPin.localized) {
-            pinJob()
-        }
-        
-        Button(LocalizedStrings.dashboardEdit.localized) {
-            editJob()
-        }
-        
-        Button("dashboard.archive".localized) {
-            archiveJob()
-        }
-        
-        Button(LocalizedStrings.dashboardDelete.localized, role: .destructive) {
-            deleteJob()
-        }
-        
-        Button(LocalizedStrings.dashboardCancel.localized, role: .cancel) {
-            // 取消操作
+            Button(LocalizedStrings.dashboardEdit.localized) { showingEdit = true }
+            Button("dashboard.archive".localized, action: onArchive)
+            Button(LocalizedStrings.dashboardDelete.localized, role: .destructive, action: onDelete)
+            Button("common.cancel".localized, role: .cancel) { }
+        } message: { Text("\(job.companyName) · \(job.position)") }
+        .sheet(isPresented: $showingEdit) {
+            NavigationView { AddJobView(job: job).environmentObject(dataManager) }
         }
     }
 }

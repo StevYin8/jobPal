@@ -1,0 +1,35 @@
+{
+  "source_result": "/tmp/jobpal-ios-jojo-job-editor-ui-v1.xcresult",
+  "screenshots": [
+    {
+      "file": "job-jd-image-removed-text-kept.png",
+      "test": "LocalTrackerFlowUITests/testJobFormJDTextImagesDiscardAndReload()",
+      "attachment": "0BEF0695-8B59-428C-A6AC-23C6DEE43137.png",
+      "device": "JobPal JoJo Backup QA"
+    },
+    {
+      "file": "job-jd-both-preserved-after-relaunch.png",
+      "test": "LocalTrackerFlowUITests/testJobFormJDTextImagesDiscardAndReload()",
+      "attachment": "E53AFFE1-8470-43D8-BF54-31010699D4A7.png",
+      "device": "JobPal JoJo Backup QA"
+    },
+    {
+      "file": "job-jd-image-real-preview.png",
+      "test": "LocalTrackerFlowUITests/testJobFormJDTextImagesDiscardAndReload()",
+      "attachment": "2558E5F6-1969-430B-88C8-D7A3554E8422.png",
+      "device": "JobPal JoJo Backup QA"
+    },
+    {
+      "file": "job-native-jd-draft.png",
+      "test": "LocalTrackerFlowUITests/testJobFormJDTextImagesDiscardAndReload()",
+      "attachment": "0F6DCD42-5F0B-4FDC-A9F9-0D1352770BF1.png",
+      "device": "JobPal JoJo Backup QA"
+    },
+    {
+      "file": "job-photos-picker-state.png",
+      "test": "LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()",
+      "attachment": "DE1AC919-BD9C-4C30-864B-C9EEB0525453.png",
+      "device": "JobPal JoJo Backup QA"
+    }
+  ]
+}

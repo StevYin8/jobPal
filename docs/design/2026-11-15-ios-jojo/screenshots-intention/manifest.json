@@ -1,0 +1,17 @@
+[
+  {
+    "attachments": [
+      {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "0FED499D-E123-400C-BECC-8AD6C72EBF9B.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "intention-native-form_0_75038B51-FB07-43E4-B05E-35C6FB7AF680.png",
+        "timestamp": 1794794414.326
+      }
+    ],
+    "testIdentifier": "LocalTrackerFlowUITests/testIntentionSavesLocallyAndDiscardKeepsSavedVersion()",
+    "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testIntentionSavesLocallyAndDiscardKeepsSavedVersion"
+  }
+]

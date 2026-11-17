@@ -173,7 +173,6 @@ struct AIResumeBuilderView: View {
             .sheet(isPresented: $showAddResumeSheet) {
                 AddResumeView(existingResume: nil) { newResume in
                     if let newResume {
-                        dataManager.addResume(newResume)
                         selectResume(newResume)
                         parseUploadedResumeForProfile(newResume)
                     }

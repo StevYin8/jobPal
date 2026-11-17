@@ -1,0 +1,33 @@
+{
+  "source_result": "/tmp/jobpal-ios-jojo-resume-compact-v2.xcresult",
+  "screenshots": [
+    {
+      "file": "resume-form-accessibility-text.png",
+      "attachment": "4FE37B8F-B1B8-48FE-8DBC-59FAF4757364.png",
+      "name": "resume-form-accessibility-text",
+      "device": "JobPal JoJo Compact QA",
+      "test": "LocalTrackerFlowUITests/testResumeDraftCanBeDiscardedAtAccessibilityTextSize()"
+    },
+    {
+      "file": "resume-library-accessibility-text.png",
+      "attachment": "940EBC64-6A33-4922-8214-90F9FDB1741F.png",
+      "name": "resume-library-accessibility-text",
+      "device": "JobPal JoJo Compact QA",
+      "test": "LocalTrackerFlowUITests/testResumeDraftCanBeDiscardedAtAccessibilityTextSize()"
+    },
+    {
+      "file": "resume-form-dark.png",
+      "attachment": "12CAD92B-D08E-4779-A422-3ECA7A25829E.png",
+      "name": "resume-form-dark",
+      "device": "JobPal JoJo Compact QA",
+      "test": "LocalTrackerFlowUITests/testResumeLibraryAndFormRemainUsableInDarkAppearance()"
+    },
+    {
+      "file": "resume-library-dark.png",
+      "attachment": "2B7D51F1-CFBC-4C63-9B97-69BB170480F2.png",
+      "name": "resume-library-dark",
+      "device": "JobPal JoJo Compact QA",
+      "test": "LocalTrackerFlowUITests/testResumeLibraryAndFormRemainUsableInDarkAppearance()"
+    }
+  ]
+}

@@ -76,7 +76,7 @@ class CloudKitSyncManager: ObservableObject {
         loadLastSyncDate()
         // Host-based unit tests are launched without the app's CloudKit entitlement.
         // Constructing a named CKContainer in that process traps before XCTest can connect.
-        if !Self.isRunningUnitTests {
+        if TrackerFeatureFlags.cloudSync && !Self.isRunningUnitTests {
             checkiCloudAvailability()
         }
     }
@@ -88,7 +88,10 @@ class CloudKitSyncManager: ObservableObject {
     
     // MARK: - iCloud 可用性检查
     func checkiCloudAvailability() {
-        guard !Self.isRunningUnitTests else { return }
+        guard TrackerFeatureFlags.cloudSync, !Self.isRunningUnitTests else {
+            iCloudAvailable = false
+            return
+        }
         container.accountStatus { [weak self] status, error in
             DispatchQueue.main.async {
                 switch status {

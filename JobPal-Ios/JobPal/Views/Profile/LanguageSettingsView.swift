@@ -31,14 +31,19 @@ struct LanguageSettingsView: View {
                             
                             if languageManager.currentLanguage == language {
                                 Image(systemName: "checkmark")
-                                    .foregroundColor(Color(hex: "007AFF"))
+                                    .foregroundColor(Color.primaryAccent)
                             }
                         }
+                        .frame(minHeight: 44)
                     }
+                    .accessibilityAddTraits(languageManager.currentLanguage == language ? .isSelected : [])
+                    .accessibilityIdentifier("tracker.language.\(language.rawValue)")
                 }
             }
         }
         .listStyle(InsetGroupedListStyle())
+        .scrollContentBackground(.hidden)
+        .background(Color.background)
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(LocalizedStrings.languageSettings.localized)
         .id(refreshTrigger)

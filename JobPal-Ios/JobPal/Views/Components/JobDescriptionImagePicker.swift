@@ -479,74 +479,34 @@ class JobDescriptionImageManager {
 
 // MARK: - 职位描述图片展示视图（用于详情页）
 struct JobDescriptionImagesView: View {
+    @EnvironmentObject private var dataManager: DataManager
     let imagePaths: [String]
-    @State private var selectedImageIndex: Int? = nil
-    @State private var loadedImages: [UIImage] = []
-    @State private var isLoading = true
-    
-    private let columns = [
-        GridItem(.flexible(), spacing: 8),
-        GridItem(.flexible(), spacing: 8),
-        GridItem(.flexible(), spacing: 8)
-    ]
-    
+    @State private var preview: JDImagePreviewItem?
+    @State private var showingMissing = false
+    private var editor: LocalJobEditor { LocalJobEditor(manager: dataManager) }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if isLoading {
-                // 加载中状态
-                HStack {
+        ForEach(Array(imagePaths.enumerated()), id: \.offset) { index, path in
+            let item = LocalJDImage.stored(path)
+            Button {
+                if let image = editor.image(item) { preview = JDImagePreviewItem(image: image) }
+                else { showingMissing = true }
+            } label: {
+                HStack(spacing: 12) {
+                    JDThumbnail(image: editor.thumbnail(item))
+                    Text(String(format: "jojo.form.image.number".localized, index + 1))
+                        .foregroundStyle(Color.primaryText)
                     Spacer()
-                    ProgressView()
-                        .padding()
-                    Spacer()
+                    Image(systemName: "arrow.up.left.and.arrow.down.right").foregroundStyle(Color.primaryAccent)
                 }
-            } else if loadedImages.isEmpty {
-                // 加载失败或图片不存在
-                HStack {
-                    Spacer()
-                    VStack(spacing: 8) {
-                        Image(systemName: "photo.badge.exclamationmark")
-                            .font(.system(size: 32))
-                            .foregroundColor(Color.secondaryText)
-                        Text("图片无法加载")
-                            .font(.system(size: 14))
-                            .foregroundColor(Color.secondaryText)
-                    }
-                    .padding()
-                    Spacer()
-                }
-            } else {
-                LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(Array(loadedImages.enumerated()), id: \.offset) { index, image in
-                        Button(action: {
-                            selectedImageIndex = index
-                        }) {
-                            Image(uiImage: image)
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                                .frame(width: 100, height: 100)
-                                .clipped()
-                                .cornerRadius(8)
-                        }
-                    }
-                }
+                .frame(minHeight: 72)
             }
+            .accessibilityIdentifier("tracker.detail.jd.image.\(index)")
         }
-        .onAppear {
-            loadImages()
-        }
-        .fullScreenCover(item: Binding(
-            get: { selectedImageIndex.map { ImageViewerItem(index: $0) } },
-            set: { selectedImageIndex = $0?.index }
-        )) { item in
-            ImageViewerView(images: loadedImages, selectedIndex: item.index)
-        }
-    }
-    
-    private func loadImages() {
-        isLoading = true
-        loadedImages = JobDescriptionImageManager.shared.loadImages(fromPaths: imagePaths)
-        isLoading = false
+        .sheet(item: $preview) { JDImagePreview(image: $0.image) }
+        .alert("jojo.form.image.preview".localized, isPresented: $showingMissing) {
+            Button("common.done".localized, role: .cancel) {}
+        } message: { Text("jojo.form.image.missing".localized) }
     }
 }
 

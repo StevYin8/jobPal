@@ -26,575 +26,154 @@ enum InterviewForm: CaseIterable, Identifiable, Equatable {
 }
 
 struct AddInterviewView: View {
-    @EnvironmentObject var dataManager: DataManager
-    @Environment(\.presentationMode) var presentationMode
-    
-    var jobId: UUID
-    var editingInterview: Interview?
-    
-    @State private var selectedDate = Date()
-    @State private var startTime = Date()
-    @State private var endTime = Date().addingTimeInterval(3600) // 默认1小时后
-    @State private var interviewType: String = "视频面试"
-    @State private var customInterviewType: String = ""
-    @State private var showCustomTypeAlert = false
-    @State private var notes = ""
-    @State private var interviewForm: InterviewForm = .online
-    @State private var onlineUrl: String = ""
-    @State private var offlineAddress: String = ""
-    @State private var showingUpgradePrompt = false
-    @State private var showingSubscriptionUpgrade = false
-    @State private var showingAIParseSheet = false
-    @State private var showingAIUpgradePrompt = false
-    @State private var isAIParsing = false  // 标记是否正在AI解析，避免自动更新endTime
-    
-    // 获取关联的职位
-    private var job: Job? {
-        dataManager.getJob(byId: jobId)
-    }
-    
-    // 系统颜色常量
-    private let bgColor = Color(UIColor.systemGray6)
-    private let primaryBlue = Color(red: 0/255, green: 122/255, blue: 255/255)
-    private let accentBlue = Color(UIColor(red: 0.0, green: 0.537, blue: 1.0, alpha: 1.0)) // #0088FF
-    private let backgroundGray = Color(UIColor.systemGroupedBackground) // #F2F2F7
-    private let cardShadow = Color.black.opacity(0.08)
-    private let iconGray = Color.gray.opacity(0.6)
-    private let borderColor = Color.gray.opacity(0.2)
-    private let fieldBgColor = Color(UIColor.systemGray6.withAlphaComponent(0.7))
-    
-    // 时间格式化器
-    private var timeFormatter: DateFormatter {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        return formatter
-    }
-    
-    // 日期格式化器
-    private var dateFormatter: DateFormatter {
-        let formatter = DateFormatter()
-        // 使用应用内设置的语言
-        let actualLanguage = LanguageManager.shared.actualLanguage
-        let locale = Locale(identifier: actualLanguage.rawValue)
-        formatter.locale = locale
-        // 根据语言环境设置日期格式
-        if actualLanguage == .chinese {
-            formatter.dateFormat = "yyyy年M月d日"
-        } else {
-            formatter.dateFormat = "MMM d, yyyy"
-        }
-        return formatter
-    }
-    
-    // 创建5分钟间隔的时间选择器
-    private var minuteInterval: Int {
-        return 5
-    }
-    
-    var isFormValid: Bool {
-        return true
-    }
-    
-    var isEditing: Bool {
-        return editingInterview != nil
-    }
-    
-    // 支持自定义类型的类型列表
-    @State private var interviewTypeList: [String] = InterviewType.allCases.map { $0.rawValue }
-    
-    init(jobId: UUID, editingInterview: Interview? = nil) {
+    @EnvironmentObject private var dataManager: DataManager
+    @Environment(\.dismiss) private var dismiss
+    let jobId: UUID
+    let editingInterview: Interview?
+    let rescheduling: Bool
+    private let initialDay: Date
+    private let initialStart: Date
+    private let initialEnd: Date
+    @State private var day: Date
+    @State private var start: Date
+    @State private var end: Date
+    @State private var type: InterviewType
+    @State private var usesCustomType: Bool
+    @State private var customType: String
+    @State private var location: String
+    @State private var notes: String
+    @State private var showingDiscardConfirmation = false
+
+    init(jobId: UUID, editingInterview: Interview? = nil, rescheduling: Bool = false) {
         self.jobId = jobId
         self.editingInterview = editingInterview
-        
-        // 如果是编辑现有面试，则使用现有数据初始化状态
-        if let interview = editingInterview {
-            _selectedDate = State(initialValue: interview.date)
-            
-            // 将字符串时间转换为Date
-            let calendar = Calendar.current
-            let dateFormatter = DateFormatter()
-            dateFormatter.dateFormat = "HH:mm"
-            
-            if let startDate = dateFormatter.date(from: interview.startTime) {
-                let startComponents = calendar.dateComponents([.hour, .minute], from: startDate)
-                let today = calendar.startOfDay(for: Date())
-                if let combinedStartDate = calendar.date(bySettingHour: startComponents.hour ?? 0, minute: startComponents.minute ?? 0, second: 0, of: today) {
-                    _startTime = State(initialValue: combinedStartDate)
-                }
-            }
-            
-            if let endDate = dateFormatter.date(from: interview.endTime) {
-                let endComponents = calendar.dateComponents([.hour, .minute], from: endDate)
-                let today = calendar.startOfDay(for: Date())
-                if let combinedEndDate = calendar.date(bySettingHour: endComponents.hour ?? 0, minute: endComponents.minute ?? 0, second: 0, of: today) {
-                    _endTime = State(initialValue: combinedEndDate)
-                }
-            }
-            
-            // 使用自定义类型名称或枚举类型的原始值
-            if !interview.customTypeName.isEmpty {
-                _interviewType = State(initialValue: interview.customTypeName)
-                // 确保自定义类型添加到类型列表中
-                var types = InterviewType.allCases.map { $0.rawValue }
-                if !types.contains(interview.customTypeName) {
-                    types.append(interview.customTypeName)
-                }
-                _interviewTypeList = State(initialValue: types)
-            } else {
-                _interviewType = State(initialValue: interview.type.rawValue)
-            }
-            
-            _notes = State(initialValue: interview.notes ?? "")
-            
-            // 判断是线上还是线下面试
-            if interview.location.lowercased().contains("http") ||
-               interview.location.lowercased().contains("zoom") ||
-               interview.location.lowercased().contains("线上") {
-                _interviewForm = State(initialValue: .online)
-                _onlineUrl = State(initialValue: interview.location)
-            } else {
-                _interviewForm = State(initialValue: .offline)
-                _offlineAddress = State(initialValue: interview.location)
-            }
+        self.rescheduling = rescheduling
+        let day = editingInterview?.date ?? Date()
+        let start = editingInterview.flatMap { InterviewSchedule.time($0.startTime, on: day) } ?? Date()
+        let defaultEnd = start.addingTimeInterval(3600)
+        let sameDayEnd = Calendar.current.isDate(defaultEnd, inSameDayAs: start) ? defaultEnd : (Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: start) ?? defaultEnd)
+        let end = editingInterview.flatMap { InterviewSchedule.time($0.endTime, on: day) } ?? sameDayEnd
+        initialDay = day
+        initialStart = start
+        initialEnd = end
+        _day = State(initialValue: day)
+        _start = State(initialValue: start)
+        _end = State(initialValue: end)
+        _type = State(initialValue: editingInterview?.type ?? .video)
+        _usesCustomType = State(initialValue: !(editingInterview?.customTypeName ?? "").isEmpty)
+        _customType = State(initialValue: editingInterview?.customTypeName ?? "")
+        _location = State(initialValue: editingInterview?.location ?? "")
+        _notes = State(initialValue: editingInterview?.notes ?? "")
+    }
+
+    private var job: Job? { dataManager.getJob(byId: jobId) }
+    private var interval: DateInterval? { InterviewSchedule.interval(on: day, start: start, end: end) }
+    private var canSave: Bool {
+        job?.isArchived == false && (editingInterview != nil || dataManager.canAddInterview(forJobId: jobId)) && interval != nil && (!usesCustomType || !customType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
+    private var hasChanges: Bool {
+        guard let original = editingInterview else {
+            return !Calendar.current.isDate(day, inSameDayAs: initialDay) ||
+                InterviewSchedule.string(start) != InterviewSchedule.string(initialStart) ||
+                InterviewSchedule.string(end) != InterviewSchedule.string(initialEnd) ||
+                type != .video || usesCustomType || !location.isEmpty || !notes.isEmpty
         }
+        return day != original.date || InterviewSchedule.string(start) != original.startTime ||
+            InterviewSchedule.string(end) != original.endTime || type != original.type ||
+            (usesCustomType ? customType : "") != original.customTypeName || location != original.location || notes != original.notes
     }
-    
-    // 在开始时间变化时更新结束时间（仅在手动修改时触发，AI解析时不触发）
-    private func updateEndTime() {
-        // AI解析时不自动更新结束时间
-        guard !isAIParsing else { return }
-        // 结束时间为开始时间后1小时
-        endTime = startTime.addingTimeInterval(3600)
-    }
-    
+
     var body: some View {
-        ZStack {
-            // 背景色
-            Color(UIColor.systemGroupedBackground)
-                .edgesIgnoringSafeArea(.all)
-            
-            ScrollView {
-                VStack(spacing: 20) {
-                    // AI 智能解析面试通知入口（仅在新建模式显示）
-                    if !isEditing {
-                        Button(action: {
-                            if dataManager.isSubscriptionActive {
-                                showingAIParseSheet = true
-                            } else {
-                                showingAIUpgradePrompt = true
-                            }
-                        }) {
-                            HStack(spacing: 12) {
-                                Image(systemName: "wand.and.stars")
-                                    .font(.title2)
-                                    .foregroundColor(.white)
-                                    .frame(width: 44, height: 44)
-                                    .background(
-                                        LinearGradient(
-                                            colors: [Color.purple, Color.blue],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
-                                    )
-                                    .cornerRadius(12)
-                                
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("AI 智能解析面试通知")
-                                        .font(.headline)
-                                        .foregroundColor(.primary)
-                                    Text("粘贴面试通知，自动填充信息")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                                
-                                Spacer()
-                                
-                                Image(systemName: "chevron.right")
-                                    .foregroundColor(.secondary)
-                            }
-                            .padding()
-                            .background(Color(UIColor.secondarySystemBackground))
-                            .cornerRadius(16)
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                    
-                    // 面试详情部分
-                    DetailCardView(title: "addinterview.interview.details".localized, icon: "calendar.badge.clock") {
-                        // 修改后的日期时间选择部分
-                        VStack(spacing: 16) {
-                            // 面试日期
-                            VStack(alignment: .leading, spacing: 10) {
-                                HStack {
-                                    Text("addinterview.interview.date".localized)
-                                        .font(.system(size: 16, weight: .medium))
-                                    Text("*")
-                                        .foregroundColor(.red)
-                                        .font(.system(size: 16, weight: .bold))
-                                    Spacer()
-                                }
-                                
-                                DatePickerField(date: $selectedDate)
-                        }
-                        
-                            // 面试时间
-                            VStack(alignment: .leading, spacing: 10) {
-                                HStack {
-                                    Text("addinterview.interview.time".localized)
-                                        .font(.system(size: 16, weight: .medium))
-                                    Text("*")
-                                        .foregroundColor(.red)
-                                        .font(.system(size: 16, weight: .bold))
-                                    Spacer()
-                                }
-                                
-                                HStack(spacing: 12) {
-                                    // 开始时间
-                                    TimeField(
-                                        placeholder: "开始时间",
-                                        time: $startTime,
-                                        onChange: { updateEndTime() }
-                                    )
-                                    
-                                    // 分隔符
-                                    VStack {
-                                        Spacer()
-                                        Text("addinterview.to".localized)
-                                            .font(.system(size: 14, weight: .medium))
-                                            .foregroundColor(.secondary)
-                                            .padding(.bottom, 14)
-                                    }
-                                    .frame(width: 30)
-                                    
-                                    // 结束时间
-                                    TimeField(
-                                        placeholder: "结束时间",
-                                        time: $endTime
-                                    )
-                                }
-                            }
-                            
-                            // 面试形式
-                            FormField(title: "addinterview.interview.format".localized, required: false) {
-                                VStack(spacing: 12) {
-                                    HStack(spacing: 16) {
-                                        ForEach(InterviewForm.allCases) { form in
-                                            SelectButton(
-                                                title: form.localizedString,
-                                                isSelected: interviewForm == form,
-                                                action: { interviewForm = form }
-                                    )
-                                        }
-                                        Spacer()
-                                    }
-                                    
-                                    if interviewForm == .online {
-                                        LocationTextField(
-                                            text: $onlineUrl,
-                                            placeholder: "addinterview.enter.url".localized,
-                                            keyboardType: .URL,
-                                            icon: "link"
-                                        )
-                                    } else {
-                                        LocationTextField(
-                                            text: $offlineAddress,
-                                            placeholder: "addinterview.enter.location".localized,
-                                            keyboardType: .default,
-                                            icon: "mappin.and.ellipse"
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    
-                    // 面试类型部分
-                    CardView(title: "addinterview.interview.type".localized, icon: "person.fill.questionmark") {
-                        VStack(spacing: 16) {
-                            // 面试类型按钮网格
-                            LazyVGrid(columns: [
-                                GridItem(.flexible()),
-                                GridItem(.flexible())
-                            ], spacing: 12) {
-                                // 使用interviewTypeList动态显示所有面试类型（包括自定义类型）
-                                ForEach(interviewTypeList, id: \.self) { type in
-                                    InterviewTypeTag(
-                                        title: type,
-                                        isSelected: interviewType == type,
-                                        action: { interviewType = type }
-                                    )
-                                }
-                                    
-                                // 自定义按钮
-                                    Button(action: { showCustomTypeAlert = true }) {
-                                        HStack {
-                                        Image(systemName: "plus.circle.fill")
-                                            .font(.system(size: 16))
-                                        // 使用editingInterview的customTypeName或显示"其他"
-                                        if let interview = editingInterview, !interview.customTypeName.isEmpty && !interviewTypeList.contains(interview.customTypeName) {
-                                            Text(interview.customTypeName)
-                                                .font(.system(size: 15))
-                                        } else {
-                                            Text("addinterview.other".localized)
-                                                .font(.system(size: 15))
-                                        }
-                                    }
-                                    .padding(.vertical, 12)
-                                    .padding(.horizontal, 10)
-                                    .frame(maxWidth: .infinity)
-                                        .background(
-                                        RoundedRectangle(cornerRadius: 10)
-                                            .stroke(borderColor, lineWidth: 1.5)
-                                        )
-                                    .foregroundColor(.gray)
-                                }
-                            }
-                        }
-                    }
-                    
-                    // 准备事项部分
-                    CardView(title: "addinterview.preparation".localized, icon: "checklist") {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                Image(systemName: "list.bullet.clipboard")
-                                    .foregroundColor(iconGray)
-                                    .font(.system(size: 16))
-                                Text("addinterview.preparation.items".localized)
-                                    .font(.system(size: 15, weight: .medium))
-                                Spacer()
-                            }
-                            
-                            ZStack(alignment: .topLeading) {
-                                TextEditor(text: $notes)
-                                    .frame(minHeight: 120)
-                                    .padding(.vertical, 12)
-                                    .padding(.horizontal, 14)
-                                    .background(bgColor)
-                                    .cornerRadius(12)
-                                
-                                if notes.isEmpty {
-                                    Text("addinterview.preparation.placeholder".localized)
-                                        .font(.system(size: 15))
-                                        .foregroundColor(Color.gray.opacity(0.8))
-                                        .padding(.top, 18)
-                                        .padding(.leading, 18)
-                        }
-                    }
-                }
-                    }
-                    
-                    Spacer(minLength: 30)
-            }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-                .padding(.bottom, 24)
-            }
-            .navigationBarTitle(isEditing ? "addinterview.edit.title".localized : "addinterview.title".localized, displayMode: .inline)
-            .navigationBarItems(
-                trailing: Button(action: {
-                    saveInterview()
-                }) {
-                    Text("addinterview.save".localized)
-                        .foregroundColor(accentBlue)
-                        .font(.system(size: 17, weight: .medium))
-                }
-            )
-        }
-        
-        // 自定义面试类型弹窗
-        .overlay(
-            Group {
-        if showCustomTypeAlert {
-                    ZStack {
-                        Color.black.opacity(0.1)
-                            .ignoresSafeArea()
-                        
-            TextFieldAlert(
-                isPresented: $showCustomTypeAlert,
-                text: $customInterviewType,
-                title: "addinterview.custom.type.title".localized,
-                message: "addinterview.custom.type.message".localized,
-                confirmAction: {
-                    let trimmedType = customInterviewType.trimmingCharacters(in: .whitespacesAndNewlines)
-                    
-                    if !trimmedType.isEmpty && !interviewTypeList.contains(trimmedType) {
-                        interviewTypeList.append(trimmedType)
-                        interviewType = trimmedType
-                    }
-                    
-                    customInterviewType = ""
-                }
-            )
-                    }
-            .transition(.opacity)
-            .animation(.easeInOut(duration: 0.2), value: showCustomTypeAlert)
-                }
-        }
-        )
-        // 升级提示弹窗
-        .overlay(
-            Group {
-                if showingUpgradePrompt {
-                    UpgradePromptView(
-                        title: "upgrade.prompt.title".localized,
-                        message: "upgrade.prompt.message.interview".localized,
-                        onUpgrade: {
-                            showingUpgradePrompt = false
-                            showingSubscriptionUpgrade = true
-                        },
-                        onCancel: {
-                            showingUpgradePrompt = false
-                        }
-                    )
-                } else if showingAIUpgradePrompt {
-                    UpgradePromptView(
-                        title: "upgrade.prompt.title".localized,
-                        message: "upgrade.prompt.message.ai".localized,
-                        onUpgrade: {
-                            showingAIUpgradePrompt = false
-                            showingSubscriptionUpgrade = true
-                        },
-                        onCancel: {
-                            showingAIUpgradePrompt = false
-                        }
-                    )
+        Form {
+            Section {
+                if let job {
+                    LabeledContent("jojo.interview.company".localized, value: job.companyName)
+                    LabeledContent("jojo.interview.role".localized, value: job.position)
+                } else {
+                    Label("jojo.interview.missing.job".localized, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.red)
                 }
             }
-        )
-        .sheet(isPresented: $showingSubscriptionUpgrade) {
-            NavigationView {
-                SubscriptionUpgradeView()
-                    .environmentObject(dataManager)
+            if editingInterview == nil && !dataManager.canAddInterview(forJobId: jobId) {
+                Section { Text("jojo.detail.interview.limit".localized).font(.subheadline).foregroundStyle(.secondary) }
+            }
+            Section("jojo.interview.schedule".localized) {
+                DatePicker("jojo.interview.day".localized, selection: $day, displayedComponents: .date)
+                    .accessibilityIdentifier("tracker.interview.day")
+                DatePicker("addinterview.start.time".localized, selection: $start, displayedComponents: .hourAndMinute)
+                    .accessibilityIdentifier("tracker.interview.start")
+                DatePicker("addinterview.end.time".localized, selection: $end, displayedComponents: .hourAndMinute)
+                    .accessibilityIdentifier("tracker.interview.end")
+                if interval == nil {
+                    Label("jojo.interview.invalid.time".localized, systemImage: "exclamationmark.circle")
+                        .font(.footnote).foregroundStyle(.red)
+                }
+            }
+            Section("jojo.interview.format".localized) {
+                Picker("jojo.interview.format".localized, selection: $type) {
+                    ForEach(InterviewType.allCases) { Text($0.displayName).tag($0) }
+                }
+                Toggle("jojo.interview.custom".localized, isOn: $usesCustomType)
+                if usesCustomType {
+                    TextField("jojo.interview.custom.name".localized, text: $customType)
+                }
+                TextField("jojo.interview.location".localized, text: $location, axis: .vertical)
+                    .accessibilityIdentifier("tracker.interview.location")
+            }
+            Section("jojo.interview.preparation".localized) {
+                TextEditor(text: $notes)
+                    .frame(minHeight: 120)
+                    .accessibilityLabel("jojo.interview.preparation".localized)
+                    .accessibilityIdentifier("tracker.interview.notes")
             }
         }
-        .sheet(isPresented: $showingAIParseSheet, onDismiss: {
-            // AI解析完成后重置标志
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                isAIParsing = false
+        .scrollContentBackground(.hidden)
+        .background(Color.background)
+        .navigationTitle((editingInterview == nil ? "jojo.interview.add" : "jojo.interview.edit").localized)
+        .navigationBarTitleDisplayMode(.inline)
+        .interactiveDismissDisabled(hasChanges)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("common.cancel".localized) {
+                    if hasChanges { showingDiscardConfirmation = true }
+                    else { dismiss() }
+                }
             }
-        }) {
-            AIParseForAddInterviewView(
-                job: job,
-                selectedDate: $selectedDate,
-                startTime: $startTime,
-                endTime: $endTime,
-                interviewType: $interviewType,
-                notes: $notes,
-                interviewForm: $interviewForm,
-                onlineUrl: $onlineUrl,
-                offlineAddress: $offlineAddress
-            )
-            .onAppear {
-                isAIParsing = true
+            ToolbarItem(placement: .confirmationAction) {
+                Button("profile.save.button".localized, action: save)
+                    .disabled(!canSave)
+                    .accessibilityIdentifier("tracker.interview.save")
             }
         }
-        .refreshOnLanguageChange()
+        .confirmationDialog("jojo.profile.discard".localized, isPresented: $showingDiscardConfirmation) {
+            Button("jojo.profile.discard.confirm".localized, role: .destructive) { dismiss() }
+            Button("common.cancel".localized, role: .cancel) { }
+        }
     }
-    
-    private func saveInterview() {
-        // 查找关联的工作信息
-        guard let job = dataManager.jobs.first(where: { $0.id == jobId }) else { return }
-        
-        // 格式化时间
-        let formattedStartTime = timeFormatter.string(from: startTime)
-        let formattedEndTime = timeFormatter.string(from: endTime)
-        
-        // 处理面试类型
-        let interviewTypeEnum: InterviewType
-        var customTypeName: String? = nil
-        
-        // 检查是否是预定义的类型
-        if let type = InterviewType.allCases.first(where: { $0.rawValue == interviewType }) {
-            interviewTypeEnum = type
-        } else {
-            // 不是预定义类型，设置为默认类型并保存自定义名称
-            interviewTypeEnum = .video
-            customTypeName = interviewType
-        }
-        
-        if let existingInterview = editingInterview {
-            // 编辑模式：更新现有面试
-            // 如果是线下面试且地址为空，使用职位地址
-            let finalLocation: String
-            if interviewForm == .online {
-                finalLocation = onlineUrl
-            } else {
-                finalLocation = offlineAddress.isEmpty ? (job.location ?? "") : offlineAddress
-            }
-            
-            let updatedInterview = Interview(
-                id: existingInterview.id,
-                jobId: jobId,
-                companyName: job.companyName,
-                jobTitle: job.position,
-                date: selectedDate,
-                startTime: formattedStartTime,
-                endTime: formattedEndTime,
-                location: finalLocation,
-                type: interviewTypeEnum,
-                status: existingInterview.status, // 保持原有状态
-                customTypeName: customTypeName ?? "",
-                notes: notes,
-                result: existingInterview.result, // 保持原有结果
-                feedback: existingInterview.feedback, // 保持原有反馈
-                isAddedToCalendar: existingInterview.isAddedToCalendar // 保持原有日历状态
-            )
-            
-            // 更新面试记录
-            dataManager.updateInterview(updatedInterview)
-            
-            // 同时更新Job对象中的interviews数组
-            if let jobIndex = dataManager.jobs.firstIndex(where: { $0.id == jobId }),
-               let interviewIndex = job.interviews.firstIndex(where: { $0.id == existingInterview.id }) {
-                var updatedJob = dataManager.jobs[jobIndex]
-                updatedJob.interviews[interviewIndex] = updatedInterview
-                dataManager.updateJob(updatedJob)
-            }
-        } else {
-            // 添加模式：检查面试数量限制
-            if !dataManager.canAddInterview(forJobId: jobId) {
-                showingUpgradePrompt = true
-                return
-            }
-            
-            // 创建新面试
-            // 如果是线下面试且地址为空，使用职位地址
-            let finalLocation: String
-            if interviewForm == .online {
-                finalLocation = onlineUrl
-            } else {
-                finalLocation = offlineAddress.isEmpty ? (job.location ?? "") : offlineAddress
-            }
-            
-        let newInterview = Interview(
-            id: UUID(),
-            jobId: jobId,
-            companyName: job.companyName,
-            jobTitle: job.position,
-            date: selectedDate,
-            startTime: formattedStartTime,
-            endTime: formattedEndTime,
-            location: finalLocation,
-            type: interviewTypeEnum,
-            status: .scheduled,
-            customTypeName: customTypeName ?? "",
-            notes: notes,
-            result: InterviewResult.none,
-            feedback: ""
+
+    private func save() {
+        guard let job, let interval, canSave else { return }
+        var interview = editingInterview ?? Interview(
+            id: UUID(), jobId: job.id, companyName: job.companyName, jobTitle: job.position,
+            date: interval.start, startTime: InterviewSchedule.string(start), endTime: InterviewSchedule.string(end),
+            location: "", type: type, status: .scheduled, customTypeName: "", notes: "", result: .none, feedback: ""
         )
-        
-        // 添加面试记录到DataManager
-        dataManager.addInterview(newInterview)
-        
-        // 同时更新Job对象中的interviews数组
-        if let jobIndex = dataManager.jobs.firstIndex(where: { $0.id == jobId }) {
-            var updatedJob = dataManager.jobs[jobIndex]
-            updatedJob.interviews.append(newInterview)
-            dataManager.updateJob(updatedJob)
-            }
+        interview.date = interval.start
+        interview.startTime = InterviewSchedule.string(start)
+        interview.endTime = InterviewSchedule.string(end)
+        interview.type = type
+        interview.customTypeName = usesCustomType ? customType.trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        interview.location = location.trimmingCharacters(in: .whitespacesAndNewlines)
+        interview.notes = notes
+        if editingInterview != nil {
+            if rescheduling { interview.status = .rescheduled; interview.result = .none }
+            dataManager.updateInterview(interview)
         }
-        
-        presentationMode.wrappedValue.dismiss()
+        else {
+            guard dataManager.canAddInterview(forJobId: job.id) else { return }
+            dataManager.addInterview(interview)
+        }
+        dismiss()
     }
 }
 

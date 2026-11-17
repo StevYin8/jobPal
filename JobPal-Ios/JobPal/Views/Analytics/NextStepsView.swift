@@ -8,6 +8,9 @@
 import SwiftUI
 
 struct NextStepsView: View {
+    @EnvironmentObject private var dataManager: DataManager
+    @State private var showingCalendar = false
+    @State private var showingResumes = false
     let stat: JobStat
     @Binding var showAddJobView: Bool
     @Binding var selectedTab: Int
@@ -72,6 +75,20 @@ struct NextStepsView: View {
         .background(Color.secondaryBackground)
         .cornerRadius(16)
         .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
+        .fullScreenCover(isPresented: $showingCalendar) {
+            CalendarView().environmentObject(dataManager)
+        }
+        .sheet(isPresented: $showingResumes) {
+            NavigationView {
+                ResumeManagementView()
+                    .environmentObject(dataManager)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("common.cancel".localized) { showingResumes = false }
+                        }
+                    }
+            }
+        }
     }
     
     private func handleAction(_ action: ActionType) {
@@ -79,9 +96,9 @@ struct NextStepsView: View {
         case .addApplication:
             showAddJobView = true
         case .reviewInterview:
-            selectedTab = 1 // 切换到日历页面
+            showingCalendar = true
         case .checkResume:
-            selectedTab = 3 // 切换到个人页面
+            showingResumes = true
         case .viewWishlist:
             selectedTab = 0 // 切换到首页
         }

@@ -103,5 +103,7 @@
 	<string>UIStatusBarStyleDefault</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>将你选择的面试安排添加到系统日历。</string>
 </dict>
 </plist>

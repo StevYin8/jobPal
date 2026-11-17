@@ -1,0 +1,50 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "68F0EB9C-6BA4-4AFC-965E-92759CEDBFD4",
+        "deviceName" : "JobPal JoJo Backup QA",
+        "exportedFileName" : "1BFCFB02-687A-455D-BBBE-CB5C972F5C4D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "backup-restored-after-relaunch_0_2CE489D2-FCA7-49D1-866A-BF6A2AF177A8.png",
+        "timestamp" : 1794813147.98
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "68F0EB9C-6BA4-4AFC-965E-92759CEDBFD4",
+        "deviceName" : "JobPal JoJo Backup QA",
+        "exportedFileName" : "A7914CEF-4011-4470-8017-6BCDD6291046.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "backup-review-real-file_0_045CE2A1-205E-45E5-9CAF-8030F830F820.png",
+        "timestamp" : 1794813132.216
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "68F0EB9C-6BA4-4AFC-965E-92759CEDBFD4",
+        "deviceName" : "JobPal JoJo Backup QA",
+        "exportedFileName" : "14FD7954-C322-4044-A5D8-397C0E312C56.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "backup-export-before-save_0_362BAB39-1F1B-4F28-B6F9-85DB775BCFFB.png",
+        "timestamp" : 1794813108.158
+      }
+    ],
+    "testIdentifier" : "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "68F0EB9C-6BA4-4AFC-965E-92759CEDBFD4",
+        "deviceName" : "JobPal JoJo Backup QA",
+        "exportedFileName" : "202666BA-9FB7-460E-BDEB-4D0622C3B176.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "backup-native-file-exporter_0_B337F81D-2A48-41FB-9F3D-D65D713D3677.png",
+        "timestamp" : 1794813170.117
+      }
+    ],
+    "testIdentifier" : "LocalTrackerFlowUITests/testBackupOpensNativeFilePickerAndCanCancel()",
+    "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testBackupOpensNativeFilePickerAndCanCancel"
+  }
+]

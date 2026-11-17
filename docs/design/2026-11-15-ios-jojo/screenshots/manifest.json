@@ -1,0 +1,32 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "3762EAB4-DEA1-47F6-A35D-2CF1DA6A9FE7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "home-created-record_0_E1888BFB-D88F-4140-AA4A-15268C2802D9.png",
+        "timestamp" : 1794712469.684
+      }
+    ],
+    "testIdentifier" : "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()",
+    "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "591DB84F-69C4-4540-B9EF-5C10228E290F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "profile-saved-locally_0_B64B77C8-F81B-4EAD-821D-297EAF5C3BC1.png",
+        "timestamp" : 1794712493.868
+      }
+    ],
+    "testIdentifier" : "LocalTrackerFlowUITests/testLocalProfileCanBeSavedWithoutAccount()",
+    "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalProfileCanBeSavedWithoutAccount"
+  }
+]

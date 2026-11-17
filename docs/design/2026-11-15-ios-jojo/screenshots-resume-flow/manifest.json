@@ -1,0 +1,47 @@
+{
+  "source_result": "/tmp/jobpal-ios-jojo-resume-ui-v8.xcresult",
+  "screenshots": [
+    {
+      "file": "resume-library-after-delete.png",
+      "attachment": "192D36DE-C362-43B3-A2A1-3B285B6BE497.png",
+      "name": "resume-library-after-delete",
+      "device": "JobPal JoJo Backup QA",
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()"
+    },
+    {
+      "file": "resume-association-after-relaunch.png",
+      "attachment": "B9591F6F-DEC2-4A97-B94D-965B7F5960D2.png",
+      "name": "resume-association-after-relaunch",
+      "device": "JobPal JoJo Backup QA",
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()"
+    },
+    {
+      "file": "resume-pdf-linked-job-preview.png",
+      "attachment": "BF9328A1-4FA6-4FD9-97AD-3D9FD6EC8FE7.png",
+      "name": "resume-pdf-linked-job-preview",
+      "device": "JobPal JoJo Backup QA",
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()"
+    },
+    {
+      "file": "resume-replaced-library.png",
+      "attachment": "7882086C-8CB2-4E1F-ADDA-8AE900EF2738.png",
+      "name": "resume-replaced-library",
+      "device": "JobPal JoJo Backup QA",
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()"
+    },
+    {
+      "file": "resume-txt-preview.png",
+      "attachment": "8671B3A2-3F28-4226-8C8F-45DDB3155278.png",
+      "name": "resume-txt-preview",
+      "device": "JobPal JoJo Backup QA",
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()"
+    },
+    {
+      "file": "resume-native-import-draft.png",
+      "attachment": "C604EE17-7C95-42A8-B243-83D9BAD9A535.png",
+      "name": "resume-native-import-draft",
+      "device": "JobPal JoJo Backup QA",
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()"
+    }
+  ]
+}

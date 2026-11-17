@@ -804,7 +804,6 @@ struct AIChatView: View {
             return
         }
 
-        dataManager.addResume(newResume)
         updateCardActionPresentationState { state in
             state.continueResumeFlow(with: newResume.id)
         }

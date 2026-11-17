@@ -3,7 +3,7 @@ import UserNotifications
 
 enum NextActionNotificationManager {
     static func schedule(_ action: NextAction, company: String, position: String, completion: @escaping ([String]) -> Void) {
-        guard let dueAt = action.dueAt, !action.isCompleted else {
+        guard let dueAt = action.dueAt, !action.isCompleted, !action.reminderOffsetsSeconds.isEmpty else {
             cancel(action.notificationIDs)
             completion([])
             return
