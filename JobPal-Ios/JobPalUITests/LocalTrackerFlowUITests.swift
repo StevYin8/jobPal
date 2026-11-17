@@ -545,8 +545,10 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let photos = app.buttons["tracker.form.images.photos"]
         scrollTo(app, element: photos); photos.tap()
         XCTAssertTrue(photoTile(app).waitForExistence(timeout: 8))
-        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["取消", "Cancel"])).firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5)); cancel.tap()
+        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@ AND identifier != %@", ["取消", "Cancel"], "tracker.form.cancel")).firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        XCTAssertTrue(cancel.isHittable); cancel.tap()
+        XCTAssertTrue(photoTile(app).waitForNonExistence(timeout: 5), "系统照片面板必须真正关闭")
         XCTAssertTrue(photos.waitForExistence(timeout: 5))
         let draftImage = app.buttons["tracker.form.image.preview.0"]
         XCTAssertFalse(draftImage.exists)
