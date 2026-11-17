@@ -605,7 +605,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
         scrollTo(app, element: photos); photos.tap()
         let tile = photoTile(app)
         if !tile.waitForExistence(timeout: 8) { capture(app, name: "job-photos-picker-state"); print(app.debugDescription) }
-        XCTAssertTrue(tile.exists); tile.tap()
+        XCTAssertTrue(tile.exists)
+        print(app.debugDescription)
+        let tiles = app.images.matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "PXGGridLayout-Info", "照片,"))
+        let visibleTile = tiles.allElementsBoundByIndex.first { $0.isHittable }
+        XCTAssertNotNil(visibleTile, "必须使用真实可点击的照片节点")
+        guard let visibleTile else { return }
+        visibleTile.tap()
         let add = app.buttons.matching(NSPredicate(format: "label IN %@", ["添加", "Add", "完成", "Done"])).firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5)); add.tap()
         XCTAssertTrue(app.buttons["tracker.form.image.preview.0"].waitForExistence(timeout: 10))
