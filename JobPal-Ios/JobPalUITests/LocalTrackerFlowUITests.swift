@@ -492,6 +492,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let image = app.buttons["tracker.detail.jd.image.0"]
         scrollTo(app, element: image); image.tap()
         XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["tracker.jd.preview.image"].exists)
         capture(app, name: "job-jd-image-real-preview")
         app.buttons["tracker.jd.preview.done"].tap()
 
@@ -508,6 +509,11 @@ final class LocalTrackerFlowUITests: XCTestCase {
         app.staticTexts[name].firstMatch.tap()
         scrollTo(app, element: image)
         XCTAssertTrue(image.exists)
+        image.tap()
+        XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["tracker.jd.preview.image"].exists)
+        capture(app, name: "job-jd-file-image-preview-after-relaunch")
+        app.buttons["tracker.jd.preview.done"].tap()
         let text = app.staticTexts["tracker.detail.jd.text"]
         scrollTo(app, element: text)
         XCTAssertEqual(text.label, content)
@@ -527,20 +533,80 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let app = launchLocalApp()
         app.tabBars.buttons.element(boundBy: 0).tap()
         app.buttons["tracker.add"].tap()
+        let name = "照片闭环-\(UUID().uuidString.prefix(6))"
+        let company = app.textFields["tracker.form.company"]
+        let position = app.textFields["tracker.form.position"]
+        XCTAssertTrue(company.waitForExistence(timeout: 5))
+        company.tap(); company.typeText(name)
+        position.tap(); position.typeText("产品设计师")
+        app.buttons["tracker.form.keyboard.done"].tap()
+
+        // 先取消系统面板，确保没有把取消解释成导入成功。
         let photos = app.buttons["tracker.form.images.photos"]
         scrollTo(app, element: photos); photos.tap()
-        let tile = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "照片，", "Photo,")).firstMatch
-        if !tile.waitForExistence(timeout: 8) { capture(app, name: "job-photos-picker-state"); print(app.debugDescription) }
-        XCTAssertTrue(tile.exists)
-        tile.tap()
-        let add = app.buttons.matching(NSPredicate(format: "label IN %@", ["添加", "Add", "完成", "Done"])).firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
-        add.tap()
-        XCTAssertTrue(app.buttons["tracker.form.image.preview.0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(photoTile(app).waitForExistence(timeout: 8))
+        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["取消", "Cancel"])).firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5)); cancel.tap()
+        XCTAssertTrue(photos.waitForExistence(timeout: 5))
+        let draftImage = app.buttons["tracker.form.image.preview.0"]
+        XCTAssertFalse(draftImage.exists)
+
+        choosePhoto(app)
+        XCTAssertTrue(draftImage.waitForExistence(timeout: 10))
         capture(app, name: "job-photos-imported-draft")
         app.buttons["tracker.form.cancel"].tap()
         tapInnermostButton(app, identifier: "tracker.form.discard")
         XCTAssertTrue(app.buttons["tracker.add"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts[name].exists, "放弃草稿不能创建职位")
+
+        // 重新填写真实表单、重新走系统照片选择；不复用已放弃的图片草稿。
+        app.buttons["tracker.add"].tap()
+        XCTAssertTrue(company.waitForExistence(timeout: 5))
+        XCTAssertFalse(draftImage.exists, "新草稿不能继承放弃的图片")
+        company.tap(); company.typeText(name)
+        position.tap(); position.typeText("产品设计师")
+        app.buttons["tracker.form.keyboard.done"].tap()
+        choosePhoto(app)
+        XCTAssertTrue(draftImage.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["tracker.form.save"].isEnabled)
+        app.buttons["tracker.form.save"].tap()
+        searchForRecord(app, name: name)
+        let record = app.staticTexts[name].firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 5)); record.tap()
+        let image = app.buttons["tracker.detail.jd.image.0"]
+        scrollTo(app, element: image); image.tap()
+        XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["tracker.jd.preview.image"].exists)
+        capture(app, name: "job-photos-saved-image-preview")
+        app.buttons["tracker.jd.preview.done"].tap()
+
+        app.terminate(); app.launch()
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        searchForRecord(app, name: name)
+        XCTAssertTrue(record.waitForExistence(timeout: 5)); record.tap()
+        scrollTo(app, element: image); image.tap()
+        XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["tracker.jd.preview.image"].exists)
+        capture(app, name: "job-photos-image-preview-after-relaunch")
+        app.buttons["tracker.jd.preview.done"].tap()
+    }
+
+    @MainActor
+    private func photoTile(_ app: XCUIApplication) -> XCUIElement {
+        // HANDOFF 的真实系统树：Image / PXGGridLayout-Info / 照片, …（ASCII 逗号）。
+        app.images.matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "PXGGridLayout-Info", "照片,")).firstMatch
+    }
+
+    @MainActor
+    private func choosePhoto(_ app: XCUIApplication) {
+        let photos = app.buttons["tracker.form.images.photos"]
+        scrollTo(app, element: photos); photos.tap()
+        let tile = photoTile(app)
+        if !tile.waitForExistence(timeout: 8) { capture(app, name: "job-photos-picker-state"); print(app.debugDescription) }
+        XCTAssertTrue(tile.exists); tile.tap()
+        let add = app.buttons.matching(NSPredicate(format: "label IN %@", ["添加", "Add", "完成", "Done"])).firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5)); add.tap()
+        XCTAssertTrue(app.buttons["tracker.form.image.preview.0"].waitForExistence(timeout: 10))
     }
 
     @MainActor
