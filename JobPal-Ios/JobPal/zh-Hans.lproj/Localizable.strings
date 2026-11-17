@@ -2229,3 +2229,5 @@
 "jojo.form.workflow.select.stage" = "请选择阶段";
 "jojo.form.date.include" = "填写投递日期";
 "jojo.form.date.help" = "未填写时保留为空，不使用今天的日期代替未知投递时间。";
+
+"jojo.form.progress" = "招聘流程与投递日期";

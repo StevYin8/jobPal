@@ -2231,3 +2231,5 @@
 "jojo.form.workflow.select.stage" = "Select a stage";
 "jojo.form.date.include" = "Add an application date";
 "jojo.form.date.help" = "Leave this off when the application date is unknown. It will not be replaced with today.";
+
+"jojo.form.progress" = "Hiring process and application date";
