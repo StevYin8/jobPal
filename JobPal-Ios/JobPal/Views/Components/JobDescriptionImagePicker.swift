@@ -499,8 +499,10 @@ struct JobDescriptionImagesView: View {
                     Spacer()
                     Image(systemName: "arrow.up.left.and.arrow.down.right").foregroundStyle(Color.primaryAccent)
                 }
-                .frame(minHeight: 72)
+                .frame(maxWidth: .infinity, minHeight: 72)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityIdentifier("tracker.detail.jd.image.\(index)")
         }
         .sheet(item: $preview) { JDImagePreview(image: $0.image) }
