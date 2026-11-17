@@ -1,0 +1,35 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "68F0EB9C-6BA4-4AFC-965E-92759CEDBFD4",
+        "deviceName" : "JobPal JoJo Backup QA",
+        "exportedFileName" : "AE80D7F0-2F3D-4C2C-A48C-3DFDFBA36CAC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "backup-restored-after-relaunch_0_943DE2C0-00A9-4510-9423-5482F029A5CB.png",
+        "timestamp" : 1794815710.341
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "68F0EB9C-6BA4-4AFC-965E-92759CEDBFD4",
+        "deviceName" : "JobPal JoJo Backup QA",
+        "exportedFileName" : "4DD02D61-D35D-4481-83DD-C752939FCE72.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "backup-review-real-file_0_AF1525B5-1312-4689-ACEC-DDCB3CD246D9.png",
+        "timestamp" : 1794815694.565
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "68F0EB9C-6BA4-4AFC-965E-92759CEDBFD4",
+        "deviceName" : "JobPal JoJo Backup QA",
+        "exportedFileName" : "A1FF2454-5246-43F5-A3B8-E3E020C765DA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "backup-export-before-save_0_9BA7AA47-6328-40EB-A9E5-1AFDEE5D7C34.png",
+        "timestamp" : 1794815670.699
+      }
+    ],
+    "testIdentifier" : "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord"
+  }
+]

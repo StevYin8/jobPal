@@ -6,10 +6,16 @@ final class CustomWorkflowManager: ObservableObject {
 
     @Published private(set) var workflows: [CustomWorkflow] = []
 
+    private let defaults: UserDefaults
     private let storageKey = "jobpal.customWorkflows.v1"
 
-    private init() {
-        if let data = UserDefaults.standard.data(forKey: storageKey),
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        reloadFromLocalStorage()
+    }
+
+    func reloadFromLocalStorage() {
+        if let data = defaults.data(forKey: storageKey),
            let decoded = try? JSONDecoder().decode([CustomWorkflow].self, from: data) {
             workflows = decoded
         }
@@ -53,6 +59,6 @@ final class CustomWorkflowManager: ObservableObject {
 
     private func persist() {
         guard let data = try? JSONEncoder().encode(workflows) else { return }
-        UserDefaults.standard.set(data, forKey: storageKey)
+        defaults.set(data, forKey: storageKey)
     }
 }

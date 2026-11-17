@@ -1,0 +1,35 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "BAECB194-CE45-4ACC-8985-7D1E9B5EF0E6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "interview-result-and-feedback_0_385AE65E-3E7A-4F90-AA73-0496012316F4.png",
+        "timestamp" : 1794716263.422
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "019B6D24-2470-40E2-B0B9-7DC4B4664BC3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "detail-interview-saved_0_9FDA3922-8AD6-422A-A978-25C3924BCF73.png",
+        "timestamp" : 1794716242.747
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "ACA846C8-6125-4F8B-A74B-E44CA4C3A959.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "interview-native-form_0_ADF0F5C7-25F3-4FCD-A9F7-EEE4876488B5.png",
+        "timestamp" : 1794716239.977
+      }
+    ],
+    "testIdentifier" : "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+    "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether"
+  }
+]

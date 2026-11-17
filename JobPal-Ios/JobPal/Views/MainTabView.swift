@@ -57,7 +57,7 @@ struct MainTabView: View {
             .tag(3)
             
             NavigationView {
-                ProfileView()
+                JoJoProfileView()
             }
             .tabItem {
                 Image(systemName: "person.fill")
@@ -65,7 +65,11 @@ struct MainTabView: View {
             }
             .tag(4)
         }
-        .accentColor(dataManager.currentMode == .publicTrack ? Color.modeAccent : .primary)
+        .fullScreenCover(isPresented: Binding(get: { !dataManager.localReadErrors.isEmpty }, set: { _ in })) {
+            NavigationStack { DataImportExportView().environmentObject(dataManager) }
+                .interactiveDismissDisabled()
+        }
+        .tint(Color.modeAccent)
         .preferredColorScheme(themeManager.preferredColorScheme)
         .navigationViewStyle(StackNavigationViewStyle()) // 强制在iPad上使用堆栈导航样式
         .refreshOnLanguageChange()
@@ -146,15 +150,15 @@ extension Color {
     static var background: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark
-                ? UIColor(hex: "000000")
-                : UIColor(hex: "F7F7F7")
+                ? UIColor(hex: "111D2C")
+                : UIColor(hex: "F5FAFF")
         })
     }
     
     static var secondaryBackground: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark
-                ? UIColor(hex: "1C1C1E")
+                ? UIColor(hex: "1C2A3B")
                 : UIColor(hex: "FFFFFF")
         })
     }
@@ -162,31 +166,31 @@ extension Color {
     static var tertiaryBackground: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark
-                ? UIColor(hex: "2C2C2E")
-                : UIColor(hex: "F5F5F5")
+                ? UIColor(hex: "203C54")
+                : UIColor(hex: "E4F3FF")
         })
     }
 
     static var surfaceMuted: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark
-                ? UIColor(hex: "2C2C2E")
-                : UIColor(hex: "F5F5F5")
+                ? UIColor(hex: "203C54")
+                : UIColor(hex: "E4F3FF")
         })
     }
 
     static var surfaceSubtle: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark
-                ? UIColor(hex: "2C2C2E")
-                : UIColor(hex: "F8F8F8")
+                ? UIColor(hex: "1C2A3B")
+                : UIColor(hex: "F5FAFF")
         })
     }
 
     static var inputBackground: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark
-                ? UIColor(hex: "1C1C1E")
+                ? UIColor(hex: "1C2A3B")
                 : UIColor(hex: "FFFFFF")
         })
     }
@@ -210,7 +214,7 @@ extension Color {
     static var cardBackground: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark
-                ? UIColor(hex: "1C1C1E")
+                ? UIColor(hex: "1C2A3B")
                 : UIColor(hex: "FFFFFF")
         })
     }
@@ -218,31 +222,43 @@ extension Color {
     static var primaryText: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark
-                ? UIColor(hex: "FFFFFF")
-                : UIColor(hex: "000000")
+                ? UIColor(hex: "EFF6FF")
+                : UIColor(hex: "152039")
         })
     }
     
     static var secondaryText: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark
-                ? UIColor(hex: "98989D")
-                : UIColor(hex: "666666")
+                ? UIColor(hex: "BAC9DC")
+                : UIColor(hex: "59677D")
         })
     }
     
     static var tertiaryText: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark
-                ? UIColor(hex: "636366")
-                : UIColor(hex: "999999")
+                ? UIColor(hex: "BAC9DC")
+                : UIColor(hex: "59677D")
         })
     }
     
+    static var primaryButtonText: Color {
+        if TrackerFeatureFlags.publicTrack && DataManager.shared.currentMode == .publicTrack { return .white }
+        return Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark ? UIColor(hex: "111D2C") : UIColor.white
+        })
+    }
+
     static var primaryAccent: Color { modeAccent }
     static var secondaryAccent: Color { modeAccent }
     static var modeAccent: Color {
-        DataManager.shared.currentMode == .publicTrack ? Color(hex: "B42318") : Color(hex: "0088FF")
+        if TrackerFeatureFlags.publicTrack && DataManager.shared.currentMode == .publicTrack {
+            return Color(hex: "B42318")
+        }
+        return Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark ? UIColor(hex: "68BBFF") : UIColor(hex: "0075DB")
+        })
     }
     
     static let success = Color(hex: "4CAF50")
@@ -252,8 +268,8 @@ extension Color {
     static var divider: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark
-                ? UIColor(hex: "38383A")
-                : UIColor(hex: "E5E5E5")
+                ? UIColor(hex: "38495D")
+                : UIColor(hex: "DCE6F0")
         })
     }
 }

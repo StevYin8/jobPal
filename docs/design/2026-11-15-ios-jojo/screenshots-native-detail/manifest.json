@@ -1,0 +1,53 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "E698B2AE-A648-40B7-9210-6C028555F976.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "next-action-completed-and-deleted_0_FF87C7D1-AE3A-4A07-AFF3-C6481575A395.png",
+        "timestamp" : 1794797780.163
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "4C880DF0-B126-4F1A-A53A-531BE5700ACE.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "next-action-complete-editor_0_3E0E9189-03B2-4ED1-B8DB-BB895F615307.png",
+        "timestamp" : 1794797771.701
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "AF308D72-A5AF-4D77-B604-33C2DD2B9033.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "interview-result-and-feedback_0_A8092390-7E9C-4FBA-988A-EB3D598256F9.png",
+        "timestamp" : 1794797754.149
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "167F0448-32A9-4D74-9944-0043853EB9D9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "detail-interview-saved_0_C606DF28-5937-4F76-8FC2-7142767F1632.png",
+        "timestamp" : 1794797734.578
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "86F06EA9-ECC2-4B35-A552-07F941CBEC50.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "interview-native-form_0_9F8A61DE-C659-4AB4-9934-32470C33B462.png",
+        "timestamp" : 1794797731.87
+      }
+    ],
+    "testIdentifier" : "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+    "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether"
+  }
+]

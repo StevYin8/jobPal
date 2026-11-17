@@ -10,6 +10,8 @@ import Foundation
 class UserProfileManager: ObservableObject {
     static let shared = UserProfileManager()
     
+    private let defaults: UserDefaults
+
     // MARK: - Storage Keys
     
     private let userNameKey = "user_profile_name"
@@ -24,13 +26,13 @@ class UserProfileManager: ObservableObject {
     
     @Published var userName: String {
         didSet {
-            UserDefaults.standard.set(userName, forKey: userNameKey)
+            defaults.set(userName, forKey: userNameKey)
         }
     }
     
     @Published var userTitle: String {
         didSet {
-            UserDefaults.standard.set(userTitle, forKey: userTitleKey)
+            defaults.set(userTitle, forKey: userTitleKey)
         }
     }
     
@@ -84,13 +86,21 @@ class UserProfileManager: ObservableObject {
     
     // MARK: - Initialization
     
-    private init() {
-        self.userName = UserDefaults.standard.string(forKey: userNameKey) ?? ""
-        self.userTitle = UserDefaults.standard.string(forKey: userTitleKey) ?? ""
-        self.jobIntention = nil
-        self.jobIntention = loadJobIntention()
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        _userName = Published(initialValue: defaults.string(forKey: userNameKey) ?? "")
+        _userTitle = Published(initialValue: defaults.string(forKey: userTitleKey) ?? "")
+        // 初始化包装值而非赋 nil；赋 nil 会触发观察器，先于读取删除已有意向。
+        _jobIntention = Published(initialValue: nil)
+        _jobIntention = Published(initialValue: loadJobIntention())
     }
     
+    func reloadFromLocalStorage() {
+        userName = defaults.string(forKey: userNameKey) ?? ""
+        userTitle = defaults.string(forKey: userTitleKey) ?? ""
+        jobIntention = loadJobIntention()
+    }
+
     // MARK: - Public Methods
     
     func updateProfile(name: String, title: String) {
@@ -332,21 +342,21 @@ class UserProfileManager: ObservableObject {
     private func saveJobIntentionToLocal() {
         if let intention = jobIntention,
            let data = try? JSONEncoder().encode(intention) {
-            UserDefaults.standard.set(data, forKey: jobIntentionKey)
+            defaults.set(data, forKey: jobIntentionKey)
         } else {
-            UserDefaults.standard.removeObject(forKey: jobIntentionKey)
+            defaults.removeObject(forKey: jobIntentionKey)
         }
     }
     
     private func loadJobIntention() -> JobIntention? {
         // 先尝试加载新版本数据
-        if let data = UserDefaults.standard.data(forKey: jobIntentionKey),
+        if let data = defaults.data(forKey: jobIntentionKey),
            let intention = try? JSONDecoder().decode(JobIntention.self, from: data) {
             return intention
         }
         
         // 尝试迁移旧版本数据
-        if let legacyData = UserDefaults.standard.data(forKey: legacyJobIntentionsKey),
+        if let legacyData = defaults.data(forKey: legacyJobIntentionsKey),
            let legacyIntentions = try? JSONDecoder().decode([LegacyJobIntention].self, from: legacyData),
            let first = legacyIntentions.first {
             // 迁移旧数据到新格式
@@ -358,7 +368,7 @@ class UserProfileManager: ObservableObject {
             )
             // 保存迁移后的数据
             if let data = try? JSONEncoder().encode(newIntention) {
-                UserDefaults.standard.set(data, forKey: jobIntentionKey)
+                defaults.set(data, forKey: jobIntentionKey)
             }
             return newIntention
         }

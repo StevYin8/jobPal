@@ -1,0 +1,29 @@
+{
+  "model": {
+    "title": "Test - JobPal",
+    "result": "Passed",
+    "totalTestCount": 22,
+    "passedTests": 22,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "testFailures": []
+  },
+  "ui": {
+    "title": "Test - JobPal",
+    "result": "Failed",
+    "totalTestCount": 3,
+    "passedTests": 2,
+    "failedTests": 1,
+    "skippedTests": 0,
+    "testFailures": [
+      {
+        "failureText": "XCTAssertTrue failed",
+        "targetName": "JobPalUITests",
+        "testIdentifier": 2,
+        "testIdentifierString": "LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()",
+        "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged",
+        "testName": "testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()"
+      }
+    ]
+  }
+}

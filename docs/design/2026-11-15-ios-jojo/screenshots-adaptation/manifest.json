@@ -1,0 +1,41 @@
+[
+  {
+    "attachments": [
+      {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "65ECE1AE-38BE-4339-A36A-6EAB13194046.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "profile-editor-accessibility-text_0_62DD8DE7-4EF7-439E-AD7D-858DBE40AA38.png",
+        "timestamp": 1794797129.706
+      },
+      {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "24378FEB-164D-4B75-B8DC-DC65B48E2E6D.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "profile-accessibility-text_0_633BAB48-D357-4661-AD33-3FE4FB859FAA.png",
+        "timestamp": 1794797127.844
+      }
+    ],
+    "testIdentifier": "LocalTrackerFlowUITests/testAccessibilityTextProfileAndEditorRemainReachable()",
+    "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testAccessibilityTextProfileAndEditorRemainReachable"
+  },
+  {
+    "attachments": [
+      {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "1A499E7D-B8A9-4F81-9BD0-C0410DB53C77",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "22B1F572-B6FB-4D8D-8A4C-F7136DE2CCF5.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "home-dark-native_0_A2B13FE3-BC8F-424C-B777-DC65115C74FE.png",
+        "timestamp": 1794797146.749
+      }
+    ],
+    "testIdentifier": "LocalTrackerFlowUITests/testAppearancePersistsAndDarkHomeRemainsUsable()",
+    "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testAppearancePersistsAndDarkHomeRemainsUsable"
+  }
+]

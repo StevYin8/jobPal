@@ -7,6 +7,8 @@ enum TrackerFeatureFlags {
     static let careerProfile = false
     static let mbti = false
     static let databaseSync = false
+    // 本地记录版本未配置 CloudKit 容器，不初始化云端连接。
+    static let cloudSync = false
     static let aiJobParsing = false
     static let emailConnections = true
     static let releaseCAdvancedOrganization = true

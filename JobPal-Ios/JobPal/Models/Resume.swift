@@ -75,7 +75,7 @@ struct Resume: Identifiable, Codable, Equatable {
             }
             
             // 使用当前 Documents 目录重建完整路径
-            if let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            if let documentsDirectory = (decoder.userInfo[.localDocumentsDirectory] as? URL) ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
                 fileURL = documentsDirectory.appendingPathComponent(fileName)
             } else {
                 fileURL = nil
@@ -101,4 +101,8 @@ struct Resume: Identifiable, Codable, Equatable {
         // 只存储文件名，而不是完整的绝对路径（因为iOS容器UUID会变化）
         try container.encodeIfPresent(fileURL?.lastPathComponent, forKey: .fileURLString)
     }
+}
+
+extension CodingUserInfoKey {
+    static let localDocumentsDirectory = CodingUserInfoKey(rawValue: "jobpal.localDocumentsDirectory")!
 }

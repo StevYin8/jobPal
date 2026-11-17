@@ -9,7 +9,7 @@ class DataManager: ObservableObject {
     @Published var resumes: [Resume] = []
     @Published var currentMode: JobPalMode {
         didSet {
-            UserDefaults.standard.set(currentMode.rawValue, forKey: currentModeKey)
+            defaults.set(currentMode.rawValue, forKey: currentModeKey)
         }
     }
     @Published var publicOpportunities: [PublicOpportunity] = []
@@ -28,7 +28,7 @@ class DataManager: ObservableObject {
     // iCloud 同步开关
     @Published var iCloudSyncEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(iCloudSyncEnabled, forKey: "iCloudSyncEnabled")
+            defaults.set(iCloudSyncEnabled, forKey: "iCloudSyncEnabled")
             if iCloudSyncEnabled {
                 setupiCloudSync()
             }
@@ -38,7 +38,7 @@ class DataManager: ObservableObject {
     // 数据库同步开关
     @Published var databaseSyncEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(databaseSyncEnabled, forKey: "DatabaseSyncEnabled")
+            defaults.set(databaseSyncEnabled, forKey: "DatabaseSyncEnabled")
         }
     }
     
@@ -47,12 +47,12 @@ class DataManager: ObservableObject {
         didSet {
             guard !isReloadingAIConsent else { return }
             let keys = aiConsentStorageKeys()
-            UserDefaults.standard.set(aiConsent, forKey: keys.consentKey)
+            defaults.set(aiConsent, forKey: keys.consentKey)
             if aiConsent {
                 if aiConsentDate == nil {
                     aiConsentDate = Date()
                 } else {
-                    UserDefaults.standard.set(aiConsentDate, forKey: keys.dateKey)
+                    defaults.set(aiConsentDate, forKey: keys.dateKey)
                 }
             } else {
                 aiConsentDate = nil
@@ -66,13 +66,19 @@ class DataManager: ObservableObject {
             guard !isReloadingAIConsent else { return }
             let keys = aiConsentStorageKeys()
             if let date = aiConsentDate {
-                UserDefaults.standard.set(date, forKey: keys.dateKey)
+                defaults.set(date, forKey: keys.dateKey)
             } else {
-                UserDefaults.standard.removeObject(forKey: keys.dateKey)
+                defaults.removeObject(forKey: keys.dateKey)
             }
         }
     }
     
+    let localDefaults: UserDefaults
+    private let externalServicesEnabled: Bool
+    let localDocumentsDirectory: URL
+    private var defaults: UserDefaults { localDefaults }
+    @Published private(set) var localReadErrors: Set<String> = []
+
     private let jobsKey = "savedJobs"
     private let interviewsKey = "savedInterviews"
     private let resumesKey = "savedResumes"
@@ -111,17 +117,20 @@ class DataManager: ObservableObject {
     private var hasPendingSync: Bool = false
     private var canRunTrackerMigration = true
     
-    init() {
-        if let rawMode = UserDefaults.standard.string(forKey: currentModeKey),
+    init(defaults: UserDefaults = .standard, startServices: Bool = true, documentsDirectory: URL? = nil) {
+        self.localDefaults = defaults
+        self.externalServicesEnabled = startServices
+        self.localDocumentsDirectory = documentsDirectory ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        if let rawMode = defaults.string(forKey: currentModeKey),
            let savedMode = JobPalMode(rawValue: rawMode) {
             self.currentMode = savedMode
         } else {
             self.currentMode = .standard
         }
         // 初始化 iCloud 同步开关状态
-        self.iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
+        self.iCloudSyncEnabled = defaults.bool(forKey: "iCloudSyncEnabled")
         // 初始化数据库同步开关状态
-        self.databaseSyncEnabled = UserDefaults.standard.bool(forKey: "DatabaseSyncEnabled")
+        self.databaseSyncEnabled = defaults.bool(forKey: "DatabaseSyncEnabled")
         // 初始化 AI 同意状态
         self.aiConsent = false
         self.aiConsentDate = nil
@@ -131,13 +140,14 @@ class DataManager: ObservableObject {
         self.reloadAIConsentForCurrentAccount()
         
         do {
-            try LegacyMigrationBackup.createIfNeeded()
+            if startServices { try LegacyMigrationBackup.createIfNeeded(defaults: defaults) }
         } catch {
             canRunTrackerMigration = false
             migrationRecoveryError = error.localizedDescription
             print("创建 v2 迁移备份失败: \(error.localizedDescription)")
         }
         loadData()
+        guard startServices else { return }
         reloadShareImports()
         
         // 在主线程上初始化StoreKit管理器
@@ -160,6 +170,7 @@ class DataManager: ObservableObject {
     }
 
     func acceptShareImport(_ item: ShareImportItem) {
+        guard localReadErrors.isEmpty else { return }
         let rawText = ShareImportContentExtractor.text(for: item)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let inferredCompany = item.url?.host?.replacingOccurrences(of: "www.", with: "") ?? (rawText.isEmpty ? "待补充公司" : String(rawText.prefix(40)))
         var job = Job(
@@ -187,13 +198,14 @@ class DataManager: ObservableObject {
     }
 
     func revalidateNextActionNotifications() {
+        guard localReadErrors.isEmpty else { return }
         for job in jobs {
             guard var action = job.nextAction, action.dueAt != nil, !action.isCompleted else { continue }
             NextActionNotificationManager.schedule(action, company: job.companyName, position: job.position) { [weak self] identifiers in
                 DispatchQueue.main.async {
                     guard let self,
                           let index = self.jobs.firstIndex(where: { $0.id == job.id }),
-                          self.jobs[index].nextAction?.id == action.id else { return }
+                          self.jobs[index].nextAction == action else { return }
                     action.notificationIDs = identifiers
                     self.jobs[index].nextAction = action
                     self.saveJobs()
@@ -301,13 +313,13 @@ class DataManager: ObservableObject {
         let scope = currentAIConsentAccountKey()
         let keys = aiConsentStorageKeys()
         isReloadingAIConsent = true
-        if UserDefaults.standard.object(forKey: keys.consentKey) != nil {
-            aiConsent = UserDefaults.standard.bool(forKey: keys.consentKey)
-            aiConsentDate = UserDefaults.standard.object(forKey: keys.dateKey) as? Date
+        if defaults.object(forKey: keys.consentKey) != nil {
+            aiConsent = defaults.bool(forKey: keys.consentKey)
+            aiConsentDate = defaults.object(forKey: keys.dateKey) as? Date
         } else if scope == "guest" {
             // 兼容旧版本设备级存储（仅游客态）
-            aiConsent = UserDefaults.standard.bool(forKey: aiConsentBaseKey)
-            aiConsentDate = UserDefaults.standard.object(forKey: aiConsentDateBaseKey) as? Date
+            aiConsent = defaults.bool(forKey: aiConsentBaseKey)
+            aiConsentDate = defaults.object(forKey: aiConsentDateBaseKey) as? Date
         } else {
             aiConsent = false
             aiConsentDate = nil
@@ -421,6 +433,7 @@ class DataManager: ObservableObject {
     /// 从服务器加载数据
     @MainActor
     func loadDataFromServer() async {
+        guard TrackerFeatureFlags.databaseSync, externalServicesEnabled, localReadErrors.isEmpty else { return }
         guard AuthService.shared.isLoggedIn,
               let token = AuthService.shared.token else {
             return
@@ -460,6 +473,7 @@ class DataManager: ObservableObject {
     /// 上传数据到服务器
     @MainActor
     func uploadDataToServer() async {
+        guard TrackerFeatureFlags.databaseSync, externalServicesEnabled, localReadErrors.isEmpty else { return }
         guard AuthService.shared.isLoggedIn,
               let token = AuthService.shared.token else {
             return
@@ -495,6 +509,7 @@ class DataManager: ObservableObject {
     }
     
     private func mergeJobsFromServer(_ serverJobs: [[String: Any]]) {
+        guard localReadErrors.isEmpty else { return }
         // 将服务器数据转换为 Job 对象并合并
         for jobDict in serverJobs {
             if let job = Job.fromSyncDict(jobDict) {
@@ -522,25 +537,26 @@ class DataManager: ObservableObject {
         if AuthService.shared.isLoggedIn && AuthService.shared.isPro {
             isSubscriptionActive = true
         } else {
-            isSubscriptionActive = UserDefaults.standard.bool(forKey: subscriptionKey)
+            isSubscriptionActive = defaults.bool(forKey: subscriptionKey)
         }
     }
     
     private func saveSubscriptionStatus() {
-        UserDefaults.standard.set(isSubscriptionActive, forKey: subscriptionKey)
+        defaults.set(isSubscriptionActive, forKey: subscriptionKey)
     }
     
     private func loadJobs() {
-        if let data = UserDefaults.standard.data(forKey: jobsKey) {
+        if let data = defaults.data(forKey: jobsKey) {
             do {
-                if UserDefaults.standard.data(forKey: trackerBackupKey) == nil {
-                    UserDefaults.standard.set(data, forKey: trackerBackupKey)
+                if defaults.data(forKey: trackerBackupKey) == nil {
+                    defaults.set(data, forKey: trackerBackupKey)
                 }
                 let decoder = JSONDecoder()
                 jobs = try decoder.decode([Job].self, from: data)
                 migrateJobsToTrackerV2IfNeeded()
             } catch {
                 print("加载职位数据失败: \(error.localizedDescription)")
+                localReadErrors.insert(jobsKey)
                 jobs = []
             }
         }
@@ -574,57 +590,63 @@ class DataManager: ObservableObject {
     }
     
     private func loadInterviews() {
-        if let data = UserDefaults.standard.data(forKey: interviewsKey) {
+        if let data = defaults.data(forKey: interviewsKey) {
             do {
                 let decoder = JSONDecoder()
                 interviews = try decoder.decode([Interview].self, from: data)
             } catch {
                 print("加载面试数据失败: \(error.localizedDescription)")
+                localReadErrors.insert(interviewsKey)
                 interviews = []
             }
         }
     }
     
     private func saveJobs() {
+        guard localReadErrors.isEmpty else { return }
         do {
             let encoder = JSONEncoder()
             let data = try encoder.encode(jobs)
-            UserDefaults.standard.set(data, forKey: jobsKey)
+            defaults.set(data, forKey: jobsKey)
         } catch {
             print("保存职位数据失败: \(error.localizedDescription)")
         }
     }
     
     private func saveInterviews() {
+        guard localReadErrors.isEmpty else { return }
         do {
             let encoder = JSONEncoder()
             let data = try encoder.encode(interviews)
-            UserDefaults.standard.set(data, forKey: interviewsKey)
+            defaults.set(data, forKey: interviewsKey)
         } catch {
             print("保存面试数据失败: \(error.localizedDescription)")
         }
     }
     
     private func loadResumes() {
-        if let data = UserDefaults.standard.data(forKey: resumesKey) {
+        if let data = defaults.data(forKey: resumesKey) {
             do {
                 let decoder = JSONDecoder()
+                decoder.userInfo[.localDocumentsDirectory] = localDocumentsDirectory
                 resumes = try decoder.decode([Resume].self, from: data)
                 
                 // 如果只有一个简历且没有设置默认，自动设为默认
                 ensureDefaultResume()
             } catch {
                 print("加载简历数据失败: \(error.localizedDescription)")
+                localReadErrors.insert(resumesKey)
                 resumes = []
             }
         }
     }
     
     private func saveResumes() {
+        guard localReadErrors.isEmpty else { return }
         do {
             let encoder = JSONEncoder()
             let data = try encoder.encode(resumes)
-            UserDefaults.standard.set(data, forKey: resumesKey)
+            defaults.set(data, forKey: resumesKey)
         } catch {
             print("保存简历数据失败: \(error.localizedDescription)")
         }
@@ -640,7 +662,7 @@ class DataManager: ObservableObject {
     }
 
     private func loadPublicOpportunities() {
-        if let data = UserDefaults.standard.data(forKey: publicOpportunitiesKey) {
+        if let data = defaults.data(forKey: publicOpportunitiesKey) {
             do {
                 let decoder = JSONDecoder()
                 publicOpportunities = try decoder.decode([PublicOpportunity].self, from: data)
@@ -655,14 +677,14 @@ class DataManager: ObservableObject {
         do {
             let encoder = JSONEncoder()
             let data = try encoder.encode(publicOpportunities)
-            UserDefaults.standard.set(data, forKey: publicOpportunitiesKey)
+            defaults.set(data, forKey: publicOpportunitiesKey)
         } catch {
             print("保存考公岗位数据失败: \(error.localizedDescription)")
         }
     }
 
     private func loadPublicExams() {
-        if let data = UserDefaults.standard.data(forKey: publicExamsKey) {
+        if let data = defaults.data(forKey: publicExamsKey) {
             do {
                 let decoder = JSONDecoder()
                 publicExams = try decoder.decode([PublicExam].self, from: data)
@@ -677,14 +699,14 @@ class DataManager: ObservableObject {
         do {
             let encoder = JSONEncoder()
             let data = try encoder.encode(publicExams)
-            UserDefaults.standard.set(data, forKey: publicExamsKey)
+            defaults.set(data, forKey: publicExamsKey)
         } catch {
             print("保存考试数据失败: \(error.localizedDescription)")
         }
     }
 
     private func loadPublicTimelineEvents() {
-        if let data = UserDefaults.standard.data(forKey: publicTimelineEventsKey) {
+        if let data = defaults.data(forKey: publicTimelineEventsKey) {
             do {
                 let decoder = JSONDecoder()
                 publicTimelineEvents = try decoder.decode([PublicTimelineEvent].self, from: data)
@@ -699,14 +721,14 @@ class DataManager: ObservableObject {
         do {
             let encoder = JSONEncoder()
             let data = try encoder.encode(publicTimelineEvents)
-            UserDefaults.standard.set(data, forKey: publicTimelineEventsKey)
+            defaults.set(data, forKey: publicTimelineEventsKey)
         } catch {
             print("保存考试时间线失败: \(error.localizedDescription)")
         }
     }
 
     private func loadPublicFollows() {
-        if let data = UserDefaults.standard.data(forKey: publicFollowsKey) {
+        if let data = defaults.data(forKey: publicFollowsKey) {
             do {
                 let decoder = JSONDecoder()
                 publicFollows = try decoder.decode([PublicFollow].self, from: data)
@@ -721,14 +743,14 @@ class DataManager: ObservableObject {
         do {
             let encoder = JSONEncoder()
             let data = try encoder.encode(publicFollows)
-            UserDefaults.standard.set(data, forKey: publicFollowsKey)
+            defaults.set(data, forKey: publicFollowsKey)
         } catch {
             print("保存关注关系失败: \(error.localizedDescription)")
         }
     }
 
     private func loadPublicProfilePreference() {
-        if let data = UserDefaults.standard.data(forKey: publicPreferenceKey) {
+        if let data = defaults.data(forKey: publicPreferenceKey) {
             do {
                 let decoder = JSONDecoder()
                 publicProfilePreference = try decoder.decode(PublicProfilePreference.self, from: data)
@@ -743,7 +765,7 @@ class DataManager: ObservableObject {
         do {
             let encoder = JSONEncoder()
             let data = try encoder.encode(publicProfilePreference)
-            UserDefaults.standard.set(data, forKey: publicPreferenceKey)
+            defaults.set(data, forKey: publicPreferenceKey)
         } catch {
             print("保存考公偏好失败: \(error.localizedDescription)")
         }
@@ -762,6 +784,8 @@ class DataManager: ObservableObject {
     }
     
     func addJob(_ job: Job) {
+        guard localReadErrors.isEmpty else { return }
+        guard !jobs.contains(where: { $0.id == job.id }) else { return }
         var trackedJob = job
         if trackedJob.applicationEvents.isEmpty {
             let now = trackedJob.statusUpdatedAt ?? trackedJob.applicationDate ?? trackedJob.createdAt
@@ -774,6 +798,7 @@ class DataManager: ObservableObject {
     }
     
     func updateJob(_ job: Job) {
+        guard localReadErrors.isEmpty else { return }
         if let index = jobs.firstIndex(where: { $0.id == job.id }) {
             var trackedJob = job
             let previous = jobs[index]
@@ -796,13 +821,44 @@ class DataManager: ObservableObject {
     }
 
     func deleteJobDescriptionSnapshot(for jobID: UUID) {
+        guard localReadErrors.isEmpty else { return }
         guard var job = getJob(byId: jobID), job.jobDescriptionSnapshot != nil else { return }
         job.jobDescriptionSnapshot = nil
         job.snapshotCapturedAt = nil
         updateJob(job)
     }
 
+    /// 原生编辑器预先编码再发布，保留编辑器已经生成的精确阶段事件。
+    func commitLocalJob(_ job: Job) throws {
+        guard localReadErrors.isEmpty else { throw LocalJobError.unreadableStore }
+        var value = job
+        var updated = jobs
+        if let index = updated.firstIndex(where: { $0.id == value.id }) {
+            value.syncMetadata.revision = max(value.syncMetadata.revision, updated[index].syncMetadata.revision + 1)
+            value.syncMetadata.mutationID = UUID()
+            value.syncMetadata.modifiedAt = Date()
+            updated[index] = value
+        } else { updated.append(value) }
+        let bytes = try JSONEncoder().encode(updated)
+        defaults.set(bytes, forKey: jobsKey)
+        jobs = updated
+        syncJobToCloud(value)
+        triggerDebouncedSync()
+    }
+
+    func removeUnreferencedJobImages(_ paths: [String]) {
+        let root = localDocumentsDirectory.appendingPathComponent("JobDescriptionImages", isDirectory: true).standardizedFileURL.resolvingSymlinksInPath()
+        guard root.deletingLastPathComponent() == localDocumentsDirectory.standardizedFileURL.resolvingSymlinksInPath() else { return }
+        let referenced = Set(jobs.flatMap { $0.descriptionImagePaths ?? [] })
+        for name in paths where LocalJobEditor.safeFilename(name) && !referenced.contains(name) {
+            let url = root.appendingPathComponent(name)
+            guard url.resolvingSymlinksInPath().deletingLastPathComponent() == root else { continue }
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
     func setStage(_ stage: ApplicationStage, for jobID: UUID, source: ApplicationEventSourceType = .manual) {
+        guard localReadErrors.isEmpty else { return }
         guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
         let now = Date()
         jobs[index].applicationEvents.append(ApplicationEvent(
@@ -816,6 +872,9 @@ class DataManager: ObservableObject {
         ))
         jobs[index].detailedStage = ApplicationEventReducer.projectedStage(events: jobs[index].applicationEvents, fallback: stage)
         jobs[index].status = jobs[index].detailedStage.legacyStatus
+        if stage == .applied && jobs[index].applicationDate == nil {
+            jobs[index].applicationDate = now
+        }
         jobs[index].statusUpdatedAt = now
         touchJob(at: index)
         let changedJob = jobs[index]
@@ -833,6 +892,7 @@ class DataManager: ObservableObject {
         position: String? = nil,
         eventType overrideEventType: ApplicationEventType? = nil
     ) -> Bool {
+        guard localReadErrors.isEmpty else { return false }
         let mailManager = MailTrackingManager.shared
         guard let candidate = mailManager.candidate(id: candidateID) else { return false }
         let eventType = overrideEventType ?? candidate.suggestedEventType ?? .note
@@ -966,17 +1026,20 @@ class DataManager: ObservableObject {
     }
 
     func setNextAction(_ action: NextAction?, for jobID: UUID) {
+        guard localReadErrors.isEmpty else { return }
         guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
-        if let old = jobs[index].nextAction { NextActionNotificationManager.cancel(old.notificationIDs) }
+        guard jobs[index].nextAction != action else { return }
+        let previous = jobs[index].nextAction
+        if let old = previous { NextActionNotificationManager.cancel(old.notificationIDs) }
         jobs[index].nextAction = action
         jobs[index].nextActionID = action?.id
         let now = Date()
         jobs[index].applicationEvents.append(ApplicationEvent(
             applicationID: jobID,
-            eventType: action?.isCompleted == true ? .nextActionCompleted : .nextActionCreated,
+            eventType: action == nil ? .note : (action?.isCompleted == true ? .nextActionCompleted : (previous == nil ? .nextActionCreated : .note)),
             occurredAt: now,
             sourceType: .manual,
-            summary: action?.title
+            summary: action?.title ?? "jojo.next.deleted".localized
         ))
         touchJob(at: index)
         saveJobs()
@@ -985,7 +1048,7 @@ class DataManager: ObservableObject {
         let position = jobs[index].position
         NextActionNotificationManager.schedule(action, company: company, position: position) { [weak self] identifiers in
             DispatchQueue.main.async {
-                guard let self, let jobIndex = self.jobs.firstIndex(where: { $0.id == jobID }), self.jobs[jobIndex].nextAction?.id == action.id else { return }
+                guard let self, let jobIndex = self.jobs.firstIndex(where: { $0.id == jobID }), self.jobs[jobIndex].nextAction == action else { return }
                 action.notificationIDs = identifiers
                 self.jobs[jobIndex].nextAction = action
                 self.saveJobs()
@@ -1015,6 +1078,7 @@ class DataManager: ObservableObject {
     
     // 更新职位但保持原有状态（用于避免触发列表刷新导致页面退出）
     func updateJobWithoutStatusChange(_ job: Job) {
+        guard localReadErrors.isEmpty else { return }
         if let index = jobs.firstIndex(where: { $0.id == job.id }) {
             var updatedJob = job
             // 保持原有状态
@@ -1026,21 +1090,16 @@ class DataManager: ObservableObject {
     }
     
     func deleteJob(at indexSet: IndexSet) {
-        // 删除相关面试
-        for index in indexSet {
-            let jobId = jobs[index].id
-            interviews.removeAll { $0.jobId == jobId }
-        }
-        saveInterviews()
-        
-        // 删除职位
-        jobs.remove(atOffsets: indexSet)
-        saveJobs()
+        guard localReadErrors.isEmpty else { return }
+        let ids = indexSet.filter { jobs.indices.contains($0) }.map { jobs[$0].id }
+        for id in ids { deleteJob(withId: id) }
     }
     
     func deleteJob(withId id: UUID) {
+        guard localReadErrors.isEmpty else { return }
         // 获取要删除的职位用于同步
         let jobToDelete = jobs.first { $0.id == id }
+        NextActionNotificationManager.cancel(jobToDelete?.nextAction?.notificationIDs ?? [])
         
         // 删除相关面试
         let interviewsToDelete = interviews.filter { $0.jobId == id }
@@ -1050,6 +1109,7 @@ class DataManager: ObservableObject {
         // 删除职位
         jobs.removeAll { $0.id == id }
         saveJobs()
+        removeUnreferencedJobImages(jobToDelete?.descriptionImagePaths ?? [])
         
         // 同步删除到 CloudKit
         if let job = jobToDelete {
@@ -1063,6 +1123,7 @@ class DataManager: ObservableObject {
     }
     
     func deleteJob(_ job: Job) {
+        guard localReadErrors.isEmpty else { return }
         deleteJob(withId: job.id)
     }
     
@@ -1345,6 +1406,9 @@ class DataManager: ObservableObject {
     }
     
     func addInterview(_ interview: Interview) {
+        guard localReadErrors.isEmpty else { return }
+        guard jobs.contains(where: { $0.id == interview.jobId }),
+              !interviews.contains(where: { $0.id == interview.id }) else { return }
         interviews.append(interview)
         saveInterviews()
         syncInterviewToCloud(interview)
@@ -1352,7 +1416,9 @@ class DataManager: ObservableObject {
         // 同时更新Job对象中的interviews数组
         if let jobIndex = jobs.firstIndex(where: { $0.id == interview.jobId }) {
             var updatedJob = jobs[jobIndex]
-            updatedJob.interviews.append(interview)
+            if let existing = updatedJob.interviews.firstIndex(where: { $0.id == interview.id }) {
+                updatedJob.interviews[existing] = interview
+            } else { updatedJob.interviews.append(interview) }
             jobs[jobIndex] = updatedJob
             saveJobs()
             syncJobToCloud(updatedJob)
@@ -1361,16 +1427,36 @@ class DataManager: ObservableObject {
         // 如果添加了面试，自动更新职位状态为"面试中"
         if let index = jobs.firstIndex(where: { $0.id == interview.jobId }) {
             if jobs[index].status == .wishlist || jobs[index].status == .applied {
-                jobs[index].status = .interviewing
-                saveJobs()
-                syncJobToCloud(jobs[index])
+                setStage(.interview, for: interview.jobId)
             }
         }
         
         triggerDebouncedSync()
     }
     
+    func recordInterviewResult(_ result: InterviewResult, for interviewID: UUID) {
+        guard localReadErrors.isEmpty else { return }
+        guard var interview = getInterview(byId: interviewID) else { return }
+        interview.result = result
+        interview.status = .completed
+        updateInterview(interview)
+        if result == .failure, let job = getJob(byId: interview.jobId),
+           job.detailedStage != .withdrawn, job.detailedStage != .rejected {
+            setStage(.rejected, for: job.id)
+        }
+    }
+
+    /// 恢复安排或取消时清除结果，避免同一场面试同时显示成功与待参加。
+    func setInterviewStatus(_ status: InterviewStatus, for interviewID: UUID) {
+        guard localReadErrors.isEmpty else { return }
+        guard var interview = getInterview(byId: interviewID) else { return }
+        interview.status = status
+        if status != .completed { interview.result = .none }
+        updateInterview(interview)
+    }
+
     func updateInterview(_ interview: Interview) {
+        guard localReadErrors.isEmpty else { return }
         if let index = interviews.firstIndex(where: { $0.id == interview.id }) {
             interviews[index] = interview
             saveInterviews()
@@ -1397,6 +1483,7 @@ class DataManager: ObservableObject {
         triggerDebouncedSync()
     }
     func deleteInterview(at indexSet: IndexSet) {
+        guard localReadErrors.isEmpty else { return }
         // 从 Job的interviews数组中删除面试记录
         for index in indexSet {
             let interviewId = interviews[index].id
@@ -1418,6 +1505,7 @@ class DataManager: ObservableObject {
     }
     
     func deleteInterview(withId id: UUID) {
+        guard localReadErrors.isEmpty else { return }
         // 找到要删除的面试记录
         if let interview = interviews.first(where: { $0.id == id }) {
             let jobId = interview.jobId
@@ -1483,6 +1571,8 @@ class DataManager: ObservableObject {
     }
     
     func addResume(_ resume: Resume) {
+        guard localReadErrors.isEmpty else { return }
+        guard !resumes.contains(where: { $0.id == resume.id }) else { return }
         var newResume = resume
         
         // 如果是第一个简历，自动设为默认
@@ -1498,6 +1588,7 @@ class DataManager: ObservableObject {
     }
     
     func updateResume(_ resume: Resume) {
+        guard localReadErrors.isEmpty else { return }
         if let index = resumes.firstIndex(where: { $0.id == resume.id }) {
             resumes[index] = resume
             saveResumes()
@@ -1506,16 +1597,35 @@ class DataManager: ObservableObject {
             triggerDebouncedSync()
         }
     }
+
+    /// 简历导入使用可抛错的提交，避免文件写入失败后仍显示保存成功。
+    func commitLocalResume(_ resume: Resume) throws {
+        guard localReadErrors.isEmpty else { throw LocalResumeError.unreadableStore }
+        var updated = resumes
+        if let index = updated.firstIndex(where: { $0.id == resume.id }) { updated[index] = resume }
+        else { updated.append(resume) }
+        let bytes = try JSONEncoder().encode(updated)
+        defaults.set(bytes, forKey: resumesKey)
+        resumes = updated
+        syncResumeToCloud(resume)
+        syncResumeLibraryToServer()
+        triggerDebouncedSync()
+    }
+
+    /// 仅清理 App 自有且没有其他简历引用的文件；外部原件和符号链接目标不删除。
+    func removeUnreferencedResumeFile(_ url: URL) {
+        guard url.isFileURL else { return }
+        let path = url.standardizedFileURL.resolvingSymlinksInPath()
+        let root = localDocumentsDirectory.standardizedFileURL.resolvingSymlinksInPath()
+        guard path.deletingLastPathComponent() == root,
+              !resumes.contains(where: { $0.fileURL?.standardizedFileURL.resolvingSymlinksInPath() == path }) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
     
     func deleteResume(withId id: UUID) {
+        guard localReadErrors.isEmpty else { return }
         // 获取要删除的简历用于同步
         let resumeToDelete = resumes.first { $0.id == id }
-        
-        // 删除文件
-        if let resume = resumeToDelete,
-           let fileURL = resume.fileURL {
-            try? FileManager.default.removeItem(at: fileURL)
-        }
         
         // 删除简历记录
         resumes.removeAll { $0.id == id }
@@ -1523,7 +1633,16 @@ class DataManager: ObservableObject {
         // 确保还有默认简历
         ensureDefaultResume()
         
+        // 同步清除两种关联字段，避免详情和备份继续引用已删除的简历。
+        var changedJobs = false
+        for index in jobs.indices {
+            if jobs[index].selectedResumeId == id { jobs[index].selectedResumeId = nil; changedJobs = true }
+            if jobs[index].resumeVersionID == id { jobs[index].resumeVersionID = nil; changedJobs = true }
+        }
+        if changedJobs { saveJobs() }
+
         saveResumes()
+        if let fileURL = resumeToDelete?.fileURL { removeUnreferencedResumeFile(fileURL) }
         
         // 同步删除到 CloudKit
         if let resume = resumeToDelete {
@@ -1547,6 +1666,8 @@ class DataManager: ObservableObject {
     }
     
     func setDefaultResume(id: UUID) {
+        guard localReadErrors.isEmpty else { return }
+        guard resumes.contains(where: { $0.id == id }) else { return }
         // 先取消所有简历的默认状态
         for i in 0..<resumes.count {
             resumes[i].isDefault = false
@@ -1608,12 +1729,14 @@ class DataManager: ObservableObject {
     // MARK: - 归档管理
     
     func archiveJob(_ job: Job) {
+        guard localReadErrors.isEmpty else { return }
         var updatedJob = job
         updatedJob.isArchived = true
         updateJob(updatedJob)
     }
     
     func unarchiveJob(_ job: Job) {
+        guard localReadErrors.isEmpty else { return }
         var updatedJob = job
         updatedJob.isArchived = false
         updateJob(updatedJob)
@@ -1652,7 +1775,7 @@ class DataManager: ObservableObject {
         saveJobs()
         
         // 标记示例数据已加载
-        UserDefaults.standard.set(true, forKey: SampleDataProvider.sampleDataKey)
+        defaults.set(true, forKey: SampleDataProvider.sampleDataKey)
     }
     
     /// 清除示例数据
@@ -1672,7 +1795,7 @@ class DataManager: ObservableObject {
         saveJobs()
         
         // 清除标记
-        UserDefaults.standard.set(false, forKey: SampleDataProvider.sampleDataKey)
+        defaults.set(false, forKey: SampleDataProvider.sampleDataKey)
     }
 
     func clearPublicTrackSampleData() {
@@ -1695,7 +1818,7 @@ class DataManager: ObservableObject {
     
     /// 检查是否是首次启动（没有任何数据且未完成引导）
     var isFirstLaunch: Bool {
-        return jobs.isEmpty && !UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
+        return jobs.isEmpty && !defaults.bool(forKey: "hasCompletedOnboarding")
     }
     
     // MARK: - CloudKit 同步方法
@@ -1773,7 +1896,7 @@ class DataManager: ObservableObject {
     /// 加载聊天记录
     private func loadChatSessions() -> [ChatSession] {
         let sessionsStorageKey = "ai_chat_sessions"
-        guard let data = UserDefaults.standard.data(forKey: sessionsStorageKey),
+        guard let data = defaults.data(forKey: sessionsStorageKey),
               let sessions = try? JSONDecoder().decode([ChatSession].self, from: data) else {
             return []
         }
@@ -1784,14 +1907,14 @@ class DataManager: ObservableObject {
     private func saveChatSessions(_ sessions: [ChatSession]) {
         let sessionsStorageKey = "ai_chat_sessions"
         if let data = try? JSONEncoder().encode(sessions) {
-            UserDefaults.standard.set(data, forKey: sessionsStorageKey)
+            defaults.set(data, forKey: sessionsStorageKey)
         }
     }
     
     /// 加载 MBTI 结果
     private func loadMBTIResults() -> [MBTIResult] {
         let mbtiStorageKey = "mbti_test_results"
-        guard let data = UserDefaults.standard.data(forKey: mbtiStorageKey),
+        guard let data = defaults.data(forKey: mbtiStorageKey),
               let results = try? JSONDecoder().decode([MBTIResult].self, from: data) else {
             return []
         }
@@ -1802,12 +1925,13 @@ class DataManager: ObservableObject {
     private func saveMBTIResults(_ results: [MBTIResult]) {
         let mbtiStorageKey = "mbti_test_results"
         if let data = try? JSONEncoder().encode(results) {
-            UserDefaults.standard.set(data, forKey: mbtiStorageKey)
+            defaults.set(data, forKey: mbtiStorageKey)
         }
     }
     
     /// 合并从云端下载的数据
     private func mergeDownloadedData(_ syncResult: CloudKitSyncManager.SyncResult) {
+        guard localReadErrors.isEmpty else { return }
         // 合并职位
         for downloadedJob in syncResult.downloadedJobs {
             if let index = jobs.firstIndex(where: { $0.id == downloadedJob.id }) {
@@ -1873,6 +1997,7 @@ class DataManager: ObservableObject {
     
     /// 同步单个职位到云端
     private func syncJobToCloud(_ job: Job) {
+        guard externalServicesEnabled else { return }
         guard iCloudSyncEnabled else { return }
         Task {
             do {
@@ -1885,6 +2010,7 @@ class DataManager: ObservableObject {
     
     /// 同步单个面试到云端
     private func syncInterviewToCloud(_ interview: Interview) {
+        guard externalServicesEnabled else { return }
         guard iCloudSyncEnabled else { return }
         Task {
             do {
@@ -1897,6 +2023,7 @@ class DataManager: ObservableObject {
     
     /// 同步单个简历到云端
     private func syncResumeToCloud(_ resume: Resume) {
+        guard externalServicesEnabled else { return }
         guard iCloudSyncEnabled else { return }
         Task {
             do {
@@ -1909,6 +2036,7 @@ class DataManager: ObservableObject {
     
     /// 从云端删除职位
     private func deleteJobFromCloud(_ job: Job) {
+        guard externalServicesEnabled else { return }
         guard iCloudSyncEnabled else { return }
         Task {
             do {
@@ -1921,6 +2049,7 @@ class DataManager: ObservableObject {
     
     /// 从云端删除面试
     private func deleteInterviewFromCloud(_ interview: Interview) {
+        guard externalServicesEnabled else { return }
         guard iCloudSyncEnabled else { return }
         Task {
             do {
@@ -1933,6 +2062,7 @@ class DataManager: ObservableObject {
     
     /// 从云端删除简历
     private func deleteResumeFromCloud(_ resume: Resume) {
+        guard externalServicesEnabled else { return }
         guard iCloudSyncEnabled else { return }
         Task {
             do {
@@ -1948,6 +2078,7 @@ class DataManager: ObservableObject {
     /// 触发防抖同步
     /// 数据变化后调用此方法，会在 5 秒后执行同步，如果期间有新的变化则重新计时
     private func triggerDebouncedSync() {
+        guard externalServicesEnabled else { return }
         // 标记有待同步的数据
         hasPendingSync = true
         
@@ -2038,6 +2169,7 @@ class DataManager: ObservableObject {
     
     /// 合并数据库同步结果
     private func mergeDatabaseSyncResult(_ syncResult: DatabaseSyncManager.SyncResult) {
+        guard localReadErrors.isEmpty else { return }
         // 合并职位
         for downloadedJob in syncResult.downloadedJobs {
             if let index = jobs.firstIndex(where: { $0.id == downloadedJob.id }) {
@@ -2100,6 +2232,7 @@ class DataManager: ObservableObject {
     // MARK: - Resume Library Account Sync
 
     func syncResumeLibraryToServer() {
+        guard TrackerFeatureFlags.databaseSync, localReadErrors.isEmpty, externalServicesEnabled else { return }
         Task {
             let payload = await MainActor.run { () -> [ResumeLibraryItemPayload] in
                 guard AuthService.shared.isLoggedIn else { return [] }
@@ -2138,6 +2271,7 @@ class DataManager: ObservableObject {
 
     @MainActor
     func syncResumeLibraryFromServer() async {
+        guard TrackerFeatureFlags.databaseSync, localReadErrors.isEmpty, externalServicesEnabled else { return }
         guard AuthService.shared.isLoggedIn,
               let token = AuthService.shared.token else { return }
 
@@ -2260,6 +2394,39 @@ class DataManager: ObservableObject {
             isDefault: payload.is_default
         )
     }
+    /// 所有 JSON 编码都在写入前完成；恢复不用逐条添加，避免改写阶段和重复时间线。
+    func commitLocalRestore(jobs restoredJobs: [Job], interviews restoredInterviews: [Interview], resumes restoredResumes: [Resume], extraValues: [String: Any], removingKeys: [String] = []) throws {
+        let encoder = JSONEncoder()
+        var values = extraValues
+        values[jobsKey] = try encoder.encode(restoredJobs)
+        values[interviewsKey] = try encoder.encode(restoredInterviews)
+        values[resumesKey] = try encoder.encode(restoredResumes)
+        // 损坏原文留在单独副本中，即使恢复成功也不删除。
+        if !localReadErrors.isEmpty {
+            let raw = rawLocalRecoveryData()
+            defaults.set(raw, forKey: "jobpal.localRecovery.\(UUID().uuidString)")
+        }
+        for job in jobs {
+            if let action = job.nextAction, restoredJobs.first(where: { $0.id == job.id })?.nextAction != action {
+                NextActionNotificationManager.cancel(action.notificationIDs)
+            }
+        }
+        for (key, value) in values { defaults.set(value, forKey: key) }
+        for key in removingKeys { defaults.removeObject(forKey: key) }
+        jobs = restoredJobs
+        interviews = restoredInterviews
+        resumes = restoredResumes
+        localReadErrors = []
+    }
+
+    func rawLocalRecoveryData() -> [String: Data] {
+        var result: [String: Data] = [:]
+        for key in [jobsKey, interviewsKey, resumesKey, "user_job_intention_v2", "jobpal.customWorkflows.v1", "ai_chat_sessions", "mbti_test_results"] {
+            if let data = defaults.data(forKey: key) { result[key] = data }
+        }
+        return result
+    }
+
 }
 
 // MARK: - Sync Data Models
