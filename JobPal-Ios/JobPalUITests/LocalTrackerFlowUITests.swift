@@ -131,7 +131,10 @@ final class LocalTrackerFlowUITests: XCTestCase {
         for _ in 0..<6 where !recordResult.isHittable { app.swipeUp() }
         recordResult.tap()
         XCTAssertTrue(app.buttons["成功"].waitForExistence(timeout: 5))
-        app.buttons["成功"].tap()
+        tapInnermostButton(app, identifier: "成功")
+        XCTAssertTrue(app.buttons["成功"].waitForNonExistence(timeout: 5))
+        let resultUpdated = NSPredicate(format: "label == %@", "成功")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: resultUpdated, object: app.staticTexts["tracker.interview.result.value"])], timeout: 5), .completed)
         XCTAssertEqual(app.staticTexts["tracker.interview.result.value"].label, "成功")
         let feedback = app.buttons["tracker.interview.feedback"]
         for _ in 0..<6 where !feedback.isHittable { app.swipeDown() }
@@ -607,8 +610,22 @@ final class LocalTrackerFlowUITests: XCTestCase {
         if !tile.waitForExistence(timeout: 8) { capture(app, name: "job-photos-picker-state"); print(app.debugDescription) }
         XCTAssertTrue(tile.exists)
         print(app.debugDescription)
+        // 系统首次使用提示是可关闭的真实节点；不点任意坐标或容器中心。
+        let onboardingClose = app.buttons.matching(NSPredicate(format: "label == %@", "关闭")).firstMatch
+        if onboardingClose.exists && onboardingClose.isHittable { onboardingClose.tap() }
+        for identifier in ["photos_sectioned_layout", "PXAssetsSectionLayout-Group", "PXZoomablePhotosLayout-Group", "PXGZoomLayout-Group", "PXGDecoratingLayout-Group"] {
+            for parent in app.otherElements.matching(identifier: identifier).allElementsBoundByIndex {
+                print("PHOTO_ANCESTOR \(identifier) hittable=\(parent.isHittable)")
+            }
+        }
         let tiles = app.images.matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "PXGGridLayout-Info", "照片,"))
+        let parents = app.otherElements.matching(identifier: "PXGGridLayout-Group").containing(.image, identifier: "PXGGridLayout-Info")
+        for parent in parents.allElementsBoundByIndex { print("PHOTO_PARENT hittable=\(parent.isHittable) \(parent.debugDescription)") }
+        // iOS 26 的图块自身没有命中点；使用树中已证实可操作的分区父节点。
+        // 由 XCTest 决定节点命中点，不构造坐标；后续必须真实出现选中和导入结果。
+        let section = app.otherElements["photos_sectioned_layout"]
         let visibleTile = tiles.allElementsBoundByIndex.first { $0.isHittable }
+            ?? (section.exists && section.isHittable ? section : nil)
         XCTAssertNotNil(visibleTile, "必须使用真实可点击的照片节点")
         guard let visibleTile else { return }
         visibleTile.tap()
