@@ -42,6 +42,7 @@ struct StageTrack: View {
                         if let select, node.selectable {
                             Button { select(node.stage, node.custom) } label: { label(node, selected) }
                                 .buttonStyle(.plain)
+                                .accessibilityIdentifier("tracker.stage.node." + node.id)
                                 .accessibilityAddTraits(selected ? .isSelected : [])
                         } else {
                             label(node, selected)

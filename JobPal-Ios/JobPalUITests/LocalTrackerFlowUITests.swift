@@ -89,8 +89,9 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let stage = app.buttons["tracker.detail.stage"]
         XCTAssertTrue(stage.waitForExistence(timeout: 5))
         stage.tap()
-        app.buttons["tracker.stage.selection"].tap()
-        app.buttons["已投递"].tap()
+        let appliedNode = app.buttons["tracker.stage.node.applied"].firstMatch
+        XCTAssertTrue(appliedNode.waitForExistence(timeout: 5))
+        appliedNode.tap()
         app.buttons["tracker.stage.save"].tap()
         XCTAssertTrue(app.staticTexts["已投递"].firstMatch.waitForExistence(timeout: 5))
 

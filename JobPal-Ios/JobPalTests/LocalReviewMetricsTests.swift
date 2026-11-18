@@ -2,6 +2,20 @@ import XCTest
 @testable import JobPal
 
 final class LocalReviewMetricsTests: XCTestCase {
+    func testDailyActivityUsesRealDatesAndSameRecords() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let start = Date(timeIntervalSince1970: 86400 * 30)
+        var job = Job(companyName: "同公司", position: "岗位", salary: "", isArchived: true)
+        job.applicationDate = start
+        job.applicationEvents = [ApplicationEvent(applicationID: job.id, eventType: .offer, occurredAt: start.addingTimeInterval(86400), sourceType: .manual)]
+        let days = LocalReviewMetrics.applicationDays([job, job], from: start, through: start.addingTimeInterval(86400 * 2), calendar: calendar)
+        XCTAssertEqual(days.count, 1)
+        XCTAssertEqual(days.first?.date, start)
+        XCTAssertEqual(days.first?.jobs.map(\.id), [job.id])
+        XCTAssertTrue(LocalReviewMetrics.applicationDays([job], from: start.addingTimeInterval(1), through: start.addingTimeInterval(86400 * 2), calendar: calendar).isEmpty)
+    }
+
     func testNoInventedActivityFromCurrentStatusOrCreatedDate() {
         let job = Job(companyName: "同公司", position: "岗位A", status: .offer, salary: "")
         XCTAssertTrue(LocalReviewMetrics.jobs([job], entering: [.offer], from: .distantPast, through: .distantFuture).isEmpty)

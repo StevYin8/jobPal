@@ -2,6 +2,24 @@ import Foundation
 
 /// Historical activity is never inferred from today's status or record creation date.
 enum LocalReviewMetrics {
+    struct ApplicationDay: Identifiable {
+        let date: Date
+        let jobs: [Job]
+        var id: Date { date }
+    }
+
+    /// Only real activity dates are considered; empty days are not fabricated.
+    static func applicationDays(_ jobs: [Job], from start: Date, through end: Date, calendar: Calendar = .current) -> [ApplicationDay] {
+        let dates = jobs.flatMap { job in
+            job.applicationEvents.map(\.occurredAt) + [job.applicationDate].compactMap { $0 }
+        }.filter { $0 >= start && $0 <= end }
+        return Set(dates.map { calendar.startOfDay(for: $0) }).sorted().compactMap { day in
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { return nil }
+            let records = applications(jobs, from: max(day, start), through: min(next.addingTimeInterval(-0.001), end))
+            return records.isEmpty ? nil : ApplicationDay(date: day, jobs: records)
+        }
+    }
+
     static func jobs(_ jobs: [Job], entering stages: Set<ApplicationStage>, from start: Date, through end: Date) -> [Job] {
         var seen = Set<UUID>()
         return jobs.filter { job in
