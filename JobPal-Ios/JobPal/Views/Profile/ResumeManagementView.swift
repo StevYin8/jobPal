@@ -81,10 +81,7 @@ struct ResumeManagementView: View {
                 } header: { Text("jojo.resume.local".localized).foregroundStyle(Color.secondaryText) } footer: {
                     Text("jojo.resume.library.help".localized).foregroundStyle(Color.secondaryText)
                 }
-                Section {
-                    Button(action: add) { Label("resume.management.add.button".localized, systemImage: "plus") }
-                        .accessibilityIdentifier("tracker.resumes.add")
-                }
+
             }
             Section {
                 Text("jojo.resume.privacy".localized).foregroundStyle(Color.secondaryText)
@@ -97,9 +94,11 @@ struct ResumeManagementView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
+                if !dataManager.resumes.isEmpty {
                 Button(action: add) { Image(systemName: "plus").frame(minWidth: 44, minHeight: 44) }
                     .accessibilityLabel("resume.management.add.button".localized)
                     .accessibilityIdentifier("tracker.resumes.add.toolbar")
+                }
             }
         }
         .sheet(item: $sheet, onDismiss: {
