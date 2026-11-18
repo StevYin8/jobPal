@@ -1819,7 +1819,7 @@
 "job.exp.expert" = "10年以上";
 
 /* Education Level - 学历要求 */
-"job.intention.education" = "学历要求";
+"job.intention.education" = "目标岗位学历要求";
 "job.edu.highschool" = "高中";
 "job.edu.associate" = "大专";
 "job.edu.bachelor" = "本科";

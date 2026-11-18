@@ -533,6 +533,7 @@ enum JobRecordConfirmation: Identifiable {
 /// 首页与归档共用的记录摘要，不将阶段节点伪装为可点击控件。
 struct JobRecordSummary: View {
     let job: Job
+    var showTrack = true
 
     private var stageName: String {
         if let workflow = CustomWorkflowManager.shared.workflow(id: job.customWorkflowID),
@@ -553,6 +554,7 @@ struct JobRecordSummary: View {
                 Text(job.companyName).font(.headline).foregroundStyle(Color.primaryText)
             }
             Text(job.position).font(.body).foregroundStyle(Color.secondaryText)
+            if showTrack { StageTrack(job: job, stage: job.detailedStage, customStageID: job.customStageID) }
             Text(stageName)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.primaryAccent)

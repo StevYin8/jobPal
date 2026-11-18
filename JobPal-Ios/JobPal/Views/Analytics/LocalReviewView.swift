@@ -1,0 +1,106 @@
+import SwiftUI
+
+struct LocalReviewView: View {
+    @EnvironmentObject private var manager: DataManager
+    @State private var days = 7
+    @State private var staleDays = 14
+    @State private var adding = false
+    private var start: Date { days == 0 ? .distantPast : Calendar.current.date(byAdding: .day, value: -(days - 1), to: Calendar.current.startOfDay(for: Date()))! }
+    private var active: [Job] { manager.jobs.filter { !$0.isArchived } }
+    private func events(_ stages: Set<ApplicationStage>) -> [Job] {
+        LocalReviewMetrics.jobs(manager.jobs, entering: stages, from: start, through: Date())
+    }
+    private var applications: [Job] {
+        LocalReviewMetrics.applications(manager.jobs, from: start, through: Date())
+    }
+    private var actions: [Job] {
+        let end = Calendar.current.date(byAdding: .day, value: 7, to: Date())!
+        return active.filter { job in
+            if let action = job.nextAction, !action.isCompleted, let due = action.dueAt, due <= end { return true }
+            return manager.interviews.contains { $0.jobId == job.id && $0.status == .scheduled && $0.date <= end }
+        }
+    }
+    var body: some View {
+        List {
+            Section {
+                Text("求职复盘").font(.largeTitle.bold())
+                Picker("周期", selection: $days) {
+                    Text("近7天").tag(7); Text("近30天").tag(30); Text("全部").tag(0)
+                }.pickerStyle(.segmented)
+                Text(days == 0 ? "全部已记录历史，截至 \(Date().formatted(date: .abbreviated, time: .omitted))" : "\(start.formatted(date: .abbreviated, time: .omitted)) – \(Date().formatted(date: .abbreviated, time: .omitted))")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if manager.jobs.isEmpty {
+                Section {
+                    JoJoCompanionCard(pose: .welcome, title: "第一份记录，从这里开始", message: "离线记录机会，再回来回顾真实进展。", actionTitle: "添加求职记录") { adding = true }
+                }
+            } else {
+                Section("周期活动 · 含归档，按职位去重") {
+                    records("新增投递", applications)
+                    records("进入面试", events([.interview, .firstRound, .secondRound, .finalRound, .groupInterview]))
+                    records("收到Offer", events([.offer]))
+                    Text("仅使用投递日期与真实阶段事件；没有可靠时间的旧记录不补算。历史记录不足时不计算转化率。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section("接下来要做 · 逾期与未来7天") {
+                    if actions.isEmpty { Text("暂无有截止时间的待办或面试").foregroundStyle(.secondary) }
+                    ForEach(actions) { job in
+                        NavigationLink { JobDetailView(job: job) } label: {
+                            VStack(alignment: .leading) {
+                                Text(job.companyName + " · " + job.position)
+                                if let action = job.nextAction, !action.isCompleted {
+                                    Text(action.title).font(.subheadline)
+                                }
+                                Text("进入详情完成、改期或查看面试").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                Section("机会分布 · 当前未归档快照") {
+                    ForEach(ApplicationStage.allCases) { stage in
+                        let jobs = active.filter { $0.detailedStage == stage }
+                        if !jobs.isEmpty {
+                            NavigationLink { jobList(stage.displayName, jobs) } label: {
+                                VStack(alignment: .leading) {
+                                    HStack { Text(stage.displayName); Spacer(); Text("\(jobs.count)") }
+                                    ProgressView(value: Double(jobs.count), total: Double(max(active.count, 1))).tint(.primaryAccent)
+                                }
+                            }
+                        }
+                    }
+                }
+                Section("值得回看 · 未归档") {
+                    Picker("未更新天数", selection: $staleDays) {
+                        Text("14天").tag(14); Text("30天").tag(30)
+                    }
+                    records("长期未更新", active.filter { ($0.statusUpdatedAt ?? $0.createdAt) < Calendar.current.date(byAdding: .day, value: -staleDays, to: Date())! })
+                    records("面试结束后未复盘", active.filter { job in
+                        manager.interviews.contains { $0.jobId == job.id && $0.status == .completed && $0.date <= Date() && ($0.feedback?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) }
+                    })
+                    Text("未更新不代表企业拒绝。进入详情回顾面试与记录。").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .sheet(isPresented: $adding) { NavigationView { AddJobView() } }
+    }
+    private func records(_ title: String, _ jobs: [Job]) -> some View {
+        NavigationLink { jobList(title, jobs) } label: {
+            HStack { Text(title); Spacer(); Text("\(jobs.count)").monospacedDigit().foregroundStyle(.secondary) }
+        }
+    }
+    private func jobList(_ title: String, _ jobs: [Job]) -> some View {
+        List {
+            if jobs.isEmpty { Text("此口径下暂无记录").foregroundStyle(.secondary) }
+            ForEach(jobs) { job in
+                NavigationLink { JobDetailView(job: job) } label: {
+                    VStack(alignment: .leading) {
+                        Text(job.companyName).font(.headline)
+                        Text(job.position)
+                        if job.isArchived { Text("已归档").font(.caption) }
+                    }
+                }
+            }
+        }.navigationTitle(title)
+    }
+}

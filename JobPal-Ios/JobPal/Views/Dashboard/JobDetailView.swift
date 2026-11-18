@@ -7,6 +7,8 @@ struct JobDetailView: View {
     let jobId: UUID
     @State private var showingEdit = false
     @State private var showingStage = false
+    @State private var draftStage: ApplicationStage?
+    @State private var draftCustomStageID: UUID?
     @State private var showingNextAction = false
     @State private var showingInterview = false
     @State private var showingResumeSelection = false
@@ -42,7 +44,7 @@ struct JobDetailView: View {
             if let job { NavigationStack { AddJobView(job: job).environmentObject(dataManager) } }
         }
         .sheet(isPresented: $showingStage) {
-            if let job { JobStageEditor(job: job).environmentObject(dataManager) }
+            if let job { JobStageEditor(job: job, initialStage: draftStage, initialCustomStageID: draftCustomStageID).environmentObject(dataManager) }
         }
         .sheet(isPresented: $showingNextAction) {
             if let job { NextActionEditor(job: job) { dataManager.setNextAction($0, for: job.id) } }
@@ -73,12 +75,15 @@ struct JobDetailView: View {
     private func recordContent(_ job: Job) -> some View {
         List {
             Section {
-                JobRecordSummary(job: job).padding(.vertical, 8)
+                JobRecordSummary(job: job, showTrack: false).padding(.vertical, 8)
+                StageTrack(job: job, stage: job.detailedStage, customStageID: job.customStageID, select: job.isArchived ? nil : { stage, custom in
+                    draftStage = stage; draftCustomStageID = custom; showingStage = true
+                })
                 if job.isArchived {
                     Text("jojo.interview.stage.archived".localized).foregroundStyle(.secondary)
                     Button("jobarchive.restore".localized) { confirmation = .restore }
                 } else {
-                    Button("jojo.interview.stage".localized) { showingStage = true }
+                    Button("jojo.interview.stage".localized) { draftStage = nil; draftCustomStageID = nil; showingStage = true }
                         .accessibilityIdentifier("tracker.detail.stage")
                 }
             }

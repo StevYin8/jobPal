@@ -14,12 +14,11 @@ struct AboutUsView: View {
             VStack(spacing: 24) {
                 // App Logo
                 VStack(spacing: 12) {
-                    Image(systemName: "briefcase.fill")
-                        .font(.system(size: 60))
-                        .foregroundColor(Color(hex: "007AFF"))
+                    Image("JoJoBrand")
+                        .resizable().scaledToFit()
                         .frame(width: 100, height: 100)
-                        .background(Color(hex: "E1F0FF"))
-                        .cornerRadius(24)
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .accessibilityLabel("JobPal · JoJo信笺伙伴")
                         .padding(.bottom, 8)
                     
                     Text("JobPal")
