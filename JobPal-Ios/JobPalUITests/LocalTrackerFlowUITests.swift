@@ -81,7 +81,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
         app.textFields["tracker.form.position"].tap()
         app.textFields["tracker.form.position"].typeText("产品经理")
         app.buttons["tracker.form.save"].tap()
-        searchForRecord(app, name: name)
+        let search = app.textFields["tracker.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        if let existing = search.value as? String, existing != search.placeholderValue {
+            search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+        }
+        search.typeText(name + "\n")
         let record = app.staticTexts[name].firstMatch
         XCTAssertTrue(record.waitForExistence(timeout: 5))
         record.tap()
@@ -576,7 +582,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
         XCTAssertTrue(draftImage.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["tracker.form.save"].isEnabled)
         app.buttons["tracker.form.save"].tap()
-        searchForRecord(app, name: name)
+        let search = app.textFields["tracker.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        if let existing = search.value as? String, existing != search.placeholderValue {
+            search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+        }
+        search.typeText(name + "\n")
         let record = app.staticTexts[name].firstMatch
         XCTAssertTrue(record.waitForExistence(timeout: 5)); record.tap()
         let image = app.buttons["tracker.detail.jd.image.0"]
@@ -602,30 +614,91 @@ final class LocalTrackerFlowUITests: XCTestCase {
     func testJDMultipleSystemFilesReorderRemoveAndRelaunch() {
         let app = launchLocalApp()
         let name = beginMatrixDraft(app, prefix: "JD多图")
+        let text = "三图顺序与取消移除必须保留的 JD：" + name
+        let jd = app.buttons["tracker.form.jd.text"]
+        matrixScrollTo(app, element: jd); jd.tap()
+        let editor = app.textViews["tracker.form.jd.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.tap(); editor.typeText(text)
+        app.buttons["tracker.form.jd.done"].tap()
         let files = app.buttons["tracker.form.images.files"]
         matrixScrollTo(app, element: files); files.tap()
+        captureJDBoundary(app, name: "multi-files-open")
         chooseLocalFiles(app, filenames: ["JD-Matrix-A.png", "JD-Matrix-B.png", "JD-Matrix-C.png"])
-        XCTAssertTrue(app.buttons["tracker.form.image.preview.2"].waitForExistence(timeout: 5))
+        captureJDBoundary(app, name: "multi-import-returned")
+        // Form virtualizes rows; verify all three by visiting each real preview in order.
         let initialOrder = captureMatrixPreviews(app, prefix: "multi-import", count: 3, editing: true)
+        XCTAssertTrue(app.buttons["tracker.form.image.preview.2"].exists)
+        print("JD_ACTUAL_SYSTEM_ORDER \(name) S=\(initialOrder)")
         XCTAssertEqual(Set(initialOrder), Set([0, 1, 2]), "系统真实返回的三张图片必须各出现一次")
         app.buttons["tracker.form.save"].tap()
+        jdHome(app, boundary: "multi-first-save-home")
         openMatrixRecord(app, name: name)
-        app.terminate(); app.launch(); openMatrixRecord(app, name: name)
+        captureJDBoundary(app, name: "multi-first-save-detail")
+        app.terminate(); app.launch()
+        jdHome(app, boundary: "multi-first-relaunch-home")
+        openMatrixRecord(app, name: name)
+        captureJDBoundary(app, name: "multi-first-relaunch-detail")
         captureMatrixPreviews(app, prefix: "multi-first-relaunch", count: 3, editing: false, colors: initialOrder)
+        // 移除仅修改草稿；取消并放弃修改后仍应是完整 S。
+        app.buttons["tracker.detail.edit"].tap()
+        let last = app.buttons["tracker.form.image.menu.2"]
+        matrixScrollTo(app, element: last); last.tap(); app.buttons["tracker.form.image.remove"].tap()
+        XCTAssertFalse(app.buttons["tracker.form.image.preview.2"].exists)
+        captureJDBoundary(app, name: "multi-remove-draft")
+        app.buttons["tracker.form.cancel"].tap()
+        tapInnermostButton(app, identifier: "tracker.form.discard")
+        XCTAssertTrue(app.buttons["tracker.form.save"].waitForNonExistence(timeout: 5))
+        captureJDBoundary(app, name: "multi-remove-cancelled")
+        captureMatrixPreviews(app, prefix: "multi-cancel-preserved", count: 3, editing: false, colors: initialOrder)
         app.buttons["tracker.detail.edit"].tap()
         let menu = app.buttons["tracker.form.image.menu.0"]
         matrixScrollTo(app, element: menu); menu.tap(); app.buttons["下移"].tap()
-        let last = app.buttons["tracker.form.image.menu.2"]
+        captureJDBoundary(app, name: "multi-first-moved-down")
         matrixScrollTo(app, element: last); last.tap(); app.buttons["上移"].tap()
-        // 以系统实际返回顺序 [0,1,2] 为基准，变为 [1,2,0] 后移除末位。
+        captureJDBoundary(app, name: "multi-last-moved-up")
+        // S 使用零起始下标：[S0,S1,S2] → [S1,S0,S2] → [S1,S2,S0] → [S1,S2]。
         matrixScrollTo(app, element: last); last.tap(); app.buttons["tracker.form.image.remove"].tap()
         XCTAssertFalse(app.buttons["tracker.form.image.preview.2"].exists)
         captureMatrixPreviews(app, prefix: "multi-reordered-removed", count: 2, editing: true, colors: [initialOrder[1], initialOrder[2]])
         app.buttons["tracker.form.save"].tap()
-        app.terminate(); app.launch(); openMatrixRecord(app, name: name)
+        jdHome(app, boundary: "multi-second-save-home")
+        app.terminate(); app.launch()
+        jdHome(app, boundary: "multi-second-relaunch-home")
+        openMatrixRecord(app, name: name)
+        captureJDBoundary(app, name: "multi-second-relaunch-detail")
         XCTAssertFalse(app.buttons["tracker.detail.jd.image.2"].exists)
         captureMatrixPreviews(app, prefix: "multi-final-relaunch", count: 2, editing: false, colors: [initialOrder[1], initialOrder[2]])
+        let savedText = app.staticTexts["tracker.detail.jd.text"]
+        matrixScrollTo(app, element: savedText)
+        XCTAssertEqual(savedText.label, text)
+        XCTAssertFalse(app.buttons["tracker.detail.jd.image.2"].exists)
+        captureJDBoundary(app, name: "multi-final-text-preserved")
         deleteMatrixRecord(app, name: name)
+        captureJDBoundary(app, name: "multi-own-record-deleted")
+    }
+
+    @MainActor
+    private func captureJDBoundary(_ app: XCUIApplication, name: String) {
+        capture(app, name: name)
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = name + "-tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+    }
+
+    @MainActor
+    private func jdHome(_ app: XCUIApplication, boundary: String) {
+        XCTAssertTrue(app.buttons["tracker.form.save"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForNonExistence(timeout: 5))
+        if app.buttons["tracker.detail.edit"].exists {
+            let back = app.navigationBars.buttons["BackButton"]
+            XCTAssertTrue(back.waitForExistence(timeout: 5)); back.tap()
+        }
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.textFields["tracker.search"].waitForExistence(timeout: 5))
+        captureJDBoundary(app, name: boundary)
     }
 
     @MainActor
@@ -786,7 +859,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
     private func beginMatrixDraft(_ app: XCUIApplication, prefix: String) -> String {
         app.tabBars.buttons.element(boundBy: 0).tap()
         app.buttons["tracker.add"].tap()
-        let name = prefix + "-" + UUID().uuidString.prefix(6)
+        let name = prefix + "-" + UUID().uuidString
         let company = app.textFields["tracker.form.company"]
         XCTAssertTrue(company.waitForExistence(timeout: 5))
         company.tap(); company.typeText(name)
@@ -873,7 +946,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     private func openMatrixRecord(_ app: XCUIApplication, name: String) {
         app.tabBars.buttons.element(boundBy: 0).tap()
-        searchForRecord(app, name: name)
+        let search = app.textFields["tracker.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        if let existing = search.value as? String, existing != search.placeholderValue {
+            search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+        }
+        search.typeText(name + "\n")
         let record = app.staticTexts[name].firstMatch
         XCTAssertTrue(record.waitForExistence(timeout: 5)); record.tap()
     }
@@ -894,15 +973,26 @@ final class LocalTrackerFlowUITests: XCTestCase {
         var actual: [Int] = []
         for i in 0..<count {
             let image = app.buttons[(editing ? "tracker.form.image.preview." : "tracker.detail.jd.image.") + String(i)]
-            matrixScrollTo(app, element: image)
-            capture(app, name: prefix + "-list-" + String(i))
+            if i == 0 { reachMatrixElement(app, image) }
+            else { matrixScrollTo(app, element: image) }
+            captureJDBoundary(app, name: prefix + "-list-" + String(i))
             image.tap()
-            XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForExistence(timeout: 5))
-            capture(app, name: prefix + "-preview-" + String(i))
+            let done = app.buttons["tracker.jd.preview.done"]
+            let presented = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                done.exists && done.isHittable && done.frame.minY < 180
+                    && app.descendants(matching: .any)["tracker.jd.preview.image"].exists
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [presented], timeout: 20), .completed,
+                           "预览内容与完成按钮应在弹层转场结束后可访问")
+            XCTAssertTrue(done.exists)
+            captureJDBoundary(app, name: prefix + "-preview-" + String(i))
             let color = matrixPreviewColor(app)
             actual.append(color)
             if let colors { XCTAssertEqual(color, colors[i], "真实预览的图片顺序应保持一致") }
             app.buttons["tracker.jd.preview.done"].tap()
+            XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForNonExistence(timeout: 5))
+            XCTAssertTrue(image.waitForExistence(timeout: 5))
+            captureJDBoundary(app, name: prefix + "-closed-" + String(i))
         }
         return actual
     }
@@ -938,19 +1028,36 @@ final class LocalTrackerFlowUITests: XCTestCase {
         // 首张被选中后，系统会将底部浏览栏换为多选工具栏；预先记录可见边界。
         let fileBottom = tabs.frame.minY
         print("MATRIX_FILES_LIMIT \(fileBottom)")
-        for filename in filenames {
+        let fileView = app.collectionViews["File View"]
+        XCTAssertTrue(fileView.waitForExistence(timeout: 5))
+        let targets = filenames.map { filename in
             let stem = (filename as NSString).deletingPathExtension
-            let file = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", stem + ",")).firstMatch
-            if !file.waitForExistence(timeout: 10) { capture(app, name: "matrix-file-missing-" + stem); print(app.debugDescription) }
-            XCTAssertTrue(file.exists)
+            return fileView.cells.matching(NSPredicate(format: "label BEGINSWITH %@", stem + ",")).firstMatch
+        }
+        captureJDBoundary(app, name: "matrix-system-files-before-selection")
+        for (index, file) in targets.enumerated() {
+            XCTAssertTrue(file.waitForExistence(timeout: 10))
             for _ in 0..<8 {
-                if file.isHittable && file.frame.minY + file.frame.height * 0.22 < fileBottom - 12 { break }
+                if file.isHittable && file.frame.maxY < fileBottom - 12 { break }
                 matrixSwipe(app, up: true)
             }
             XCTAssertTrue(file.isHittable)
-            file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22)).tap()
+            print("JD_FILE_SELECTION before \(filenames[index]) selected=\(file.isSelected)")
+            if !file.isSelected { file.tap() }
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: file)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 10), .completed)
+            captureJDBoundary(app, name: "matrix-system-file-selected-" + filenames[index])
         }
-        capture(app, name: "matrix-system-files-selected-" + filenames.joined(separator: "+"))
+        // Files can retain selection state. Reconcile only these explicit QA files through UI.
+        for file in targets where !file.isSelected {
+            XCTAssertTrue(file.isHittable); file.tap()
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: file)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 10), .completed)
+        }
+        XCTAssertTrue(targets.allSatisfy { $0.isSelected }, "打开前每个指定系统文件都必须 Selected")
+        XCTAssertEqual(fileView.cells.allElementsBoundByIndex.filter { $0.isSelected }.count, filenames.count,
+                       "不能把点击次数当成真实选择数量，也不能导入其他残留文件")
+        captureJDBoundary(app, name: "matrix-system-files-selected-" + filenames.joined(separator: "+"))
         let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["打开", "Open"])).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 5)); open.tap()
         XCTAssertTrue(app.buttons[expected].waitForExistence(timeout: 10))

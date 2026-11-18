@@ -32,6 +32,48 @@ final class LocalJobEditorTests: XCTestCase {
     }
     private func editor(_ store: (DataManager, CustomWorkflowManager)) -> LocalJobEditor { LocalJobEditor(manager: store.0, workflows: store.1) }
 
+    func testThreeImagesCancelRemovalThenReorderAndRemoveSurviveTwoReloads() throws {
+        let isolated = try store()
+        var input = draft()
+        // Deliberately use a non-alphabetical order: the import result is the baseline.
+        input.images = try [UIColor.systemGreen, .systemBlue, .systemRed].map { try image($0) }
+        input.description = "两次重启后仍需保留的 JD 文字"
+        let saved = try editor(isolated).save(input)
+        let paths = try XCTUnwrap(saved.descriptionImagePaths)
+        let bytes = try paths.map { try Data(contentsOf: editor(isolated).imageDirectory.appendingPathComponent($0)) }
+        func reload() -> DataManager {
+            DataManager(defaults: isolated.0.localDefaults, startServices: false,
+                        documentsDirectory: isolated.0.localDocumentsDirectory)
+        }
+        let first = reload()
+        let original = try XCTUnwrap(first.getJob(byId: saved.id))
+        XCTAssertEqual(original.descriptionImagePaths, paths)
+        let firstEditor = LocalJobEditor(manager: first, workflows: isolated.1)
+        var cancelled = LocalJobDraft(job: original)
+        let beforeCancel = first.localDefaults.data(forKey: "savedJobs")
+        cancelled.images.removeLast()
+        XCTAssertEqual(first.localDefaults.data(forKey: "savedJobs"), beforeCancel)
+        XCTAssertEqual(first.getJob(byId: saved.id)?.descriptionImagePaths, paths)
+        for (path, data) in zip(paths, bytes) {
+            XCTAssertEqual(try Data(contentsOf: firstEditor.imageDirectory.appendingPathComponent(path)), data)
+        }
+        var changed = LocalJobDraft(job: original)
+        changed.images.swapAt(0, 1)
+        changed.images.swapAt(2, 1)
+        changed.images.removeLast()
+        _ = try firstEditor.save(changed, original: original)
+        let second = reload()
+        let result = try XCTUnwrap(second.getJob(byId: saved.id))
+        XCTAssertEqual(result.descriptionImagePaths, [paths[1], paths[2]])
+        XCTAssertEqual(result.description, input.description)
+        for (path, data) in zip(result.descriptionImagePaths ?? [], [bytes[1], bytes[2]]) {
+            XCTAssertEqual(try Data(contentsOf: firstEditor.imageDirectory.appendingPathComponent(path)), data)
+            XCTAssertNotNil(LocalJobEditor(manager: second, workflows: isolated.1).image(.stored(path)))
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: firstEditor.imageDirectory.appendingPathComponent(paths[0]).path))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: firstEditor.imageDirectory.path).count, 2)
+    }
+
     func testRealImagesTextLinksResumeAndMetadataPersistAfterReloadWithoutInventingDate() throws {
         let store = try store()
         let resume = Resume(name: "简历", lastUpdated: Date(), fileType: "TXT", fileSize: "3 B")
