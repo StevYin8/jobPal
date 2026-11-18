@@ -42,6 +42,28 @@ struct LocalReviewView: View {
                     Text("仅使用投递日期与真实阶段事件；没有可靠时间的旧记录不补算。历史记录不足时不计算转化率。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+                Section("投递活动 · 按日、职位去重，含归档") {
+                    let activity = LocalReviewMetrics.applicationDays(manager.jobs, from: start, through: Date())
+                    if activity.isEmpty {
+                        Text("历史记录不足，暂无可靠投递活动").foregroundStyle(.secondary)
+                    } else {
+                        ForEach(activity) { day in
+                            NavigationLink { jobList(day.date.formatted(date: .abbreviated, time: .omitted), day.jobs) } label: {
+                                VStack(alignment: .leading) {
+                                    HStack {
+                                        Text(day.date.formatted(date: .abbreviated, time: .omitted))
+                                        Spacer()
+                                        Text("\(day.jobs.count)").monospacedDigit()
+                                    }
+                                    ProgressView(value: Double(day.jobs.count), total: Double(activity.map { $0.jobs.count }.max() ?? 1))
+                                        .tint(.primaryAccent)
+                                }
+                            }
+                        }
+                        Text("只显示有真实投递的日期；同一职位跨日再次投递可在各日出现，不等于周期独立职位总数。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Section("接下来要做 · 逾期与未来7天") {
                     if actions.isEmpty { Text("暂无有截止时间的待办或面试").foregroundStyle(.secondary) }
                     ForEach(actions) { job in
