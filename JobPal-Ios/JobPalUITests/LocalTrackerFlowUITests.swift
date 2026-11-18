@@ -81,7 +81,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
         app.textFields["tracker.form.position"].tap()
         app.textFields["tracker.form.position"].typeText("产品经理")
         app.buttons["tracker.form.save"].tap()
-        searchForRecord(app, name: name)
+        let search = app.textFields["tracker.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        if let existing = search.value as? String, existing != search.placeholderValue {
+            search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+        }
+        search.typeText(name + "\n")
         let record = app.staticTexts[name].firstMatch
         XCTAssertTrue(record.waitForExistence(timeout: 5))
         record.tap()
@@ -131,7 +137,10 @@ final class LocalTrackerFlowUITests: XCTestCase {
         for _ in 0..<6 where !recordResult.isHittable { app.swipeUp() }
         recordResult.tap()
         XCTAssertTrue(app.buttons["成功"].waitForExistence(timeout: 5))
-        app.buttons["成功"].tap()
+        tapInnermostButton(app, identifier: "成功")
+        XCTAssertTrue(app.buttons["成功"].waitForNonExistence(timeout: 5))
+        let resultUpdated = NSPredicate(format: "label == %@", "成功")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: resultUpdated, object: app.staticTexts["tracker.interview.result.value"])], timeout: 5), .completed)
         XCTAssertEqual(app.staticTexts["tracker.interview.result.value"].label, "成功")
         let feedback = app.buttons["tracker.interview.feedback"]
         for _ in 0..<6 where !feedback.isHittable { app.swipeDown() }
@@ -492,6 +501,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let image = app.buttons["tracker.detail.jd.image.0"]
         scrollTo(app, element: image); image.tap()
         XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["tracker.jd.preview.image"].exists)
         capture(app, name: "job-jd-image-real-preview")
         app.buttons["tracker.jd.preview.done"].tap()
 
@@ -508,6 +518,11 @@ final class LocalTrackerFlowUITests: XCTestCase {
         app.staticTexts[name].firstMatch.tap()
         scrollTo(app, element: image)
         XCTAssertTrue(image.exists)
+        image.tap()
+        XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["tracker.jd.preview.image"].exists)
+        capture(app, name: "job-jd-file-image-preview-after-relaunch")
+        app.buttons["tracker.jd.preview.done"].tap()
         let text = app.staticTexts["tracker.detail.jd.text"]
         scrollTo(app, element: text)
         XCTAssertEqual(text.label, content)
@@ -520,6 +535,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         XCTAssertFalse(image.exists)
         XCTAssertEqual(text.label, content)
         capture(app, name: "job-jd-image-removed-text-kept")
+        deleteMatrixRecord(app, name: name)
     }
 
     @MainActor
@@ -527,20 +543,562 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let app = launchLocalApp()
         app.tabBars.buttons.element(boundBy: 0).tap()
         app.buttons["tracker.add"].tap()
+        let name = "照片闭环-\(UUID().uuidString.prefix(6))"
+        let company = app.textFields["tracker.form.company"]
+        let position = app.textFields["tracker.form.position"]
+        XCTAssertTrue(company.waitForExistence(timeout: 5))
+        company.tap(); company.typeText(name)
+        position.tap(); position.typeText("产品设计师")
+        app.buttons["tracker.form.keyboard.done"].tap()
+
+        // 先取消系统面板，确保没有把取消解释成导入成功。
         let photos = app.buttons["tracker.form.images.photos"]
         scrollTo(app, element: photos); photos.tap()
-        let tile = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "照片，", "Photo,")).firstMatch
-        if !tile.waitForExistence(timeout: 8) { capture(app, name: "job-photos-picker-state"); print(app.debugDescription) }
-        XCTAssertTrue(tile.exists)
-        tile.tap()
-        let add = app.buttons.matching(NSPredicate(format: "label IN %@", ["添加", "Add", "完成", "Done"])).firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
-        add.tap()
-        XCTAssertTrue(app.buttons["tracker.form.image.preview.0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(photoTile(app).waitForExistence(timeout: 8))
+        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@ AND identifier != %@", ["取消", "Cancel"], "tracker.form.cancel")).firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        XCTAssertTrue(cancel.isHittable); cancel.tap()
+        XCTAssertTrue(photoTile(app).waitForNonExistence(timeout: 5), "系统照片面板必须真正关闭")
+        XCTAssertTrue(photos.waitForExistence(timeout: 5))
+        let draftImage = app.buttons["tracker.form.image.preview.0"]
+        XCTAssertFalse(draftImage.exists)
+
+        choosePhoto(app)
+        XCTAssertTrue(draftImage.waitForExistence(timeout: 10))
         capture(app, name: "job-photos-imported-draft")
         app.buttons["tracker.form.cancel"].tap()
         tapInnermostButton(app, identifier: "tracker.form.discard")
         XCTAssertTrue(app.buttons["tracker.add"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts[name].exists, "放弃草稿不能创建职位")
+
+        // 重新填写真实表单、重新走系统照片选择；不复用已放弃的图片草稿。
+        app.buttons["tracker.add"].tap()
+        XCTAssertTrue(company.waitForExistence(timeout: 5))
+        XCTAssertFalse(draftImage.exists, "新草稿不能继承放弃的图片")
+        company.tap(); company.typeText(name)
+        position.tap(); position.typeText("产品设计师")
+        app.buttons["tracker.form.keyboard.done"].tap()
+        choosePhoto(app)
+        XCTAssertTrue(draftImage.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["tracker.form.save"].isEnabled)
+        app.buttons["tracker.form.save"].tap()
+        let search = app.textFields["tracker.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        if let existing = search.value as? String, existing != search.placeholderValue {
+            search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+        }
+        search.typeText(name + "\n")
+        let record = app.staticTexts[name].firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 5)); record.tap()
+        let image = app.buttons["tracker.detail.jd.image.0"]
+        scrollTo(app, element: image); image.tap()
+        XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["tracker.jd.preview.image"].exists)
+        capture(app, name: "job-photos-saved-image-preview")
+        app.buttons["tracker.jd.preview.done"].tap()
+
+        app.terminate(); app.launch()
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        searchForRecord(app, name: name)
+        XCTAssertTrue(record.waitForExistence(timeout: 5)); record.tap()
+        scrollTo(app, element: image); image.tap()
+        XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["tracker.jd.preview.image"].exists)
+        capture(app, name: "job-photos-image-preview-after-relaunch")
+        app.buttons["tracker.jd.preview.done"].tap()
+        deleteMatrixRecord(app, name: name)
+    }
+
+    @MainActor
+    func testJDMultipleSystemFilesReorderRemoveAndRelaunch() {
+        let app = launchLocalApp()
+        let name = beginMatrixDraft(app, prefix: "JD多图")
+        let text = "三图顺序与取消移除必须保留的 JD：" + name
+        let jd = app.buttons["tracker.form.jd.text"]
+        matrixScrollTo(app, element: jd); jd.tap()
+        let editor = app.textViews["tracker.form.jd.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.tap(); editor.typeText(text)
+        app.buttons["tracker.form.jd.done"].tap()
+        let files = app.buttons["tracker.form.images.files"]
+        matrixScrollTo(app, element: files); files.tap()
+        captureJDBoundary(app, name: "multi-files-open")
+        chooseLocalFiles(app, filenames: ["JD-Matrix-A.png", "JD-Matrix-B.png", "JD-Matrix-C.png"])
+        captureJDBoundary(app, name: "multi-import-returned")
+        // Form virtualizes rows; verify all three by visiting each real preview in order.
+        let initialOrder = captureMatrixPreviews(app, prefix: "multi-import", count: 3, editing: true)
+        XCTAssertTrue(app.buttons["tracker.form.image.preview.2"].exists)
+        print("JD_ACTUAL_SYSTEM_ORDER \(name) S=\(initialOrder)")
+        XCTAssertEqual(Set(initialOrder), Set([0, 1, 2]), "系统真实返回的三张图片必须各出现一次")
+        app.buttons["tracker.form.save"].tap()
+        jdHome(app, boundary: "multi-first-save-home")
+        openMatrixRecord(app, name: name)
+        captureJDBoundary(app, name: "multi-first-save-detail")
+        app.terminate(); app.launch()
+        jdHome(app, boundary: "multi-first-relaunch-home")
+        openMatrixRecord(app, name: name)
+        captureJDBoundary(app, name: "multi-first-relaunch-detail")
+        captureMatrixPreviews(app, prefix: "multi-first-relaunch", count: 3, editing: false, colors: initialOrder)
+        // 移除仅修改草稿；取消并放弃修改后仍应是完整 S。
+        app.buttons["tracker.detail.edit"].tap()
+        let last = app.buttons["tracker.form.image.menu.2"]
+        matrixScrollTo(app, element: last); last.tap(); app.buttons["tracker.form.image.remove"].tap()
+        XCTAssertFalse(app.buttons["tracker.form.image.preview.2"].exists)
+        captureJDBoundary(app, name: "multi-remove-draft")
+        app.buttons["tracker.form.cancel"].tap()
+        tapInnermostButton(app, identifier: "tracker.form.discard")
+        XCTAssertTrue(app.buttons["tracker.form.save"].waitForNonExistence(timeout: 5))
+        captureJDBoundary(app, name: "multi-remove-cancelled")
+        captureMatrixPreviews(app, prefix: "multi-cancel-preserved", count: 3, editing: false, colors: initialOrder)
+        app.buttons["tracker.detail.edit"].tap()
+        let menu = app.buttons["tracker.form.image.menu.0"]
+        matrixScrollTo(app, element: menu); menu.tap(); app.buttons["下移"].tap()
+        captureJDBoundary(app, name: "multi-first-moved-down")
+        matrixScrollTo(app, element: last); last.tap(); app.buttons["上移"].tap()
+        captureJDBoundary(app, name: "multi-last-moved-up")
+        // S 使用零起始下标：[S0,S1,S2] → [S1,S0,S2] → [S1,S2,S0] → [S1,S2]。
+        matrixScrollTo(app, element: last); last.tap(); app.buttons["tracker.form.image.remove"].tap()
+        XCTAssertFalse(app.buttons["tracker.form.image.preview.2"].exists)
+        captureMatrixPreviews(app, prefix: "multi-reordered-removed", count: 2, editing: true, colors: [initialOrder[1], initialOrder[2]])
+        app.buttons["tracker.form.save"].tap()
+        jdHome(app, boundary: "multi-second-save-home")
+        app.terminate(); app.launch()
+        jdHome(app, boundary: "multi-second-relaunch-home")
+        openMatrixRecord(app, name: name)
+        captureJDBoundary(app, name: "multi-second-relaunch-detail")
+        XCTAssertFalse(app.buttons["tracker.detail.jd.image.2"].exists)
+        captureMatrixPreviews(app, prefix: "multi-final-relaunch", count: 2, editing: false, colors: [initialOrder[1], initialOrder[2]])
+        let savedText = app.staticTexts["tracker.detail.jd.text"]
+        matrixScrollTo(app, element: savedText)
+        XCTAssertEqual(savedText.label, text)
+        XCTAssertFalse(app.buttons["tracker.detail.jd.image.2"].exists)
+        captureJDBoundary(app, name: "multi-final-text-preserved")
+        deleteMatrixRecord(app, name: name)
+        captureJDBoundary(app, name: "multi-own-record-deleted")
+    }
+
+    @MainActor
+    private func captureJDBoundary(_ app: XCUIApplication, name: String) {
+        capture(app, name: name)
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = name + "-tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+    }
+
+    @MainActor
+    private func jdHome(_ app: XCUIApplication, boundary: String) {
+        XCTAssertTrue(app.buttons["tracker.form.save"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForNonExistence(timeout: 5))
+        if app.buttons["tracker.detail.edit"].exists {
+            let back = app.navigationBars.buttons["BackButton"]
+            XCTAssertTrue(back.waitForExistence(timeout: 5)); back.tap()
+        }
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.textFields["tracker.search"].waitForExistence(timeout: 5))
+        captureJDBoundary(app, name: boundary)
+    }
+
+    @MainActor
+    func testJDBadSystemFileErrorDismissAndReimport() {
+        let app = launchLocalApp()
+        let name = beginMatrixDraft(app, prefix: "JD坏图恢复")
+        let jd = app.buttons["tracker.form.jd.text"]
+        matrixScrollTo(app, element: jd); jd.tap()
+        app.textViews["tracker.form.jd.editor"].tap()
+        app.textViews["tracker.form.jd.editor"].typeText("坏图后必须保留的真实草稿")
+        app.buttons["tracker.form.jd.done"].tap()
+        let files = app.buttons["tracker.form.images.files"]
+        matrixScrollTo(app, element: files); files.tap()
+        chooseLocalFiles(app, filenames: ["JD-Matrix-Bad.png"], expected: "tracker.form.alert.close")
+        XCTAssertTrue(app.alerts.staticTexts["图片无法读取或超过 25 MB，请重新选择。"].exists)
+        capture(app, name: "bad-file-real-import-error")
+        tapAlertButton(app, identifier: "tracker.form.alert.close")
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["tracker.form.image.preview.0"].exists)
+        matrixScrollTo(app, element: files); files.tap()
+        chooseLocalFiles(app, filenames: ["JD-Matrix-A.png"])
+        captureMatrixPreviews(app, prefix: "bad-file-recovered", count: 1, editing: true)
+        app.buttons["tracker.form.save"].tap()
+        app.terminate(); app.launch(); openMatrixRecord(app, name: name)
+        captureMatrixPreviews(app, prefix: "bad-file-recovered-relaunch", count: 1, editing: false)
+        let text = app.staticTexts["tracker.detail.jd.text"]
+        matrixScrollTo(app, element: text)
+        XCTAssertEqual(text.label, "坏图后必须保留的真实草稿")
+        deleteMatrixRecord(app, name: name)
+    }
+
+    @MainActor
+    func testJDWorkflowAndDateEditingPersist() {
+        let app = launchLocalApp()
+        let name = beginMatrixDraft(app, prefix: "JD日期流程")
+        let include = app.switches["tracker.form.date.include"]
+        reachMatrixElement(app, include)
+        XCTAssertEqual(include.value as? String, "0")
+        XCTAssertFalse(app.datePickers["tracker.form.date"].exists)
+        selectMatrixPicker(app, id: "tracker.form.template", option: "中国校招")
+        selectMatrixPicker(app, id: "tracker.form.stage", option: "群面")
+        app.buttons["tracker.form.save"].tap()
+        app.terminate(); app.launch(); openMatrixRecord(app, name: name)
+        XCTAssertTrue(app.staticTexts["群面"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["tracker.detail.edit"].tap()
+        reachMatrixElement(app, include)
+        XCTAssertEqual(include.value as? String, "0")
+        toggleMatrixSwitch(include, to: "1")
+        let date = app.datePickers["tracker.form.date"]
+        reachMatrixElement(app, date)
+        XCTAssertTrue(date.exists)
+        date.tap()
+        capture(app, name: "date-system-calendar-open")
+        let day = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+月15日 .*")).firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 5))
+        day.tap()
+        // 日期选择后先点系统的弹层关闭区域，再使用流程菜单。
+        app.buttons["PopoverDismissRegion"].tap()
+        let editedDate = date.otherElements.firstMatch.value as? String
+        XCTAssertTrue(editedDate?.contains("15日") == true)
+        selectMatrixPicker(app, id: "tracker.form.template", option: "国际招聘")
+        selectMatrixPicker(app, id: "tracker.form.stage", option: "招聘初筛")
+        capture(app, name: "date-present-international-draft")
+        app.buttons["tracker.form.save"].tap()
+        app.terminate(); app.launch(); openMatrixRecord(app, name: name)
+        XCTAssertTrue(app.staticTexts["招聘初筛"].firstMatch.waitForExistence(timeout: 5))
+        capture(app, name: "date-present-international-relaunch")
+        app.buttons["tracker.detail.edit"].tap()
+        reachMatrixElement(app, include)
+        XCTAssertEqual(include.value as? String, "1")
+        XCTAssertEqual(date.otherElements.firstMatch.value as? String, editedDate)
+        XCTAssertTrue(app.buttons["tracker.form.template"].label.contains("国际招聘"))
+        capture(app, name: "date-edited-relaunch-form")
+        toggleMatrixSwitch(include, to: "0")
+        XCTAssertFalse(date.exists)
+        selectMatrixPicker(app, id: "tracker.form.template", option: "中国校招")
+        selectMatrixPicker(app, id: "tracker.form.stage", option: "一面")
+        app.buttons["tracker.form.save"].tap()
+        app.terminate(); app.launch(); openMatrixRecord(app, name: name)
+        XCTAssertTrue(app.staticTexts["一面"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["tracker.detail.edit"].tap()
+        reachMatrixElement(app, include)
+        XCTAssertEqual(include.value as? String, "0")
+        XCTAssertFalse(date.exists)
+        XCTAssertTrue(app.buttons["tracker.form.template"].label.contains("中国校招"))
+        capture(app, name: "date-removed-campus-relaunch")
+        app.buttons["tracker.form.cancel"].tap()
+        deleteMatrixRecord(app, name: name)
+    }
+
+    @MainActor func testJDSELightDefault() { runJDVisualMatrix(dark: false, large: false) }
+    @MainActor func testJDSEDarkDefault() { runJDVisualMatrix(dark: true, large: false) }
+    @MainActor func testJDSELightAccessibilityMaximum() { runJDVisualMatrix(dark: false, large: true) }
+    @MainActor func testJDSEDarkAccessibilityMaximum() { runJDVisualMatrix(dark: true, large: true) }
+
+    @MainActor
+    private func runJDVisualMatrix(dark: Bool, large: Bool) {
+        let app = launchLocalApp(contentSize: large ? "UICTContentSizeCategoryAccessibilityXXXL" : nil)
+        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        let appearance = app.buttons["tracker.profile.appearance"]
+        matrixScrollTo(app, element: appearance); appearance.tap()
+        app.buttons[dark ? "tracker.appearance.dark" : "tracker.appearance.light"].tap()
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        let mode = "SE-\(dark ? "dark" : "light")-\(large ? "AXXXL" : "default")"
+        let name = beginMatrixDraft(app, prefix: mode)
+        capture(app, name: mode + "-form-top-keyboard-dismissed")
+        selectMatrixPicker(app, id: "tracker.form.template", option: "中国校招")
+        selectMatrixPicker(app, id: "tracker.form.stage", option: "一面")
+        let include = app.switches["tracker.form.date.include"]
+        reachMatrixElement(app, include); toggleMatrixSwitch(include, to: "1")
+        capture(app, name: mode + "-progress-date")
+        let url = app.textFields["tracker.form.url"]
+        matrixScrollTo(app, element: url); url.tap(); url.typeText("https://example.com/job/qa")
+        app.buttons["tracker.form.keyboard.done"].tap()
+        let jd = app.buttons["tracker.form.jd.text"]
+        matrixScrollTo(app, element: jd); jd.tap()
+        let editor = app.textViews["tracker.form.jd.editor"]
+        editor.tap(); editor.typeText("职责：梳理真实用户需求，设计可访问的求职体验。\n要求：跨团队沟通与原生应用开发经验。")
+        capture(app, name: mode + "-jd-text-keyboard")
+        app.buttons["tracker.form.jd.done"].tap()
+        let files = app.buttons["tracker.form.images.files"]
+        matrixScrollTo(app, element: files); files.tap()
+        chooseLocalFiles(app, filenames: ["JD-Matrix-B.png"])
+        captureMatrixPreviews(app, prefix: mode + "-draft", count: 1, editing: true)
+        let notes = app.textFields["tracker.form.notes"]
+        matrixScrollTo(app, element: notes); notes.tap(); notes.typeText("窄屏与辅助字号验收备注")
+        app.buttons["tracker.form.keyboard.done"].tap()
+        let person = app.textFields["tracker.form.contact.person"]
+        matrixScrollTo(app, element: person); person.tap(); person.typeText("QA合成联系人")
+        app.buttons["tracker.form.keyboard.done"].tap()
+        let phone = app.textFields["tracker.form.contact.phone"]
+        matrixScrollTo(app, element: phone)
+        capture(app, name: mode + "-form-bottom")
+        XCTAssertTrue(app.buttons["tracker.form.save"].isHittable)
+        app.buttons["tracker.form.save"].tap()
+        app.terminate(); app.launch(); openMatrixRecord(app, name: name)
+        capture(app, name: mode + "-detail-top-relaunch")
+        captureMatrixPreviews(app, prefix: mode + "-detail-relaunch", count: 1, editing: false)
+        let text = app.staticTexts["tracker.detail.jd.text"]
+        matrixScrollTo(app, element: text)
+        XCTAssertTrue(text.label.contains("真实用户需求"))
+        capture(app, name: mode + "-detail-jd-text")
+        if large {
+            matrixSwipe(app, up: true)
+            capture(app, name: mode + "-detail-jd-text-continued")
+        }
+        app.buttons["tracker.detail.edit"].tap()
+        reachMatrixElement(app, app.buttons["tracker.form.template"])
+        capture(app, name: mode + "-edit-relaunch")
+        reachMatrixElement(app, app.switches["tracker.form.date.include"])
+        XCTAssertEqual(app.switches["tracker.form.date.include"].value as? String, "1")
+        capture(app, name: mode + "-edit-date-relaunch")
+        app.buttons["tracker.form.cancel"].tap()
+        deleteMatrixRecord(app, name: name)
+    }
+
+    @MainActor
+    private func beginMatrixDraft(_ app: XCUIApplication, prefix: String) -> String {
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        app.buttons["tracker.add"].tap()
+        let name = prefix + "-" + UUID().uuidString
+        let company = app.textFields["tracker.form.company"]
+        XCTAssertTrue(company.waitForExistence(timeout: 5))
+        company.tap(); company.typeText(name)
+        app.textFields["tracker.form.position"].tap()
+        app.textFields["tracker.form.position"].typeText("高级产品体验设计与无障碍工程岗位")
+        app.buttons["tracker.form.keyboard.done"].tap()
+        return name
+    }
+
+    @MainActor
+    private func reachMatrixElement(_ app: XCUIApplication, _ element: XCUIElement) {
+        let top = app.textFields["tracker.form.company"]
+        for _ in 0..<40 {
+            if matrixIsVisible(app, element) { return }
+            if top.exists && top.isHittable { break }
+            matrixSwipe(app, up: false)
+        }
+        matrixScrollTo(app, element: element)
+    }
+
+    @MainActor
+    private func matrixScrollContainer(_ app: XCUIApplication) -> XCUIElement {
+        // 在前景原生 Form/List 内滚动，避免全屏手势命中 sheet 外的底层页面。
+        let lists = app.collectionViews
+        return lists.count > 0 ? lists.element(boundBy: lists.count - 1) : app
+    }
+
+    @MainActor
+    private func matrixSwipe(_ app: XCUIApplication, up: Bool) {
+        let container = matrixScrollContainer(app)
+        // 沿表单右侧留白短距离拖动并停稳，避免大字号下惯性滚过整行或拖选文本。
+        let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: up ? 0.72 : 0.4))
+        let end = container.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: up ? 0.4 : 0.72))
+        start.press(forDuration: 0.01, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+    }
+
+    @MainActor
+    private func matrixIsVisible(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
+        guard element.exists && element.isHittable else { return false }
+        let frame = element.frame
+        // 大字号下整行可命中，并不代表右侧开关/菜单也位于安全区内。
+        let bottom: CGFloat
+        if app.buttons["tracker.form.save"].exists {
+            bottom = app.frame.maxY - 12
+        } else if app.tabBars.firstMatch.exists {
+            bottom = app.tabBars.firstMatch.frame.minY - 12
+        } else {
+            bottom = app.frame.maxY - 12
+        }
+        if frame.height > bottom - 120 {
+            return frame.minY < bottom - 44 && frame.maxY > 164
+        }
+        return frame.minY >= 120 && frame.maxY <= bottom
+    }
+
+    @MainActor
+    private func matrixScrollTo(_ app: XCUIApplication, element: XCUIElement) {
+        for _ in 0..<40 {
+            if matrixIsVisible(app, element) { return }
+            let above = element.exists && element.frame.minY < 120
+            matrixSwipe(app, up: !above)
+        }
+        capture(app, name: "matrix-unreachable-element")
+        print(app.debugDescription)
+        XCTAssertTrue(element.exists && element.isHittable)
+    }
+
+    @MainActor
+    private func toggleMatrixSwitch(_ element: XCUIElement, to value: String) {
+        print("MATRIX_SWITCH frame=\(element.frame) before=\(String(describing: element.value))")
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 3), .completed, "开关应在继续编辑前实际改变")
+    }
+
+    @MainActor
+    private func selectMatrixPicker(_ app: XCUIApplication, id: String, option: String) {
+        let picker = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        reachMatrixElement(app, picker); picker.tap()
+        let choice = app.buttons[option]
+        XCTAssertTrue(choice.waitForExistence(timeout: 5)); choice.tap()
+    }
+
+    @MainActor
+    private func openMatrixRecord(_ app: XCUIApplication, name: String) {
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        let search = app.textFields["tracker.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        if let existing = search.value as? String, existing != search.placeholderValue {
+            search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+        }
+        search.typeText(name + "\n")
+        let record = app.staticTexts[name].firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 5)); record.tap()
+    }
+
+    @MainActor
+    private func deleteMatrixRecord(_ app: XCUIApplication, name: String) {
+        app.terminate(); app.launch()
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        searchForRecord(app, name: name)
+        app.buttons["更多操作，" + name].tap(); app.buttons["删除"].tap()
+        tapAlertButton(app, identifier: "tracker.record.confirm")
+        XCTAssertTrue(app.staticTexts[name].firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    @discardableResult
+    private func captureMatrixPreviews(_ app: XCUIApplication, prefix: String, count: Int, editing: Bool, colors: [Int]? = nil) -> [Int] {
+        var actual: [Int] = []
+        for i in 0..<count {
+            let image = app.buttons[(editing ? "tracker.form.image.preview." : "tracker.detail.jd.image.") + String(i)]
+            if i == 0 { reachMatrixElement(app, image) }
+            else { matrixScrollTo(app, element: image) }
+            captureJDBoundary(app, name: prefix + "-list-" + String(i))
+            image.tap()
+            let done = app.buttons["tracker.jd.preview.done"]
+            let presented = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                done.exists && done.isHittable && done.frame.minY < 180
+                    && app.descendants(matching: .any)["tracker.jd.preview.image"].exists
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [presented], timeout: 20), .completed,
+                           "预览内容与完成按钮应在弹层转场结束后可访问")
+            XCTAssertTrue(done.exists)
+            captureJDBoundary(app, name: prefix + "-preview-" + String(i))
+            let color = matrixPreviewColor(app)
+            actual.append(color)
+            if let colors { XCTAssertEqual(color, colors[i], "真实预览的图片顺序应保持一致") }
+            app.buttons["tracker.jd.preview.done"].tap()
+            XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForNonExistence(timeout: 5))
+            XCTAssertTrue(image.waitForExistence(timeout: 5))
+            captureJDBoundary(app, name: prefix + "-closed-" + String(i))
+        }
+        return actual
+    }
+
+    @MainActor
+    private func matrixPreviewColor(_ app: XCUIApplication) -> Int {
+        // 合成 PNG 的中心是纯红/绿/蓝。读取真实预览截图，校验顺序而非只计数。
+        let image = app.screenshot().image.cgImage!
+        let sample = image.cropping(to: CGRect(x: image.width / 2, y: image.height / 2, width: 1, height: 1))!
+        var rgba = [UInt8](repeating: 0, count: 4)
+        rgba.withUnsafeMutableBytes { bytes in
+            let context = CGContext(data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8,
+                                    bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+            context.draw(sample, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        let channel = (0..<3).max { rgba[$0] < rgba[$1] }!
+        print("MATRIX_PREVIEW_RGBA \(rgba) channel=\(channel)")
+        XCTAssertGreaterThan(Int(rgba[channel]), Int(rgba[(channel + 1) % 3]) + 60)
+        XCTAssertGreaterThan(Int(rgba[channel]), Int(rgba[(channel + 2) % 3]) + 60)
+        return channel
+    }
+
+    @MainActor
+    private func chooseLocalFiles(_ app: XCUIApplication, filenames: [String], expected: String = "tracker.form.image.preview.0") {
+        let tabs = app.tabBars["DOC.browsingModeTabBar"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 10))
+        let browse = tabs.buttons["浏览"]
+        if !browse.isSelected { browse.tap() }
+        let local = app.cells["DOC.sidebar.item.我的iPhone"]
+        if !local.waitForExistence(timeout: 2) { browse.tap() }
+        XCTAssertTrue(local.waitForExistence(timeout: 5)); local.tap()
+        // 首张被选中后，系统会将底部浏览栏换为多选工具栏；预先记录可见边界。
+        let fileBottom = tabs.frame.minY
+        print("MATRIX_FILES_LIMIT \(fileBottom)")
+        let fileView = app.collectionViews["File View"]
+        XCTAssertTrue(fileView.waitForExistence(timeout: 5))
+        let targets = filenames.map { filename in
+            let stem = (filename as NSString).deletingPathExtension
+            return fileView.cells.matching(NSPredicate(format: "label BEGINSWITH %@", stem + ",")).firstMatch
+        }
+        captureJDBoundary(app, name: "matrix-system-files-before-selection")
+        for (index, file) in targets.enumerated() {
+            XCTAssertTrue(file.waitForExistence(timeout: 10))
+            for _ in 0..<8 {
+                if file.isHittable && file.frame.maxY < fileBottom - 12 { break }
+                matrixSwipe(app, up: true)
+            }
+            XCTAssertTrue(file.isHittable)
+            print("JD_FILE_SELECTION before \(filenames[index]) selected=\(file.isSelected)")
+            if !file.isSelected { file.tap() }
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: file)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 10), .completed)
+            captureJDBoundary(app, name: "matrix-system-file-selected-" + filenames[index])
+        }
+        // Files can retain selection state. Reconcile only these explicit QA files through UI.
+        for file in targets where !file.isSelected {
+            XCTAssertTrue(file.isHittable); file.tap()
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: file)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 10), .completed)
+        }
+        XCTAssertTrue(targets.allSatisfy { $0.isSelected }, "打开前每个指定系统文件都必须 Selected")
+        XCTAssertEqual(fileView.cells.allElementsBoundByIndex.filter { $0.isSelected }.count, filenames.count,
+                       "不能把点击次数当成真实选择数量，也不能导入其他残留文件")
+        captureJDBoundary(app, name: "matrix-system-files-selected-" + filenames.joined(separator: "+"))
+        let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["打开", "Open"])).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 5)); open.tap()
+        XCTAssertTrue(app.buttons[expected].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func photoTile(_ app: XCUIApplication) -> XCUIElement {
+        // HANDOFF 的真实系统树：Image / PXGGridLayout-Info / 照片, …（ASCII 逗号）。
+        app.images.matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "PXGGridLayout-Info", "照片,")).firstMatch
+    }
+
+    @MainActor
+    private func choosePhoto(_ app: XCUIApplication) {
+        let photos = app.buttons["tracker.form.images.photos"]
+        scrollTo(app, element: photos); photos.tap()
+        let tile = photoTile(app)
+        if !tile.waitForExistence(timeout: 8) { capture(app, name: "job-photos-picker-state"); print(app.debugDescription) }
+        XCTAssertTrue(tile.exists)
+        print(app.debugDescription)
+        // 系统首次使用提示是可关闭的真实节点；不点任意坐标或容器中心。
+        let onboardingClose = app.buttons.matching(NSPredicate(format: "label == %@", "关闭")).firstMatch
+        if onboardingClose.exists && onboardingClose.isHittable { onboardingClose.tap() }
+        for identifier in ["photos_sectioned_layout", "PXAssetsSectionLayout-Group", "PXZoomablePhotosLayout-Group", "PXGZoomLayout-Group", "PXGDecoratingLayout-Group"] {
+            for parent in app.otherElements.matching(identifier: identifier).allElementsBoundByIndex {
+                print("PHOTO_ANCESTOR \(identifier) hittable=\(parent.isHittable)")
+            }
+        }
+        let tiles = app.images.matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "PXGGridLayout-Info", "照片,"))
+        let parents = app.otherElements.matching(identifier: "PXGGridLayout-Group").containing(.image, identifier: "PXGGridLayout-Info")
+        for parent in parents.allElementsBoundByIndex { print("PHOTO_PARENT hittable=\(parent.isHittable) \(parent.debugDescription)") }
+        // iOS 26 的图块自身没有命中点；使用树中已证实可操作的分区父节点。
+        // 由 XCTest 决定节点命中点，不构造坐标；后续必须真实出现选中和导入结果。
+        let section = app.otherElements["photos_sectioned_layout"]
+        let visibleTile = tiles.allElementsBoundByIndex.first { $0.isHittable }
+            ?? (section.exists && section.isHittable ? section : nil)
+        XCTAssertNotNil(visibleTile, "必须使用真实可点击的照片节点")
+        guard let visibleTile else { return }
+        visibleTile.tap()
+        let add = app.buttons.matching(NSPredicate(format: "label IN %@", ["添加", "Add", "完成", "Done"])).firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5)); add.tap()
+        XCTAssertTrue(app.buttons["tracker.form.image.preview.0"].waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -768,6 +1326,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
     private func searchForRecord(_ app: XCUIApplication, name: String) {
         let search = app.textFields["tracker.search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(search.isHittable, "搜索栏必须在可见区域，不能误点底部标签")
         search.tap()
         search.typeText(name + "\n")
     }
