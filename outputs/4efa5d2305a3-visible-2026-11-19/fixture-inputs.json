@@ -1,0 +1,26 @@
+[
+  {
+    "name": "JoJo-Resume-QA.txt",
+    "path": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/4efa-visible/fixtures/JoJo-Resume-QA.txt",
+    "bytes": 82,
+    "sha256": "18c83ed6e58be243229cc22d58cd78d7e563689bb3f2dc924eb6601c531aa1cf",
+    "purpose": "Nonpersonal synthetic physical input to the native Files importer",
+    "delivery_file": "fixtures/JoJo-Resume-QA.txt"
+  },
+  {
+    "name": "JoJo-Resume-Replacement-QA.pdf",
+    "path": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/4efa-visible/fixtures/JoJo-Resume-Replacement-QA.pdf",
+    "bytes": 601,
+    "sha256": "6aa690ac1f73b5d20ce45f832fe487634d748337e1047a67ad46f5c0c9c73ddc",
+    "purpose": "Nonpersonal synthetic physical input to the native Files importer",
+    "delivery_file": "fixtures/JoJo-Resume-Replacement-QA.pdf"
+  },
+  {
+    "name": "JoJo-JD-QA.png",
+    "path": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/4efa-visible/fixtures/JoJo-JD-QA.png",
+    "bytes": 237885,
+    "sha256": "b005b8403dbb40a2eba1844f98a1a216a660435e62fa0d52748f19e5a46952b1",
+    "purpose": "Nonpersonal synthetic physical input to the native Files importer",
+    "delivery_file": "fixtures/JoJo-JD-QA.png"
+  }
+]

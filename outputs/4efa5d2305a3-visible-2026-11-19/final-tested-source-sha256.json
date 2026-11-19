@@ -1,0 +1,16 @@
+{
+  "JobPal-Ios/JobPal/Components/StageTrack.swift": "fd39480fd964c3a6aa3a168a550f52b500bb0192902882229f95c8a6cf2ca71d",
+  "JobPal-Ios/JobPal/Models/LocalReviewMetrics.swift": "c3b108d848f55312969fdc368d8fa05b0df0ca862fec8d40f8e331a334307c9c",
+  "JobPal-Ios/JobPal/Views/Analytics/LocalReviewView.swift": "1ebb57b16b8c7562ac299a186e086387653963b00223781422275b11a2139c77",
+  "JobPal-Ios/JobPal/Views/Dashboard/DashboardView.swift": "15e122d7870ff3d0ef64ae31ef11b61e9da58262cee0cd9278bd15a4733808b9",
+  "JobPal-Ios/JobPal/Views/Dashboard/JobDetailView.swift": "13216d879cadade3fccb5d23c8d521601ef907e7321af9d1282c231a992ca292",
+  "JobPal-Ios/JobPal/Views/Dashboard/JobStageEditor.swift": "c6ccb5e1147d2af304faf64e0d05749939b4d2dbf4a368331566e7cf14ab6533",
+  "JobPal-Ios/JobPal/Views/Interviews/AddInterviewView.swift": "6be6b77419ee9ddb78026f7415cf0707226cf291568ce82dad735d9cdfb37583",
+  "JobPal-Ios/JobPal/Views/Interviews/InterviewDetailView.swift": "7302b0b5a6dd22983dfc23957b63254bb783a481f66eb290bdcd1c15a34fd4a4",
+  "JobPal-Ios/JobPal/Views/Profile/AppearanceSettingsView.swift": "2e75331916f20ab37f82d38c0579a3d4b142ff51f619cf4f48053aa9484f6a09",
+  "JobPal-Ios/JobPal/Views/Profile/JobIntentionEditView.swift": "a9d6cfd9177e8d004d1bd96d73f8978f8f2e1bd8bf50d330cbc487d56b1ec16d",
+  "JobPal-Ios/JobPalTests/LocalReviewMetricsTests.swift": "dce6e10aa7cb4a7b906cc60bda0f680bf94c82800362f06026adf35a37a9b68d",
+  "JobPal-Ios/JobPalUITests/AIChatAgentFlowUITests.swift": "aee9064df7e61aacf540730e64f9369b8bf1e98fb97f019f6085090e4d5db846",
+  "JobPal-Ios/JobPalUITests/AIResumeOptimizationUITests.swift": "b191d2c0aa8069688e18b50585740c93f67c365db64e684331896fe87af0415b",
+  "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift": "76b469268fb5f8d30d6d5378cefebb7c0e91bbb444058da95b8a0383784a7ce0"
+}
