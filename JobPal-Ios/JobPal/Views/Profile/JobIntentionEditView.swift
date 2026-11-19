@@ -3,6 +3,7 @@ import SwiftUI
 /// 求职意向在本机编辑；选择器只修改草稿，确认保存后才写入个人资料。
 struct JobIntentionEditView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject private var profileManager = UserProfileManager.shared
     @State private var draft: JobIntention
     private let original: JobIntention
@@ -24,7 +25,7 @@ struct JobIntentionEditView: View {
             Section {
                 HStack(spacing: 12) {
                     JoJoIllustration(pose: .thinking, size: 64)
-                    Text("jojo.intention.intro".localized).font(.subheadline).foregroundStyle(.secondary)
+                    Text("jojo.intention.intro".localized).font(.subheadline).foregroundStyle(Color.secondaryText)
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     Text("job.intention.position".localized).font(.subheadline)
@@ -69,20 +70,8 @@ struct JobIntentionEditView: View {
                         Text(range.displayText).tag(index)
                     }
                 }
-                HStack {
-                    Text("jojo.intention.salary.min".localized)
-                    Spacer()
-                    TextField("0", value: $draft.salaryRange.min, format: .number)
-                        .keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                        .accessibilityIdentifier("tracker.intention.salary.min")
-                }
-                HStack {
-                    Text("jojo.intention.salary.max".localized)
-                    Spacer()
-                    TextField("0", value: $draft.salaryRange.max, format: .number)
-                        .keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                        .accessibilityIdentifier("tracker.intention.salary.max")
-                }
+                salaryInput("jojo.intention.salary.min".localized, value: $draft.salaryRange.min, identifier: "tracker.intention.salary.min")
+                salaryInput("jojo.intention.salary.max".localized, value: $draft.salaryRange.max, identifier: "tracker.intention.salary.max")
             } header: { Text("job.intention.salary".localized) } footer: {
                 Text((validSalary ? "jojo.intention.salary.help" : "jojo.intention.salary.invalid").localized)
                     .foregroundStyle(validSalary ? Color.secondaryText : Color.red)
@@ -118,11 +107,24 @@ struct JobIntentionEditView: View {
         }
     }
 
+    private func salaryInput(_ title: String, value: Binding<Int>, identifier: String) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            Text(title)
+            TextField("0", value: value, format: .number)
+                .keyboardType(.numberPad)
+                .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+                .accessibilityIdentifier(identifier)
+        }
+    }
+
     private func selectionLabel(_ title: String, values: [String]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).foregroundStyle(Color.primaryText)
             Text(values.isEmpty ? "jojo.intention.optional".localized : values.joined(separator: "、"))
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(Color.secondaryText)
         }
     }
 }
@@ -144,7 +146,7 @@ private struct IntentionOptionsView: View {
         List {
             Section {
                 Text(String(format: "jojo.intention.selection.limit".localized, selection.count, maximum))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(Color.secondaryText)
                 ForEach(allOptions.filter { search.isEmpty || $0.localizedCaseInsensitiveContains(search) }, id: \.self) { option in
                     Button {
                         if selection.contains(option) { selection.removeAll { $0 == option } }

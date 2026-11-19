@@ -107,6 +107,7 @@ struct DashboardView: View {
             Color.background
                 .ignoresSafeArea(.all, edges: .bottom)
             
+            ScrollView {
             VStack(spacing: 0) {
                 if dataManager.migrationRecoveryError != nil {
                     Label("数据升级备份失败，已保留旧数据且暂停迁移；请先在“我的 > 数据同步”导出备份。", systemImage: "exclamationmark.triangle.fill")
@@ -175,7 +176,7 @@ struct DashboardView: View {
                     .padding(.top, 8)
                 }
 
-                if !dataManager.jobs.isEmpty {
+                if nextInterview != nil {
                     companionCard
                         .padding(.horizontal, 16)
                         .padding(.top, 12)
@@ -222,8 +223,7 @@ struct DashboardView: View {
                         .transition(.opacity)
                         .animation(.easeInOut(duration: 0.3), value: filteredJobs.isEmpty)
                 } else {
-                    // 职位列表
-                    ScrollView {
+                    // The header, search and records share one vertical scroll area.
                         LazyVStack(spacing: 16) {
                             ForEach(filteredJobs) { job in
                                 JobCardView(job: job, onSelectDetail: { selectedJob in
@@ -239,8 +239,8 @@ struct DashboardView: View {
                         .padding(.top, 8)
                         .padding(.bottom, 24)
                         .animation(.easeInOut(duration: 0.2), value: filteredJobs.count)
-                    }
                 }
+            }
             }
         }
         // 全局 NavigationLink，不受 filteredJobs 变化影响
@@ -362,7 +362,6 @@ struct EmptyStateView: View {
     @Binding var showingAddJobView: Bool
 
     var body: some View {
-        ScrollView {
             VStack(spacing: 20) {
                 JoJoIllustration(pose: .welcome, size: 144)
                 Text("jojo.empty.title".localized)
@@ -381,6 +380,7 @@ struct EmptyStateView: View {
                     }
                 } label: {
                     Label("jojo.add.record".localized, systemImage: "plus")
+                        .foregroundStyle(Color.primaryButtonText)
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }
                 .buttonStyle(.borderedProminent)
@@ -388,7 +388,6 @@ struct EmptyStateView: View {
                 .accessibilityIdentifier("tracker.empty.add")
             }
             .padding(24)
-        }
     }
 }
 

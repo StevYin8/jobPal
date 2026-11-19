@@ -12,7 +12,7 @@ struct AppearanceSettingsView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(option.displayName).foregroundStyle(Color.primaryText)
                                 if option == .system {
-                                    Text("appearance.system.description".localized).font(.subheadline).foregroundStyle(.secondary)
+                                    Text("appearance.system.description".localized).font(.subheadline).foregroundStyle(Color.secondaryText)
                                 }
                             }
                             Spacer()

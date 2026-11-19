@@ -9,7 +9,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     func testCreateRecordWithoutAccountPersistsAfterRelaunch() {
         let app = launchLocalApp()
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
 
         let emptyAdd = app.buttons["tracker.empty.add"]
         let add = emptyAdd.waitForExistence(timeout: 2) ? emptyAdd : app.buttons["tracker.add"]
@@ -45,13 +45,14 @@ final class LocalTrackerFlowUITests: XCTestCase {
         capture(app, name: "home-created-record")
         app.terminate()
         app.launch()
+        searchForRecord(app, name: name)
         XCTAssertTrue(record.waitForExistence(timeout: 5), "重启后记录应仍然存在")
     }
 
     @MainActor
     func testLocalProfileCanBeSavedWithoutAccount() {
         let app = launchLocalApp()
-        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        selectTab(app, identifier: "person.fill")
         app.buttons["tracker.profile.edit"].tap()
         let field = app.textFields["tracker.profile.name"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -64,14 +65,14 @@ final class LocalTrackerFlowUITests: XCTestCase {
         capture(app, name: "profile-saved-locally")
         app.terminate()
         app.launch()
-        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        selectTab(app, identifier: "person.fill")
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5))
     }
 
     @MainActor
     func testProgressNextActionAndInterviewPersistTogether() {
         let app = launchLocalApp()
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
         app.buttons["tracker.add"].tap()
         let name = "面试流程-\(UUID().uuidString.prefix(6))"
         let company = app.textFields["tracker.form.company"]
@@ -91,8 +92,9 @@ final class LocalTrackerFlowUITests: XCTestCase {
         stage.tap()
         let appliedNode = app.buttons["tracker.stage.node.applied"].firstMatch
         XCTAssertTrue(appliedNode.waitForExistence(timeout: 5))
-        appliedNode.tap()
+        tapInnermostButton(app, identifier: "tracker.stage.node.applied")
         app.buttons["tracker.stage.save"].tap()
+        XCTAssertTrue(app.buttons["tracker.stage.save"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["已投递"].firstMatch.waitForExistence(timeout: 5))
 
         app.buttons["tracker.detail.nextAction"].tap()
@@ -104,7 +106,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["准备项目介绍"].waitForExistence(timeout: 5))
 
         let addInterview = app.buttons["tracker.detail.addInterview"]
-        for _ in 0..<8 where !addInterview.isHittable { app.swipeUp() }
+        scrollTo(app, element: addInterview, fromTop: true)
         XCTAssertTrue(addInterview.isHittable)
         addInterview.tap()
         let saveInterview = app.buttons["tracker.interview.save"]
@@ -131,8 +133,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let recordResult = app.buttons["tracker.interview.result"]
         for _ in 0..<6 where !recordResult.isHittable { app.swipeUp() }
         recordResult.tap()
-        XCTAssertTrue(app.buttons["成功"].waitForExistence(timeout: 5))
-        app.buttons["成功"].tap()
+        XCTAssertTrue(app.buttons["tracker.interview.result.choice.success"].waitForExistence(timeout: 5))
+        capture(app, name: "interview-result-choices")
+        app.buttons["tracker.interview.result.cancel"].tap()
+        XCTAssertTrue(app.buttons["tracker.interview.result.cancel"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["tracker.interview.result.value"].label, "无结果")
+        recordResult.tap()
+        tapInnermostButton(app, identifier: "tracker.interview.result.choice.success")
         XCTAssertEqual(app.staticTexts["tracker.interview.result.value"].label, "成功")
         let feedback = app.buttons["tracker.interview.feedback"]
         for _ in 0..<6 where !feedback.isHittable { app.swipeDown() }
@@ -191,7 +198,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     func testInterviewStatusArchiveRestoreAndDelete() {
         let app = launchLocalApp()
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
         app.buttons["tracker.add"].tap()
         let name = "归档闭环-\(UUID().uuidString.prefix(6))"
         let company = app.textFields["tracker.form.company"]
@@ -207,7 +214,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 5))
         app.staticTexts[name].firstMatch.tap()
         let addInterview = app.buttons["tracker.detail.addInterview"]
-        for _ in 0..<8 where !addInterview.isHittable { app.swipeUp() }
+        scrollTo(app, element: addInterview, fromTop: true)
         addInterview.tap()
         app.buttons["tracker.interview.save"].tap()
         app.staticTexts["视频面试"].firstMatch.tap()
@@ -215,13 +222,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let status = app.buttons["tracker.interview.status"]
         for _ in 0..<8 where !status.isHittable { app.swipeUp() }
         status.tap()
-        app.buttons["已取消"].tap()
+        tapInnermostButton(app, identifier: "已取消")
         let statusValue = app.staticTexts["tracker.interview.status.value"]
         for _ in 0..<6 where !statusValue.isHittable { app.swipeDown() }
         XCTAssertTrue(statusValue.label.hasSuffix("已取消"), statusValue.label)
         for _ in 0..<6 where !status.isHittable { app.swipeUp() }
         status.tap()
-        app.buttons["已改期"].tap()
+        tapInnermostButton(app, identifier: "已改期")
         let location = app.textFields["tracker.interview.location"]
         XCTAssertTrue(location.waitForExistence(timeout: 5))
         for _ in 0..<5 where !location.isHittable { app.swipeUp() }
@@ -257,7 +264,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         _ = XCTWaiter.wait(for: [removedExpectation], timeout: 5)
         if more.exists { capture(app, name: "archive-confirm-failed"); print(app.debugDescription) }
         XCTAssertFalse(more.exists)
-        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        selectTab(app, identifier: "person.fill")
         app.buttons["tracker.profile.archive"].tap()
         let archivedMore = app.buttons["更多操作，" + name]
         XCTAssertTrue(archivedMore.waitForExistence(timeout: 5))
@@ -297,17 +304,16 @@ final class LocalTrackerFlowUITests: XCTestCase {
     func testIntentionSavesLocallyAndDiscardKeepsSavedVersion() {
         let app = launchLocalApp()
         let profileTab = app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1)
-        profileTab.tap()
+        selectTab(app, identifier: "person.fill")
         app.buttons["tracker.profile.intention"].tap()
         let position = app.textFields["tracker.intention.position"]
         XCTAssertTrue(position.waitForExistence(timeout: 5))
         let desired = "体验设计-\(UUID().uuidString.prefix(4))"
-        position.tap()
+        position.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.95)).tap()
         let old = position.value as? String ?? ""
-        if old != "如：高级前端工程师" {
-            position.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
-        }
-        position.typeText("   ")
+        let count = old == "如：高级前端工程师" ? 0 : old.count
+        position.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count) + "   ")
+        XCTAssertEqual(position.value as? String, "   ")
         XCTAssertFalse(app.buttons["tracker.intention.save"].isEnabled)
         position.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + desired)
         app.buttons["tracker.intention.cities"].tap()
@@ -324,7 +330,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         app.buttons["放弃修改"].tap()
         app.terminate()
         app.launch()
-        profileTab.tap()
+        selectTab(app, identifier: "person.fill")
         app.buttons["tracker.profile.intention"].tap()
         XCTAssertEqual(app.textFields["tracker.intention.position"].value as? String, desired)
     }
@@ -339,7 +345,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         appearance.tap()
         app.buttons["tracker.appearance.dark"].tap()
         XCTAssertTrue(app.buttons["tracker.appearance.dark"].isSelected)
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
         XCTAssertTrue(app.buttons["tracker.add"].isHittable)
         capture(app, name: "home-dark-native")
         app.terminate()
@@ -354,7 +360,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     func testAccessibilityTextProfileAndEditorRemainReachable() {
         let app = launchLocalApp(contentSize: "UICTContentSizeCategoryAccessibilityXXXL")
-        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        selectTab(app, identifier: "person.fill")
         let edit = app.buttons["tracker.profile.edit"]
         for _ in 0..<6 where !edit.isHittable { app.swipeUp() }
         XCTAssertTrue(edit.isHittable)
@@ -368,7 +374,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     func testBackupOpensNativeFilePickerAndCanCancel() {
         let app = launchLocalApp()
-        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        selectTab(app, identifier: "person.fill")
         let backup = app.buttons["tracker.profile.backup"]
         for _ in 0..<6 where !backup.isHittable { app.swipeUp() }
         backup.tap()
@@ -388,7 +394,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     func testBackupFileRoundTripRestoresDeletedRecord() {
         let app = launchLocalApp()
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
         app.buttons["tracker.add"].tap()
         let token = String(UUID().uuidString.prefix(6))
         let name = "备份往返-" + token
@@ -397,7 +403,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         app.textFields["tracker.form.position"].tap()
         app.textFields["tracker.form.position"].typeText("产品设计师")
         app.buttons["tracker.form.save"].tap()
-        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        selectTab(app, identifier: "person.fill")
         let backup = app.buttons["tracker.profile.backup"]
         for _ in 0..<6 where !backup.isHittable { app.swipeUp() }
         backup.tap()
@@ -421,13 +427,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
         if !saved.waitForExistence(timeout: 10) { capture(app, name: "backup-export-state"); print(app.debugDescription) }
         XCTAssertTrue(saved.exists)
         tapAlertButton(app, identifier: "tracker.backup.alert.close")
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
         searchForRecord(app, name: name)
         app.buttons["更多操作，" + name].tap()
         app.buttons["删除"].tap()
         tapAlertButton(app, identifier: "tracker.record.confirm")
         XCTAssertFalse(app.staticTexts[name].firstMatch.exists)
-        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        selectTab(app, identifier: "person.fill")
         app.buttons["tracker.backup.import"].tap()
         let file = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", uniqueFilename)).firstMatch
         let browserTabs = app.tabBars["DOC.browsingModeTabBar"]
@@ -448,7 +454,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         tapAlertButton(app, identifier: "tracker.backup.alert.close")
         app.terminate()
         app.launch()
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
         searchForRecord(app, name: name)
         XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 5))
         capture(app, name: "backup-restored-after-relaunch")
@@ -460,7 +466,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     func testJobFormJDTextImagesDiscardAndReload() {
         let app = launchLocalApp()
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
         app.buttons["tracker.add"].tap()
         let token = String(UUID().uuidString.prefix(6))
         let name = "JD闭环-" + token
@@ -504,7 +510,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         tapInnermostButton(app, identifier: "tracker.form.discard")
         XCTAssertTrue(image.waitForExistence(timeout: 5), "放弃草稿不能删除已保存的图片")
         app.terminate(); app.launch()
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
         searchForRecord(app, name: name)
         app.staticTexts[name].firstMatch.tap()
         scrollTo(app, element: image)
@@ -526,14 +532,15 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     func testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged() {
         let app = launchLocalApp()
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
         app.buttons["tracker.add"].tap()
         let photos = app.buttons["tracker.form.images.photos"]
         scrollTo(app, element: photos); photos.tap()
-        let tile = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "照片，", "Photo,")).firstMatch
+        let tile = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
         if !tile.waitForExistence(timeout: 8) { capture(app, name: "job-photos-picker-state"); print(app.debugDescription) }
         XCTAssertTrue(tile.exists)
-        tile.tap()
+        XCTAssertTrue(app.frame.intersects(tile.frame))
+        tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let add = app.buttons.matching(NSPredicate(format: "label IN %@", ["添加", "Add", "完成", "Done"])).firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
@@ -545,9 +552,43 @@ final class LocalTrackerFlowUITests: XCTestCase {
     }
 
     @MainActor
-    private func scrollTo(_ app: XCUIApplication, element: XCUIElement) {
-        for _ in 0..<14 where !element.isHittable { app.swipeUp() }
-        XCTAssertTrue(element.isHittable)
+    private func scrollTo(_ app: XCUIApplication, element: XCUIElement, fromTop: Bool = false, fullyVisible: Bool = false) {
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        func bounds() -> (CGFloat, CGFloat) {
+            let top = app.navigationBars.allElementsBoundByIndex.last(where: { $0.isHittable })?.frame.maxY ?? 64
+            let tab = app.tabBars.allElementsBoundByIndex.first(where: { $0.isHittable })?.frame.minY ?? app.frame.maxY
+            let keyboard = app.keyboards.firstMatch
+            let keyboardTop = keyboard.exists && keyboard.frame.height > 0 ? keyboard.frame.minY : app.frame.maxY
+            return (top, min(tab, keyboardTop))
+        }
+        func drag(down: Bool, distance: CGFloat = 100) {
+            let (top, bottom) = bounds()
+            let mid = (top + bottom) / 2
+            let amount = min(distance, max(30, (bottom - top) / 3))
+            origin.withOffset(CGVector(dx: app.frame.width - 8, dy: mid + (down ? -amount : amount)))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: app.frame.width - 8, dy: mid + (down ? amount : -amount))))
+        }
+        if fromTop && !(element.exists && element.isHittable) {
+            for _ in 0..<5 { drag(down: true, distance: 160) }
+        }
+        for _ in 0..<35 {
+            let (top, bottom) = bounds()
+            if element.exists && element.isHittable {
+                let fits = fullyVisible && element.frame.height < bottom - top - 8
+                    ? element.frame.minY >= top + 4 && element.frame.maxY <= bottom - 4
+                    : element.frame.midY > top && element.frame.midY < bottom
+                if fits { return }
+            }
+            drag(down: element.exists && element.frame.minY < top)
+        }
+        capture(app, name: "unreachable-" + element.identifier)
+        XCTFail("Cannot scroll to visible row: " + element.identifier)
+    }
+
+    @MainActor
+    private func resumeAddButton(_ app: XCUIApplication) -> XCUIElement {
+        let toolbar = app.buttons.matching(identifier: "tracker.resumes.add.toolbar").firstMatch
+        return toolbar.exists ? toolbar : app.buttons["添加新简历"]
     }
 
     @MainActor
@@ -560,7 +601,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     func testResumeDraftCanBeDiscardedAtAccessibilityTextSize() {
         let app = launchLocalApp(contentSize: "UICTContentSizeCategoryAccessibilityXXXL")
-        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        selectTab(app, identifier: "person.fill")
         let library = app.buttons["tracker.profile.resumes"]
         for _ in 0..<6 where !library.isHittable { app.swipeUp() }
         XCTAssertTrue(library.isHittable)
@@ -571,7 +612,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         if menu.exists {
             menu.tap()
             app.buttons["tracker.resumes.edit"].tap()
-        } else { app.buttons["tracker.resumes.add.toolbar"].tap() }
+        } else { resumeAddButton(app).tap() }
         let field = app.textFields["tracker.resumes.form.name"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         capture(app, name: "resume-form-accessibility-text")
@@ -579,14 +620,14 @@ final class LocalTrackerFlowUITests: XCTestCase {
         field.typeText("未保存的简历草稿")
         app.buttons["tracker.resumes.form.cancel"].tap()
         tapInnermostButton(app, identifier: "tracker.resumes.form.discard")
-        XCTAssertTrue(app.buttons["tracker.resumes.add.toolbar"].waitForExistence(timeout: 5))
+        XCTAssertTrue(resumeAddButton(app).waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["未保存的简历草稿"].exists)
     }
 
     @MainActor
     func testResumeLibraryAndFormRemainUsableInDarkAppearance() {
         let app = launchLocalApp()
-        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        selectTab(app, identifier: "person.fill")
         let appearance = app.buttons["tracker.profile.appearance"]
         for _ in 0..<6 where !appearance.isHittable { app.swipeUp() }
         appearance.tap()
@@ -600,7 +641,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tracker.resumes.menu.")).firstMatch
         if menu.exists {
             menu.tap(); app.buttons["tracker.resumes.edit"].tap()
-        } else { app.buttons["tracker.resumes.add.toolbar"].tap() }
+        } else { resumeAddButton(app).tap() }
         XCTAssertTrue(app.textFields["tracker.resumes.form.name"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["tracker.resumes.form.cancel"].isHittable)
         capture(app, name: "resume-form-dark")
@@ -616,7 +657,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let app = launchLocalApp()
         let token = String(UUID().uuidString.prefix(6))
         let name = "JoJoQA-" + token
-        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        selectTab(app, identifier: "person.fill")
         let library = app.buttons["tracker.profile.resumes"]
         XCTAssertTrue(library.waitForExistence(timeout: 5))
         library.tap()
@@ -627,7 +668,8 @@ final class LocalTrackerFlowUITests: XCTestCase {
             app.buttons["tracker.resumes.delete"].tap()
             tapAlertButton(app, identifier: "tracker.resumes.delete.confirm")
         }
-        app.buttons["tracker.resumes.add.toolbar"].tap()
+        let addResume = resumeAddButton(app).exists ? resumeAddButton(app) : app.buttons["添加新简历"]
+        scrollTo(app, element: addResume); addResume.tap()
         let save = app.buttons["tracker.resumes.form.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         XCTAssertFalse(save.isEnabled)
@@ -680,7 +722,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "PDF ·")).firstMatch.waitForExistence(timeout: 5))
         capture(app, name: "resume-replaced-library")
 
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
         app.buttons["tracker.add"].tap()
         app.textFields["tracker.form.company"].tap()
         app.textFields["tracker.form.company"].typeText(name)
@@ -705,7 +747,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         capture(app, name: "resume-pdf-linked-job-preview")
         app.buttons["tracker.resumes.preview.done"].tap()
         app.terminate(); app.launch()
-        app.tabBars.buttons.element(boundBy: 0).tap()
+        selectTab(app, identifier: "house.fill")
         searchForRecord(app, name: name)
         app.staticTexts[name].firstMatch.tap()
         for _ in 0..<8 where !preview.isHittable { app.swipeUp() }
@@ -715,7 +757,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         app.buttons["tracker.resume.unlink"].tap()
         XCTAssertTrue(select.waitForExistence(timeout: 5))
         XCTAssertFalse(preview.exists)
-        app.tabBars.buttons.element(boundBy: app.tabBars.buttons.count - 1).tap()
+        selectTab(app, identifier: "person.fill")
         if library.waitForExistence(timeout: 2) { library.tap() }
         let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tracker.resumes.menu.")).firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
@@ -730,27 +772,34 @@ final class LocalTrackerFlowUITests: XCTestCase {
     private func chooseLocalFile(_ app: XCUIApplication, filename: String, selectedPrefix: String = "tracker.resumes.form.remove", multiple: Bool = false) {
         let tabs = app.tabBars["DOC.browsingModeTabBar"]
         XCTAssertTrue(tabs.waitForExistence(timeout: 10))
-        let browse = tabs.buttons["浏览"]
-        if !browse.isSelected { browse.tap() }
-        let local = app.cells["DOC.sidebar.item.我的iPhone"]
-        // 文件面板会保留上次滚动位置；回到“浏览”根目录后明确进入本机位置。
-        if !local.waitForExistence(timeout: 2) { browse.tap() }
-        XCTAssertTrue(local.waitForExistence(timeout: 5))
-        local.tap()
-        // 系统“文件”隐藏扩展名；匹配实际文件格的名称和类型组合。
-        let stem = (filename as NSString).deletingPathExtension
-        let file = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", stem + ",")).firstMatch
-        if !file.waitForExistence(timeout: 10) { capture(app, name: "resume-file-picker-state"); print(app.debugDescription) }
-        XCTAssertTrue(file.exists)
-        for _ in 0..<4 {
-            let iconY = file.frame.minY + file.frame.height * 0.22
-            if file.isHittable && iconY < tabs.frame.minY - 12 { break }
-            app.swipeUp()
+        let localRoot = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "DOC.browsingRoot Source: com.apple.FileProvider.LocalStorage")).firstMatch
+        if !localRoot.exists {
+            let browse = tabs.buttons["浏览"]
+            if !browse.isSelected { browse.tap() }
+            let local = app.cells["DOC.sidebar.item.我的iPhone"]
+            if !local.waitForExistence(timeout: 2) {
+                let back = app.navigationBars["FullDocumentManagerViewControllerNavigationBar"].buttons["BackButton"]
+                if back.exists { back.tap() }
+            }
+            XCTAssertTrue(local.waitForExistence(timeout: 5)); local.tap()
         }
-        XCTAssertTrue(file.isHittable)
-        XCTAssertLessThan(file.frame.minY + file.frame.height * 0.22, tabs.frame.minY - 12)
+        let stem = (filename as NSString).deletingPathExtension
+        let file = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", stem + ",", filename + ",")).firstMatch
+        for _ in 0..<8 where !file.exists { app.swipeUp() }
+        XCTAssertTrue(file.waitForExistence(timeout: 10))
+        let icon = file.images.firstMatch
+        for _ in 0..<10 {
+            let searchBottom = app.searchFields.firstMatch.exists ? app.searchFields.firstMatch.frame.maxY : 0
+            let top = max(app.navigationBars["FullDocumentManagerViewControllerNavigationBar"].frame.maxY, searchBottom) + 8
+            if icon.exists && icon.frame.midY > top && icon.frame.midY < tabs.frame.minY - 12 { break }
+            let direction: CGFloat = icon.frame.midY < top ? 1 : -1
+            let mid = (top + tabs.frame.minY) / 2
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            origin.withOffset(CGVector(dx: 8, dy: mid - direction * 55)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 8, dy: mid + direction * 55)))
+        }
         capture(app, name: "resume-file-choice-" + stem)
-        file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22)).tap()
+        XCTAssertTrue(icon.exists)
+        icon.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         if multiple {
             let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["打开", "Open"])).firstMatch
             if open.waitForExistence(timeout: 3) { open.tap() }
@@ -760,17 +809,49 @@ final class LocalTrackerFlowUITests: XCTestCase {
 
     @MainActor
     private func tapInnermostButton(_ app: XCUIApplication, identifier: String) {
-        let matches = app.buttons.matching(identifier: identifier)
+        let editor = app.descendants(matching: .any).matching(identifier: "tracker.stage.editor").firstMatch
+        let matches = identifier.hasPrefix("tracker.stage.node.") && editor.exists
+            ? editor.buttons.matching(identifier: identifier) : app.buttons.matching(identifier: identifier)
+        if identifier.hasPrefix("tracker.stage.node.") { scrollTo(app, element: matches.firstMatch) }
         XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 5))
-        matches.element(boundBy: matches.count - 1).tap()
+        // Detail and editor deliberately share StageTrack. Only the foreground
+        // sheet's live control may receive the tap, not a retained background row.
+        for _ in 0..<10 {
+            if let button = matches.allElementsBoundByIndex.last(where: { $0.isHittable }) {
+                button.tap(); return
+            }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        capture(app, name: "button-not-hittable-" + identifier)
+        XCTFail("No foreground tappable button: " + identifier)
+    }
+
+    @MainActor
+    private func selectTab(_ app: XCUIApplication, identifier: String) {
+        let tab = app.tabBars.buttons[identifier]
+        XCTAssertTrue(tab.waitForExistence(timeout: 5))
+        tab.tap()
+        if !NSPredicate(format: "selected == true").evaluate(with: tab) {
+            tab.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(tab.isSelected)
     }
 
     @MainActor
     private func searchForRecord(_ app: XCUIApplication, name: String) {
+        goHome(app)
         let search = app.textFields["tracker.search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
+        scrollTo(app, element: search, fullyVisible: true)
         search.tap()
-        search.typeText(name + "\n")
+        let keyboard = app.keyboards.firstMatch
+        if !keyboard.waitForExistence(timeout: 2) {
+            search.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "Search must have keyboard focus before typing")
+        let previous = search.value as? String ?? ""
+        let deleteCount = previous == search.placeholderValue ? 0 : previous.count
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: deleteCount) + name + "\n")
     }
 
     @MainActor
@@ -782,6 +863,163 @@ final class LocalTrackerFlowUITests: XCTestCase {
     }
 
     @MainActor
+    func testVisualMatrixLightDefault() { visualMatrix(style: "light", large: false) }
+    @MainActor
+    func testVisualMatrixDarkDefault() { visualMatrix(style: "dark", large: false) }
+    @MainActor
+    func testVisualMatrixLightMaximumText() { visualMatrix(style: "light", large: true) }
+    @MainActor
+    func testVisualMatrixDarkMaximumText() { visualMatrix(style: "dark", large: true) }
+
+    @MainActor
+    private func visualMatrix(style: String, large: Bool) {
+        let app = launchLocalApp(contentSize: large ? "UICTContentSizeCategoryAccessibilityXXXL" : nil)
+        let key = "matrix-" + style + (large ? "-maximum" : "-default")
+        selectTab(app, identifier: "person.fill")
+        let appearance = app.buttons["tracker.profile.appearance"]
+        scrollTo(app, element: appearance); appearance.tap()
+        app.buttons["tracker.appearance." + style].tap()
+        XCTAssertTrue(app.buttons["tracker.appearance." + style].isSelected)
+        app.navigationBars.buttons["BackButton"].tap()
+        capture(app, name: key + "-profile")
+        goHome(app)
+        // Only remove explicitly owned QA rows on these dedicated simulators.
+        let prefixes = ["MatrixQA-", "本地闭环验证-", "面试流程-", "归档闭环-", "备份往返-", "JD闭环-", "JoJoQA-"]
+        let search = app.textFields["tracker.search"]
+        scrollTo(app, element: search, fromTop: true); replaceInput(search, with: ""); search.typeText("\n")
+        for _ in 0..<20 {
+            if app.buttons["tracker.empty.add"].exists { break }
+            let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "更多操作，")).firstMatch
+            scrollTo(app, element: more, fromTop: true)
+            let name = String(more.label.dropFirst("更多操作，".count))
+            guard prefixes.contains(where: { name.hasPrefix($0) }) else {
+                XCTFail("Refusing to delete a row not owned by QA: " + name); return
+            }
+            more.tap(); app.buttons["删除"].tap(); tapAlertButton(app, identifier: "tracker.record.confirm")
+        }
+        XCTAssertTrue(app.buttons["tracker.empty.add"].exists)
+        capture(app, name: key + "-home-empty")
+        selectTab(app, identifier: "chart.pie.fill")
+        XCTAssertTrue(app.staticTexts["第一份记录，从这里开始"].waitForExistence(timeout: 5))
+        capture(app, name: key + "-review-empty")
+        goHome(app)
+        let names = (1...3).map { "MatrixQA-\($0)-长公司名称 International Opportunity" }
+        for name in names {
+            app.buttons["tracker.add"].tap()
+            let company = app.textFields["tracker.form.company"]
+            XCTAssertTrue(company.waitForExistence(timeout: 5)); company.tap(); company.typeText(name)
+            let done = app.buttons["tracker.form.keyboard.done"]
+            if done.exists { done.tap() }
+            let position = app.textFields["tracker.form.position"]
+            scrollTo(app, element: position); position.tap()
+            position.typeText("产品设计与 iOS Engineering · Long role title")
+            if done.exists { done.tap() }
+            app.buttons["tracker.form.save"].tap()
+            XCTAssertTrue(app.buttons["tracker.add"].waitForExistence(timeout: 5))
+        }
+        capture(app, name: key + "-three-saved-home")
+        selectTab(app, identifier: "chart.pie.fill")
+        capture(app, name: key + "-three-saved-review")
+        goHome(app); searchForRecord(app, name: names[0])
+        let record = app.staticTexts[names[0]].firstMatch
+        scrollTo(app, element: record); record.tap()
+        capture(app, name: key + "-detail")
+        let stage = app.buttons["tracker.detail.stage"]
+        scrollTo(app, element: stage, fromTop: true); stage.tap()
+        tapInnermostButton(app, identifier: "tracker.stage.node.applied")
+        guard let selectedNode = app.buttons.matching(identifier: "tracker.stage.node.applied").allElementsBoundByIndex.last(where: { $0.isHittable }) else {
+            XCTFail("Selected stage must remain hittable"); return
+        }
+        XCTAssertGreaterThanOrEqual(selectedNode.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(selectedNode.frame.height, 44)
+        XCTAssertTrue(selectedNode.isSelected)
+        XCTAssertFalse(selectedNode.label.isEmpty, "VoiceOver needs a stage label")
+        capture(app, name: key + "-stage-draft")
+        app.buttons["tracker.stage.cancel"].tap()
+        XCTAssertTrue(app.buttons["tracker.stage.cancel"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tracker.stage.node.saved"].isSelected, "取消不能改变当前阶段")
+        stage.tap(); tapInnermostButton(app, identifier: "tracker.stage.node.applied")
+        app.buttons["tracker.stage.save"].tap()
+        XCTAssertTrue(app.buttons["tracker.stage.save"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tracker.stage.node.applied"].isSelected)
+        let interview = app.buttons["tracker.detail.addInterview"]
+        scrollTo(app, element: interview, fromTop: true); interview.tap()
+        XCTAssertTrue(app.buttons["tracker.interview.save"].waitForExistence(timeout: 5))
+        capture(app, name: key + "-interview-editor")
+        for suffix in (large ? ["day", "start", "end"] : ["day"]) {
+            let control = app.descendants(matching: .any).matching(identifier: "tracker.interview." + suffix).firstMatch
+            scrollTo(app, element: control, fullyVisible: true)
+            XCTAssertGreaterThanOrEqual(control.frame.minX, app.frame.minX - 1)
+            XCTAssertLessThanOrEqual(control.frame.maxX, app.frame.maxX + 1)
+            capture(app, name: key + "-interview-" + suffix)
+        }
+        app.navigationBars.buttons["取消"].tap()
+        XCTAssertTrue(app.buttons["tracker.interview.save"].waitForNonExistence(timeout: 5))
+        for _ in 0..<2 {
+            app.terminate(); app.launch(); goHome(app)
+            searchForRecord(app, name: names[0])
+            let row = app.staticTexts[names[0]].firstMatch
+            scrollTo(app, element: row); row.tap()
+            let persistedStage = app.buttons["tracker.stage.node.applied"]
+            scrollTo(app, element: persistedStage)
+            XCTAssertTrue(persistedStage.isSelected, "保存后两次重启保持阶段")
+        }
+        scrollTo(app, element: interview, fromTop: true); interview.tap()
+        app.buttons["tracker.interview.save"].tap()
+        XCTAssertTrue(app.buttons["tracker.interview.save"].waitForNonExistence(timeout: 5))
+        let savedInterview = app.staticTexts["视频面试"].firstMatch
+        scrollTo(app, element: savedInterview); savedInterview.tap()
+        let result = app.buttons["tracker.interview.result"]
+        scrollTo(app, element: result); result.tap()
+        for choice in ["pending", "success", "failure", "none"] {
+            let button = app.buttons["tracker.interview.result.choice." + choice]
+            scrollTo(app, element: button, fullyVisible: true)
+            XCTAssertTrue(button.isHittable)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.minX, app.frame.minX - 1)
+            XCTAssertLessThanOrEqual(button.frame.maxX, app.frame.maxX + 1)
+            if choice == "success" || (large && choice == "none") {
+                capture(app, name: key + "-result-choices-" + choice)
+            }
+        }
+        app.buttons["tracker.interview.result.cancel"].tap()
+        XCTAssertTrue(app.buttons["tracker.interview.result.cancel"].waitForNonExistence(timeout: 5))
+        let unchangedResult = app.staticTexts["tracker.interview.result.value"]
+        scrollTo(app, element: unchangedResult)
+        XCTAssertEqual(unchangedResult.label, "无结果", "取消不能写入面试结果")
+        selectTab(app, identifier: "chart.pie.fill")
+        capture(app, name: key + "-review-after-two-relaunches")
+        selectTab(app, identifier: "person.fill")
+        let intention = app.buttons["tracker.profile.intention"]
+        scrollTo(app, element: intention, fromTop: true); intention.tap()
+        capture(app, name: key + "-intention")
+        scrollTo(app, element: app.textFields["tracker.intention.salary.max"], fullyVisible: true)
+        capture(app, name: key + "-intention-salary")
+        app.buttons["tracker.intention.cancel"].tap()
+        let library = app.buttons["tracker.profile.resumes"]
+        scrollTo(app, element: library); library.tap()
+        capture(app, name: key + "-resumes")
+        app.navigationBars.buttons["BackButton"].tap()
+        let about = app.buttons["tracker.profile.about"].exists ? app.buttons["tracker.profile.about"] : app.staticTexts["关于我们"]
+        scrollTo(app, element: about); about.tap()
+        XCTAssertTrue(app.images["JobPal · JoJo信笺伙伴"].waitForExistence(timeout: 5))
+        capture(app, name: key + "-approved-envelope-logo")
+        app.navigationBars.buttons["BackButton"].tap()
+        scrollTo(app, element: appearance); appearance.tap()
+        app.buttons["tracker.appearance.system"].tap()
+    }
+
+    @MainActor
+    private func goHome(_ app: XCUIApplication) {
+        selectTab(app, identifier: "house.fill")
+        for _ in 0..<4 where !app.buttons["tracker.add"].isHittable {
+            let back = app.navigationBars.buttons["BackButton"].firstMatch
+            if back.exists { back.tap() } else { break }
+        }
+        XCTAssertTrue(app.buttons["tracker.add"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     private func launchLocalApp(contentSize: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
@@ -790,11 +1028,14 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let skip = app.buttons["onboarding.skip"]
         if skip.waitForExistence(timeout: 3) { skip.tap() }
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 8))
+        selectTab(app, identifier: "house.fill")
         return app
     }
 
     @MainActor
     private func capture(_ app: XCUIApplication, name: String) {
+        // Native modal animations can finish after their controls enter the AX tree.
+        Thread.sleep(forTimeInterval: 0.5)
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways

@@ -23,7 +23,7 @@ struct JobStageEditor: View {
             Form {
                 Section {
                     Text(job.companyName).font(.headline)
-                    Text(job.position).foregroundStyle(.secondary)
+                    Text(job.position).foregroundStyle(Color.secondaryText)
                 }
                 Section("jojo.interview.stage.current".localized) {
                     StageTrack(job: job, stage: stage, customStageID: customStageID) { selected, custom in
@@ -31,15 +31,17 @@ struct JobStageEditor: View {
                         customStageID = custom
                     }
                     Text("点选只修改草稿，保存后生效；回退保留面试、附件和历史。")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Color.secondaryText)
 
                 }
             }
+            .accessibilityIdentifier("tracker.stage.editor")
             .navigationTitle("jojo.interview.stage".localized)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("common.cancel".localized) { dismiss() }
+                        .accessibilityIdentifier("tracker.stage.cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("jojo.interview.stage.save".localized) {
