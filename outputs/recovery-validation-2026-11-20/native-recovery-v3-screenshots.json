@@ -1,0 +1,82 @@
+[
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-restored-after-relaunch_0_FAD60AE4-58C3-497D-B890-4574A5290F22.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3-attachments/9E70B356-62D3-4551-AA0E-F8A33578C7C9.png",
+    "sha256": "5c5d6a84d565e81f64884819caa036831583535b5038adcf0c72c60dfdcaa600",
+    "file": "screenshots/native-recovery-v3/9E70B356-62D3-4551-AA0E-F8A33578C7C9.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-restored-record-visible_0_5A8D7C9D-A861-48AB-BD0D-AD8F40896C50.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3-attachments/47B31645-EFC4-4DDB-BF58-44C61DD4AD39.png",
+    "sha256": "5c5d6a84d565e81f64884819caa036831583535b5038adcf0c72c60dfdcaa600",
+    "file": "screenshots/native-recovery-v3/47B31645-EFC4-4DDB-BF58-44C61DD4AD39.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-replacement-before-real-confirmation_0_C1CD5D09-C20C-4200-8F86-F9EB51B3C01B.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3-attachments/5F1CFB2D-378A-4067-B0CE-208F902A03F8.png",
+    "sha256": "7095a577f03a3b1fdfc9b62b769618513b6b9fe1f3b7ae32d528324c851a81b2",
+    "file": "screenshots/native-recovery-v3/5F1CFB2D-378A-4067-B0CE-208F902A03F8.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-raw-original-before-real-save_0_7C066B86-996D-4893-9A58-E5E476256A0B.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3-attachments/63FE23F4-B688-4C7E-AA53-E93E45214A46.png",
+    "sha256": "7b0ea67dd94bc964e504a984f7bb136e0acc529b237134a5b12e4d6e16f705a7",
+    "file": "screenshots/native-recovery-v3/63FE23F4-B688-4C7E-AA53-E93E45214A46.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-raw-native-default-filename_0_FAA86F94-C602-4DA1-96B0-F67743EB4218.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3-attachments/D655F4C7-755F-4C4A-A1DE-2A563C6968BF.png",
+    "sha256": "7b0ea67dd94bc964e504a984f7bb136e0acc529b237134a5b12e4d6e16f705a7",
+    "file": "screenshots/native-recovery-v3/D655F4C7-755F-4C4A-A1DE-2A563C6968BF.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-replacement-before-cancel_0_76DD1492-AE1C-4A10-A0F1-B3A57D8BF0C4.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3-attachments/ED4E6B2E-FE85-44FC-AE7C-BCB61E4D8690.png",
+    "sha256": "7095a577f03a3b1fdfc9b62b769618513b6b9fe1f3b7ae32d528324c851a81b2",
+    "file": "screenshots/native-recovery-v3/ED4E6B2E-FE85-44FC-AE7C-BCB61E4D8690.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-valid-replacement-preview_0_A5F95D81-A034-47B6-8889-067628E6FE9B.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3-attachments/A1F0F671-1D9A-4ECC-BB22-8CB0DC99CCBA.png",
+    "sha256": "cc8e74e50d6321fffae801a1c6b856ed033e80c00a4deebde6edc0c34b21ec65",
+    "file": "screenshots/native-recovery-v3/A1F0F671-1D9A-4ECC-BB22-8CB0DC99CCBA.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-invalid-file-feedback_0_0CE101E1-CF24-4EC2-9211-11F9F1C137AE.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3-attachments/D09C264E-C3EF-4533-AFB9-98E5EA13CED5.png",
+    "sha256": "f9183e3f032ac2b41685ec660ad9b249d1426d47d73985def93f3abb500c8f57",
+    "file": "screenshots/native-recovery-v3/D09C264E-C3EF-4533-AFB9-98E5EA13CED5.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-raw-export-before-cancel_0_0016D2C6-AEAF-4D10-8987-C98A8D75BC75.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3-attachments/D1CA748A-C847-4C9B-BA5A-0EC169C227A7.png",
+    "sha256": "8733f74bdf962b0104591ed50a4dd42c347e3db158451790f2344ec6439c629b",
+    "file": "screenshots/native-recovery-v3/D1CA748A-C847-4C9B-BA5A-0EC169C227A7.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-original-corruption-protected_0_905D3DC9-142C-4053-8771-2042CD5C75A0.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v3-attachments/E75DB507-C087-4376-9701-5080C3F395A6.png",
+    "sha256": "7186c64de84b3c6d9c07fbd923dc8bd27891b38b134f8b6b1179ff92d47ebc8f",
+    "file": "screenshots/native-recovery-v3/E75DB507-C087-4376-9701-5080C3F395A6.png"
+  }
+]

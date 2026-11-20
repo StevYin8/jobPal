@@ -1,0 +1,26 @@
+{
+  "original_native_frames_checked": [
+    {
+      "file": "screenshots/native-recovery-v3/9E70B356-62D3-4551-AA0E-F8A33578C7C9.png",
+      "name": "recovery-restored-after-relaunch_0_FAD60AE4-58C3-497D-B890-4574A5290F22.png",
+      "sha256": "5c5d6a84d565e81f64884819caa036831583535b5038adcf0c72c60dfdcaa600"
+    },
+    {
+      "file": "screenshots/native-recovery-v3/5F1CFB2D-378A-4067-B0CE-208F902A03F8.png",
+      "name": "recovery-replacement-before-real-confirmation_0_C1CD5D09-C20C-4200-8F86-F9EB51B3C01B.png",
+      "sha256": "7095a577f03a3b1fdfc9b62b769618513b6b9fe1f3b7ae32d528324c851a81b2"
+    },
+    {
+      "file": "screenshots/native-recovery-v3/D655F4C7-755F-4C4A-A1DE-2A563C6968BF.png",
+      "name": "recovery-raw-native-default-filename_0_FAA86F94-C602-4DA1-96B0-F67743EB4218.png",
+      "sha256": "7b0ea67dd94bc964e504a984f7bb136e0acc529b237134a5b12e4d6e16f705a7"
+    },
+    {
+      "file": "screenshots/native-recovery-v3/E75DB507-C087-4376-9701-5080C3F395A6.png",
+      "name": "recovery-original-corruption-protected_0_905D3DC9-142C-4053-8771-2042CD5C75A0.png",
+      "sha256": "7186c64de84b3c6d9c07fbd923dc8bd27891b38b134f8b6b1179ff92d47ebc8f"
+    }
+  ],
+  "observation": "Unreadable count and protective warning are visible; normal full export is disabled. Real destructive confirmation states its removal scope. Native default raw-file save is visible; restored record appears after relaunch.",
+  "limits": "Only these four unmodified native viewports checked; no complete recovery-state/size/theme visual certification."
+}

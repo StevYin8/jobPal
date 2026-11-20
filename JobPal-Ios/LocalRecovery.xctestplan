@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "id": "D7D70FAD-5297-4A28-9364-1E9227AC4E98",
+      "name": "NativeLocalRecovery",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()"
+      ]
+    }
+  ],
+  "version": 1
+}

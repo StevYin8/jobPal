@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "id": "5B2582A2-1BC1-4530-BC53-943FCF4C2C58",
+      "name": "NativeExistingJDPreviews",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "LocalJDOrderUITests/testExistingTwoImagePreviewsAreReachable()"
+      ]
+    }
+  ],
+  "version": 1
+}

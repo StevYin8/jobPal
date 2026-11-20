@@ -1,0 +1,18 @@
+{
+  "product_source": "Private preview-presentation candidate based on c276412",
+  "job_id": "48B73307-B5D2-44DF-811F-CB38185C9A57",
+  "image_count": 2,
+  "actual_persisted_image_sha256_order": [
+    "1c462b068634d5f185168b6c4e23ba4a4d2e1f95faad6b025cdcddca6a7896a6",
+    "b005b8403dbb40a2eba1844f98a1a216a660435e62fa0d52748f19e5a46952b1"
+  ],
+  "expected_input_order": [
+    "B",
+    "A"
+  ],
+  "persisted_order_matches_saved_up_action": true,
+  "down_action_discard_did_not_change_saved_order_after_relaunch": true,
+  "original_two_input_files_byte_identical": true,
+  "all_preexisting_own_job_ids_retained": true,
+  "verification_utc": "2026-11-20T14:40:49.999814+00:00"
+}

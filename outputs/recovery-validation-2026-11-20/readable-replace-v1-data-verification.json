@@ -1,0 +1,8 @@
+{
+  "actual_restored_count": 1,
+  "record_ids_equal_original_real_export_fixture": true,
+  "extra_ui_created_qa_record_absent_after_confirmed_replacement": true,
+  "prior_80_byte_raw_export_sha256_unchanged": true,
+  "case_scope": "Cancel retains both records across relaunch; actual confirmation produces completion alert and replaces the extra owned record; no direct preference write.",
+  "timestamp": "2026-11-20T14:23:21.479756+00:00"
+}

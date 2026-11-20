@@ -1,0 +1,16 @@
+{
+  "run": "resume-missing-v1",
+  "result": "1/0/0",
+  "same_resume_id": "1EB6E0D1-274C-4AA8-8936-9AC0BCA3B6E1",
+  "same_name": "Recovery Resume B",
+  "still_only_default": true,
+  "replacement_file_sha256": "12ebc4280d6558e2d159c0a39ec63defa1de39e9189097b138d1480c73178e79",
+  "other_resume_attachment_unchanged": true,
+  "preexisting_job_ids_unchanged": true,
+  "original_provider_inputs_unchanged": {
+    "Recovery-QA-LegacyResumes.json": "aed76091ccf568b312192a0cfe3096aca193a97d059c90a898993f5c5ffc1dc0",
+    "Recovery-QA-Resume-Replacement.txt": "12ebc4280d6558e2d159c0a39ec63defa1de39e9189097b138d1480c73178e79"
+  },
+  "missing_original_bytes_preserved_outside_app": "5ae75ee3d1780054d5be822b20c5f404b43b3010e7e7853b9db037feffadbbe7",
+  "scope": "Actual PDF rejection, replacement draft discard, missing-state retention, real Save and relaunch; no live record or paid state injection."
+}

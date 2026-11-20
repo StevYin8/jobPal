@@ -1,0 +1,19 @@
+{
+  "run": "resume-history-v1",
+  "result": "1/0/0",
+  "actual_default_id": "1EB6E0D1-274C-4AA8-8936-9AC0BCA3B6E1",
+  "attachments": [
+    {
+      "resume_id": "E984560F-08FB-4EF2-BB99-3ACE2FCAE3B8",
+      "file": "Backup-1B822FEB-5FBA-45AA-88D6-1D8C7900B9C1-Recovery-Resume-A.txt",
+      "sha256": "c8415e161e23b0d1d19938b420f8b55b6cf027f4ba664d80deb305605d8fe680"
+    },
+    {
+      "resume_id": "1EB6E0D1-274C-4AA8-8936-9AC0BCA3B6E1",
+      "file": "Backup-60DC4EF7-A425-4106-A4E8-12CE7C5FEA53-Recovery-Resume-B.txt",
+      "sha256": "5ae75ee3d1780054d5be822b20c5f404b43b3010e7e7853b9db037feffadbbe7"
+    }
+  ],
+  "preexisting_job_ids_unchanged": true,
+  "scope": "Historical input restored through native UI; default and bytes verified after relaunch. Does not validate paid add capacity."
+}

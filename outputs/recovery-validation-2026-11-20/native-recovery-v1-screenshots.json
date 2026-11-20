@@ -1,0 +1,26 @@
+[
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-native-file-picker-unresolved_0_207FBA5E-7A0A-4838-8552-6B5561987336.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v1-attachments/B56BC140-5655-47E1-A0F9-0B747387B3D5.png",
+    "sha256": "3b5363bd3502e2865e153680efacf398ad743b31ff978381c8a1a2a654cb4da5",
+    "file": "screenshots/native-recovery-v1/B56BC140-5655-47E1-A0F9-0B747387B3D5.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-raw-export-before-cancel_0_21566702-D49F-4CDD-B235-B54C943CE03C.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v1-attachments/F54F6482-C048-4012-8F38-C620B9A50F36.png",
+    "sha256": "dded366600d5badc565cec13ba2e4c79a383ecde7b67c9d0de2e7a8759f5c703",
+    "file": "screenshots/native-recovery-v1/F54F6482-C048-4012-8F38-C620B9A50F36.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testCorruptStoreExportsOriginalAndReplacementCanCancelThenRecover()",
+    "name": "recovery-original-corruption-protected_0_A057DF83-2D0D-4C60-8DEF-4F5D8ECBE93A.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v1-attachments/84EB1907-8A20-4370-A90A-E0DAA78CCFA3.png",
+    "sha256": "ad20c8ef0ba18f78382152c3d432d801c6f7e8ede85d2713638537dfbc7a97fb",
+    "file": "screenshots/native-recovery-v1/84EB1907-8A20-4370-A90A-E0DAA78CCFA3.png"
+  }
+]

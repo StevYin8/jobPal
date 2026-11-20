@@ -1,0 +1,32 @@
+{
+  "source_revision_for_product": "c2764128f33569b6f322c8e90405acc82a00b907",
+  "source_manifest": "compiled-source-v1-sha256.json",
+  "build_command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test-without-building",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/Project/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "LocalRecovery",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=2484E5A9-FDD9-45AE-832A-7819762FFF50",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/DerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v2.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/native-recovery-v2.xcresult",
+  "private_test_or_plan_files_changed_after_compile": [
+    "Project/JobPal-Ios/JobPal.xcodeproj/xcshareddata/xcschemes/JobPal.xcscheme",
+    "Project/JobPal-Ios/JobPalUITests/LocalRecoveryUITests.swift"
+  ],
+  "scope": "Same frozen product and test binary; inputs now in actual native Files provider root. Prior failed bundle retained; no preference reset or fake business outcomes.",
+  "isolated_device": "2484E5A9-FDD9-45AE-832A-7819762FFF50"
+}
