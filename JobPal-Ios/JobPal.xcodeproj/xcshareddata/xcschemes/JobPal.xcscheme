@@ -34,6 +34,10 @@
          </TestPlanReference>
          <TestPlanReference reference="container:Membership.xctestplan" default="NO">
          </TestPlanReference>
+         <TestPlanReference reference="container:SystemCalendarAllowed.xctestplan" default="NO">
+         </TestPlanReference>
+         <TestPlanReference reference="container:SystemCalendarDenied.xctestplan" default="NO">
+         </TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

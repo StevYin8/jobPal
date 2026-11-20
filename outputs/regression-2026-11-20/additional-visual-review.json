@@ -1,0 +1,92 @@
+{
+  "checked_utc": "2026-11-20T11:16:37.681769+00:00",
+  "product_revision": "141179c14b56414b605d0823d1e561b75adbf70a",
+  "method": "Direct visual inspection of unmodified native XCTest PNGs",
+  "scope": "12 additional specified frames, plus prior limited notes. No claim of full-page, every-state, VoiceOver or real-device approval. Language screenshots are reported separately.",
+  "frames": [
+    {
+      "run": "se-matrix-v2",
+      "file": "screenshots/se/se-matrix-v2/621F11FD-C31C-4A35-BCA0-9970C5DC0A7E.png",
+      "source_name": "matrix-dark-maximum-review-after-two-relaunches_0_9EEEC9EC-0B9F-47B4-B4C0-B10955E18302.png",
+      "sha256": "71e632767cd3e2d784818de83d8b9c4dce5a7a5658f6deff4591eae2e9f4f656",
+      "observation": "SE dark maximum review: title/date range and section label wrap. This image predates localization changes."
+    },
+    {
+      "run": "se-matrix-v2",
+      "file": "screenshots/se/se-matrix-v2/64A7E427-BB6F-4390-B5EC-1FAE21168F23.png",
+      "source_name": "matrix-dark-maximum-interview-end_0_CA454898-475E-4979-8B11-CC78F3088E49.png",
+      "sha256": "fdff03fb5be7b3f76259cb86464b9a87057fc1931a77fe8190fa8917426d06eb",
+      "observation": "SE dark maximum: end-time wheels and interview type visible after scrolling."
+    },
+    {
+      "run": "se-matrix-v2",
+      "file": "screenshots/se/se-matrix-v2/2C07339A-D320-4177-A6D5-C9C53B9AA9CE.png",
+      "source_name": "matrix-dark-maximum-interview-start_0_B8FEE4D0-2679-4C49-A1E2-46801659DD0E.png",
+      "sha256": "211b68b66109ba338e04b118d307dd0274258e9f822cff08028f8938a18f1866",
+      "observation": "SE dark maximum: start-time wheels and end-time heading visible inside viewport."
+    },
+    {
+      "run": "se-matrix-v2",
+      "file": "screenshots/se/se-matrix-v2/405F8377-572C-4CA7-B40D-1E04C66720EF.png",
+      "source_name": "matrix-dark-maximum-interview-editor_0_C58D5B50-77C1-4ADA-8653-1C57060FF979.png",
+      "sha256": "a7e30dbe3436cf90fdc3807d7c4fef103c38cbf34972ceea9c82673cf8c6de44",
+      "observation": "SE dark maximum: long company text wraps; navigation cancel/save visible."
+    },
+    {
+      "run": "se-matrix-v2",
+      "file": "screenshots/se/se-matrix-v2/3B828CA5-211E-4F9D-9EF3-8DAD909A0240.png",
+      "source_name": "matrix-light-maximum-stage-draft_0_0E961CED-9117-4B0A-A6DD-6A5FB74C7137.png",
+      "sha256": "13dcac9b627264398e0ea0edba49cd9ca7fc33d4f93504f7abf762a77fd4dcb4",
+      "observation": "SE light maximum stage draft: applied selection distinct, cancel/save visible, explanation wraps. Track is horizontally scrollable."
+    },
+    {
+      "run": "se-matrix-v2",
+      "file": "screenshots/se/se-matrix-v2/AE16D8EB-2321-4155-ACA9-DB8C36F0AEA9.png",
+      "source_name": "matrix-light-maximum-detail_0_4CC37E7A-2C61-4BF0-9061-F18F408558A7.png",
+      "sha256": "73f1d2903962311a2ad8da32e28fb232575971d1d3a85aeb1d485a91f8162a5f",
+      "observation": "SE light maximum detail: long company and role wrap vertically; edit/back visible. Lower content requires scrolling."
+    },
+    {
+      "run": "se-matrix-v2",
+      "file": "screenshots/se/se-matrix-v2/E3F45179-075E-4591-BE53-81D05A444C9B.png",
+      "source_name": "matrix-light-maximum-three-saved-home_0_845D331D-9F33-4C11-A7C5-26336E9637D4.png",
+      "sha256": "404a8706e5d23688c12e9db21b2e3d5b31273d4c6b40198999867e79c87e9fdc",
+      "observation": "SE light maximum home: company wraps, including long English words; more/add and tab bar visible. Large text requires vertical scrolling."
+    },
+    {
+      "run": "se-query-retry-v1",
+      "file": "screenshots/se/se-query-retry-v1/C1DDF6E4-7700-4460-B144-46F377F7F11A.png",
+      "source_name": "matrix-dark-default-profile_0_B80723D3-76CA-4F62-9259-01C51AD0C1D0.png",
+      "sha256": "22756541308b8e5805e20ecaff4d84904d0bc967cc8ed4c627d5309f44a4b0ec",
+      "observation": "SE dark default: settings rows and four tab labels readable."
+    },
+    {
+      "run": "full-v3",
+      "file": "screenshots/regular/full-v3/0BCCAFF2-AFFA-4CA2-92B2-A0EF0EC417D1.png",
+      "source_name": "matrix-dark-default-stage-draft_0_BAD58C0B-F145-4F6E-A112-F315C6148C51.png",
+      "sha256": "5b717df97a431e602580266f7d72e9060bb5c233bd078ddbcce25a9fa8084452",
+      "observation": "Regular dark default stage draft: applied selection, explicit save/cancel and draft explanation readable."
+    },
+    {
+      "run": "full-v3",
+      "file": "screenshots/regular/full-v3/A93B311B-FAFC-49F8-8473-3071B438FF2A.png",
+      "source_name": "matrix-light-default-detail_0_CC0BF0DA-C91B-4EC9-B8A8-3A035C6EF459.png",
+      "sha256": "6e3a009834db9f3d1a284387900a68d5dd1af77a42fbf0d033d37e790051dea2",
+      "observation": "Regular light default detail: summary, stage track, next action and interview section readable. Right edge indicates horizontal stage continuation."
+    },
+    {
+      "run": "full-v3",
+      "file": "screenshots/regular/full-v3/A4AEAA97-DEA0-44AC-B9D6-91BCDFB710F4.png",
+      "source_name": "matrix-light-maximum-stage-draft_0_2DA9C1F1-20BA-43FD-8193-6C9DD4B2175E.png",
+      "sha256": "0eebb73de939e82150c60b47eb135a20abeb8dcbd202611b4cba20358be05706",
+      "observation": "Regular light maximum draft: applied selection, save/cancel and explanatory text visible. Horizontal stage continuation is intentional."
+    },
+    {
+      "run": "full-v3",
+      "file": "screenshots/regular/full-v3/34F7042F-6FC4-4902-8F4F-1E36D13A47F7.png",
+      "source_name": "matrix-light-maximum-detail_0_4EE5723B-B53C-4722-B32A-2409BDBC5956.png",
+      "sha256": "4029632bacc41093e2353ca0b3dc88d2823d15a1ec082a0170dc8a46025a8d0f",
+      "observation": "Regular light maximum detail: long company/role wrap, edit/back visible; lower record details require scrolling."
+    }
+  ]
+}

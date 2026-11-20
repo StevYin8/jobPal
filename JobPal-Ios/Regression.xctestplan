@@ -29,7 +29,9 @@
       "skippedTests": [
         "LocalTrackerFlowUITests/testLocalStoreKitCatalogFailureRetryPurchaseFailureAndPending()",
         "LocalTrackerFlowUITests/testLocalStoreKitNativePurchaseCanBeCancelled()",
-        "LocalTrackerFlowUITests/testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft()"
+        "LocalTrackerFlowUITests/testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft()",
+        "LocalTrackerFlowUITests/testSystemCalendarGrantCancelSaveAndDuplicateCopyWarning()",
+        "LocalTrackerFlowUITests/testSystemCalendarDenialKeepsInterviewAndCanRetry()"
       ]
     }
   ],

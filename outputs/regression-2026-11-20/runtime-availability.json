@@ -9,5 +9,12 @@
   "index_sha256": "04ea4e3a5121d922496ed3fa44ea0bc6dbd4932d15c9dea5b8b7d6c7bdcfd4db",
   "index_matching_ios_26_6_entries": 0,
   "installed_or_changed_runtime": false,
-  "scope": "Availability in installed Xcode CLI and fetched public index; not a claim of worldwide availability. StoreKit Code 3 remains unresolved."
+  "scope": "Availability in installed Xcode CLI and fetched public index; not a claim of worldwide availability. StoreKit Code 3 remains unresolved.",
+  "ios_18_5_alternative": {
+    "arm64_download": "CLI reported arm64Only unavailable",
+    "universal_download": "CLI reported universal unavailable",
+    "downloaded_payloads": 0,
+    "installed_runtime": false,
+    "purpose": "Possible supported alternate environment for native StoreKit tests, not proven to resolve Code3."
+  }
 }

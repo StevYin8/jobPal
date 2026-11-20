@@ -1,0 +1,30 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "mail-owned-cleanup-after_0_B3BCF861-26A4-4E88-8F0B-DD9E2C54A82E.png",
+    "file": "screenshots/cleanup-waits-v2/A129FC03-6CE7-4FA5-B472-DCBADF8A0726.png",
+    "sha256": "6276bd3a4e8421ee1b4dce650c448134f8e8a3ca0a55868127e9acb5335cd9e9",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/system-permissions-2026-11-20/cleanup-waits-v2.xcresult"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "empty-action-dark-default_0_1DA1379D-D80A-4909-835A-AB398D1D4517.png",
+    "file": "screenshots/cleanup-waits-v2/A63DAE69-8091-46BC-8EBA-142915647833.png",
+    "sha256": "99a38102fa8da371e75060ee9a94d0f1fb62f32b2f43adf21df8dabf1ea66683",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/system-permissions-2026-11-20/cleanup-waits-v2.xcresult"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "empty-action-light-default_0_EEA54B84-36AF-486F-B0BE-2A7D02A989AE.png",
+    "file": "screenshots/cleanup-waits-v2/F218EA64-FB40-44AE-B925-88903EAB52F5.png",
+    "sha256": "e7f72b292f8d113bbcfc6760ebef9a613efafd0de045c44a1b595905e7d54a1f",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/system-permissions-2026-11-20/cleanup-waits-v2.xcresult"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "mail-owned-cleanup-before_0_434DD098-0305-4E8F-A76D-BF4D3A54A7CC.png",
+    "file": "screenshots/cleanup-waits-v2/2885BE94-CC55-4B5F-9F69-02FF2E62DC18.png",
+    "sha256": "9411b45410a8752553ac44cf684b65c70423734b7f2461a69a2016e298091697",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/system-permissions-2026-11-20/cleanup-waits-v2.xcresult"
+  }
+]

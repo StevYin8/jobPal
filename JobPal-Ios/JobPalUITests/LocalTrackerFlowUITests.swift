@@ -1021,9 +1021,18 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     private func tapAlertButton(_ app: XCUIApplication, identifier: String) {
         let matches = app.alerts.buttons.matching(identifier: identifier)
-        XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 5))
+        guard matches.firstMatch.waitForExistence(timeout: 5) else {
+            capture(app, name: "missing-confirmation-" + identifier)
+            let hierarchy = XCTAttachment(string: app.debugDescription)
+            hierarchy.name = "missing-confirmation-hierarchy-" + identifier
+            hierarchy.lifetime = .keepAlways
+            add(hierarchy)
+            XCTFail("Expected native confirmation: " + identifier)
+            return
+        }
         // iOS 26 将 SwiftUI 警告操作暴露为嵌套按钮；点击内层实际操作。
         matches.element(boundBy: matches.count - 1).tap()
+        XCTAssertTrue(matches.firstMatch.waitForNonExistence(timeout: 5), "The previous confirmation must close before another action starts")
     }
 
     @MainActor
@@ -1471,6 +1480,16 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     func testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail() {
         let app = launchLocalApp()
+        for index in 1...3 {
+            app.buttons["tracker.add"].tap()
+            let company = app.textFields["tracker.form.company"]
+            XCTAssertTrue(company.waitForExistence(timeout: 5))
+            company.tap(); company.typeText("JoJoQA-Cleanup-row-\(index)-" + String(UUID().uuidString.prefix(6)))
+            let position = app.textFields["tracker.form.position"]
+            position.tap(); position.typeText("Cleanup QA")
+            app.buttons["tracker.form.save"].tap()
+            XCTAssertTrue(app.buttons["tracker.add"].waitForExistence(timeout: 5))
+        }
         selectTab(app, identifier: "envelope.fill")
         assertMailInboxVisible(app)
         let entry = app.buttons["tracker.mail.local.import"]
@@ -1536,7 +1555,8 @@ final class LocalTrackerFlowUITests: XCTestCase {
             for _ in 0..<20 {
                 // The conditional pending-updates link disappears after its
                 // last item is ignored, and UIKit may return to the inbox.
-                if empty.exists || app.navigationBars["邮件"].isHittable { break }
+                let inbox = app.navigationBars["邮件"]
+                if empty.exists || (inbox.exists && inbox.isHittable) { break }
                 let subjectPrefix = "tracker.mail.candidate.subject."
                 let owned = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@", subjectPrefix, "JoJoQA-")).firstMatch
                 scrollTo(app, element: owned)
@@ -1548,7 +1568,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
                 let ignoreID = ignore.identifier
                 ignore.tap()
                 XCTAssertTrue(app.buttons[ignoreID].waitForNonExistence(timeout: 5))
-                if empty.waitForExistence(timeout: 1) || app.navigationBars["邮件"].isHittable { break }
+                if empty.waitForExistence(timeout: 1) || (inbox.exists && inbox.isHittable) { break }
             }
         }
         for style in ["light", "dark"] {
@@ -1599,7 +1619,9 @@ final class LocalTrackerFlowUITests: XCTestCase {
             guard prefixes.contains(where: { name.hasPrefix($0) }) else {
                 XCTFail("Refusing to delete a row not owned by QA: " + name); return
             }
+            let removedIdentifier = more.identifier
             more.tap(); app.buttons["删除"].tap(); tapAlertButton(app, identifier: "tracker.record.confirm")
+            XCTAssertTrue(app.buttons[removedIdentifier].waitForNonExistence(timeout: 5), "The confirmed QA row must disappear before deleting the next row")
         }
         XCTFail("Owned QA cleanup did not reach the empty state")
     }
@@ -1750,6 +1772,92 @@ final class LocalTrackerFlowUITests: XCTestCase {
             if back.exists { back.tap() } else { break }
         }
         XCTAssertTrue(app.buttons["tracker.add"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testSystemCalendarGrantCancelSaveAndDuplicateCopyWarning() {
+        let app = launchLocalApp()
+        let name = createCalendarQAInterview(app)
+        let calendar = app.buttons["tracker.interview.calendar"]
+        scrollTo(app, element: calendar, fromTop: true); calendar.tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let permission = springboard.alerts.firstMatch
+        if permission.waitForExistence(timeout: 3) {
+            capture(springboard, name: "calendar-native-permission-before-grant")
+            XCTAssertTrue(permission.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@", "日历", "calendar")).firstMatch.exists)
+            let choices = permission.buttons.matching(NSPredicate(format: "label IN %@ OR label CONTAINS %@ OR label CONTAINS %@", ["允许", "Allow"], "添加", "Add"))
+            XCTAssertTrue(choices.firstMatch.exists, "Only the native add-only permission can be granted")
+            choices.firstMatch.tap()
+        }
+        let cancel = app.navigationBars.buttons["取消"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 8), "A real system calendar editor is required; an app error does not prove authorization")
+        capture(app, name: "calendar-native-editor-before-cancel")
+        cancel.tap()
+        XCTAssertTrue(calendar.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["已保存到系统日历。"].exists)
+        calendar.tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 8), "Cancel must not mark the interview as already copied")
+        let save = app.navigationBars.buttons["添加"].firstMatch
+        XCTAssertTrue(save.exists); XCTAssertTrue(save.isEnabled)
+        capture(app, name: "calendar-native-editor-before-save")
+        save.tap()
+        XCTAssertTrue(app.alerts.staticTexts["已保存到系统日历。"].waitForExistence(timeout: 8))
+        app.alerts.buttons.firstMatch.tap()
+        calendar.tap()
+        XCTAssertTrue(app.buttons["另外添加一份"].waitForExistence(timeout: 5))
+        capture(app, name: "calendar-duplicate-copy-warning")
+        app.buttons["取消"].firstMatch.tap()
+        app.terminate(); app.launch()
+        searchForRecord(app, name: name); app.staticTexts[name].firstMatch.tap()
+        let interview = app.staticTexts["视频面试"].firstMatch
+        scrollTo(app, element: interview); interview.tap()
+        scrollTo(app, element: calendar, fromTop: true); calendar.tap()
+        XCTAssertTrue(app.buttons["另外添加一份"].waitForExistence(timeout: 5), "The saved copy warning must persist after relaunch")
+        app.buttons["取消"].firstMatch.tap()
+    }
+
+    @MainActor
+    func testSystemCalendarDenialKeepsInterviewAndCanRetry() {
+        let app = launchLocalApp()
+        let name = createCalendarQAInterview(app)
+        let calendar = app.buttons["tracker.interview.calendar"]
+        scrollTo(app, element: calendar, fromTop: true); calendar.tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let permission = springboard.alerts.firstMatch
+        if permission.waitForExistence(timeout: 3) {
+            capture(springboard, name: "calendar-native-permission-before-denial")
+            let deny = permission.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "不允许", "Don’t Allow")).firstMatch
+            XCTAssertTrue(deny.exists); deny.tap()
+        }
+        let denied = app.alerts.staticTexts["未获得日历权限。你仍可在 JobPal 查看安排，或在系统设置中允许添加日历。"]
+        XCTAssertTrue(denied.waitForExistence(timeout: 8), "This case requires an actual denied native permission; it must not accept a successful editor")
+        capture(app, name: "calendar-native-denial-feedback")
+        app.alerts.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts[name].exists)
+        calendar.tap()
+        XCTAssertTrue(denied.waitForExistence(timeout: 5))
+        app.alerts.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["tracker.interview.edit"].isHittable)
+    }
+
+    @MainActor
+    private func createCalendarQAInterview(_ app: XCUIApplication) -> String {
+        selectTab(app, identifier: "house.fill")
+        app.buttons["tracker.add"].tap()
+        let name = "JoJoQA-Calendar-" + String(UUID().uuidString.prefix(8))
+        let company = app.textFields["tracker.form.company"]
+        XCTAssertTrue(company.waitForExistence(timeout: 5)); company.tap(); company.typeText(name)
+        app.textFields["tracker.form.position"].tap(); app.textFields["tracker.form.position"].typeText("Calendar QA")
+        app.buttons["tracker.form.save"].tap()
+        searchForRecord(app, name: name); app.staticTexts[name].firstMatch.tap()
+        let add = app.buttons["tracker.detail.addInterview"]
+        scrollTo(app, element: add, fromTop: true); add.tap()
+        XCTAssertTrue(app.buttons["tracker.interview.save"].waitForExistence(timeout: 5))
+        app.buttons["tracker.interview.save"].tap()
+        let interview = app.staticTexts["视频面试"].firstMatch
+        scrollTo(app, element: interview); interview.tap()
+        XCTAssertTrue(app.buttons["tracker.interview.edit"].waitForExistence(timeout: 5))
+        return name
     }
 
     @MainActor

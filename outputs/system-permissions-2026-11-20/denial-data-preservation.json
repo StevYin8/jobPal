@@ -1,0 +1,34 @@
+{
+  "before_container": "/Users/yin/Library/Developer/CoreSimulator/Devices/F51A9406-86A2-4346-BADC-9B32E94480FD/data/Containers/Data/Application/B4C55442-FD7C-4CF4-B405-72EEBD34917C",
+  "after_container": "/Users/yin/Library/Developer/CoreSimulator/Devices/F51A9406-86A2-4346-BADC-9B32E94480FD/data/Containers/Data/Application/0F7FEA91-59CE-4608-AE06-386763ABA4F8",
+  "same_container_path": false,
+  "documents_count_before": 3,
+  "documents_changed_or_missing": [],
+  "preference_changed_keys": [
+    "SKTransactionUpdatesLastChecked",
+    "jobpal.selectedTab",
+    "savedInterviews",
+    "savedJobs"
+  ],
+  "core_entries": {
+    "savedJobs": {
+      "before_count": 3,
+      "after_count": 4,
+      "existing_entries_equal": true,
+      "added_count": 1
+    },
+    "savedInterviews": {
+      "before_count": 1,
+      "after_count": 2,
+      "existing_entries_equal": true,
+      "added_count": 1
+    },
+    "savedResumes": {
+      "before_count": 0,
+      "after_count": 0,
+      "existing_entries_equal": true,
+      "added_count": 0
+    }
+  },
+  "scope": "Only the new QA interview/job is expected; no main app uninstall/reset. Runner-only uninstall preserved main protected file hashes before execution. Native calendar denial leaves local interview intact."
+}
