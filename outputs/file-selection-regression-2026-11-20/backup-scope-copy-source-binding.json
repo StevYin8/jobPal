@@ -1,0 +1,18 @@
+{
+  "compared_product_base": "10bafb2bd6d404e99ed973b974202aa8298ef0b1",
+  "product_files_identical_except_two_localizations": 213,
+  "localizations": [
+    {
+      "file": "JobPal-Ios/JobPal/zh-Hans.lproj/Localizable.strings",
+      "all_other_localization_keys_byte_equal": true,
+      "sha256": "c2ac5ffcfd711902b4ba208709ee30c77ce35a56b57991964356d39ec40aae6b"
+    },
+    {
+      "file": "JobPal-Ios/JobPal/en.lproj/Localizable.strings",
+      "all_other_localization_keys_byte_equal": true,
+      "sha256": "530c95f19bf08aee082d602234b9d5a92865d3ccc4e699275455060de852b715"
+    }
+  ],
+  "only_changed_key": "jojo.backup.scope",
+  "scope": "CompleteExportData v2.2 does not serialize ProtectedMailStore originals, candidates or connections. Make the existing exclusion explicit; no backup format, credential, mail-storage or restore behavior changed. Matrix routes do not open the backup footer and all other text/assets are equal. The first 5c2ec41 build is retained; refresh the build after freezing this copy before starting the new full run."
+}
