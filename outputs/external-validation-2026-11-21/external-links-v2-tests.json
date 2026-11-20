@@ -1,0 +1,77 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "2484E5A9-FDD9-45AE-832A-7819762FFF50",
+      "deviceName": "JobPal-LocalRecovery",
+      "modelName": "iPhone 17 Pro",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "An error occurred while encoding the attachment 'external-contact-native-browser-opened-hierarchy': Error Domain=com.apple.XCTestErrorDomain Code=110 \"Failed to convert string attachment to UTF-8 data. Length: 15494\" UserInfo={NSLocalizedDescription=Failed to convert string attachment to UTF-8 data. Length: 15494}",
+                      "nodeType": "Runtime Warning"
+                    }
+                  ],
+                  "duration": "28秒",
+                  "durationInSeconds": 28.169645071029663,
+                  "name": "testAboutContactOpensExpectedNativeBrowserAddressAndReturns()",
+                  "nodeIdentifier": "ExternalLinksUITests/testAboutContactOpensExpectedNativeBrowserAddressAndReturns()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/ExternalLinksUITests/testAboutContactOpensExpectedNativeBrowserAddressAndReturns",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "59秒",
+                  "durationInSeconds": 59.097729086875916,
+                  "name": "testLegalDocumentsAtMaximumTextOpenActualPagesAndReturn()",
+                  "nodeIdentifier": "ExternalLinksUITests/testLegalDocumentsAtMaximumTextOpenActualPagesAndReturn()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/ExternalLinksUITests/testLegalDocumentsAtMaximumTextOpenActualPagesAndReturn",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "41秒",
+                  "durationInSeconds": 41.102224946022034,
+                  "name": "testLegalDocumentsOpenActualPagesAndReturnToUpgrade()",
+                  "nodeIdentifier": "ExternalLinksUITests/testLegalDocumentsOpenActualPagesAndReturnToUpgrade()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/ExternalLinksUITests/testLegalDocumentsOpenActualPagesAndReturnToUpgrade",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "ExternalLinksUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/ExternalLinksUITests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            }
+          ],
+          "name": "JobPalUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType": "UI test bundle",
+          "result": "Passed"
+        }
+      ],
+      "name": "LocalExternalLinks",
+      "nodeType": "Test Plan",
+      "result": "Passed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "NativeExternalLegalLinks"
+    }
+  ]
+}

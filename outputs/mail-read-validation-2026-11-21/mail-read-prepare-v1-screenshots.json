@@ -1,0 +1,18 @@
+[
+  {
+    "test": "MailReadProtectionUITests/testPrepareOwnedLocalMailThroughActualImport()",
+    "name": "mail-read-owned-original-after-relaunch_0_CC52C27C-5FDD-4E4B-9B68-7DECE3C21AA3.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-prepare-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-prepare-v1-attachments/03E62E2F-7381-43E0-953D-48A236EED12E.png",
+    "sha256": "69b01f523162674e45d2c9f6504bed74069aa5289878f7162b41c42f3063a987",
+    "file": "screenshots/mail-read-prepare-v1/03E62E2F-7381-43E0-953D-48A236EED12E.png"
+  },
+  {
+    "test": "MailReadProtectionUITests/testPrepareOwnedLocalMailThroughActualImport()",
+    "name": "mail-read-owned-original-imported_0_06C6C071-68E2-429C-8307-2B11275100C0.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-prepare-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-prepare-v1-attachments/F7184C89-8C3E-4066-A3BB-14F0A67E856D.png",
+    "sha256": "347e6fb1023314cb78001c0a74d67b91503a99c5b9b3c2b31631be1524d34d44",
+    "file": "screenshots/mail-read-prepare-v1/F7184C89-8C3E-4066-A3BB-14F0A67E856D.png"
+  }
+]

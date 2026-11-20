@@ -1,0 +1,29 @@
+{
+  "verified_utc": "2026-11-20T18:48:44.525220+00:00",
+  "product_source": "a4f50eba6de43e4d82f1be34f3fb468c6796108d",
+  "app_files_unchanged": 214,
+  "project_pbxproj_unchanged": true,
+  "previous_project_files": 297,
+  "changed_previous_files": [
+    "JobPal-Ios/JobPal.xcodeproj/xcshareddata/xcschemes/JobPal.xcscheme",
+    "JobPal-Ios/Regression.xctestplan"
+  ],
+  "scope_of_previous_file_changes": "Only explicit plan separation and scheme references; previous source/resources/test bodies unchanged. New test/plan files are separate targeted evidence.",
+  "current_project_files": 302,
+  "integrated_native_build": "TEST BUILD SUCCEEDED",
+  "integrated_build_result": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/external-validation-2026-11-21/integrated-build-v1.xcresult",
+  "current_project_changed_since_build": [],
+  "ordinary_selection_equivalent_after_removing_only_new_specialist_class_exclusions": true,
+  "new_native_test_source_bindings": {
+    "ExternalLinksUITests.swift": {
+      "sha256": "7213ade9a32b511f85370984a20533154ff16ade930d9ecb7ea441f5a80b2b42",
+      "native_compiled_source": ".local/recovery-validation-2026-11-20/compiled-test-source-v22/ExternalLinksUITests.swift"
+    },
+    "MailReadProtectionUITests.swift": {
+      "sha256": "e82bf0e2de2d836483c62fee6a4224f771f9725ed75a0edcdb97124b25d6c8ff",
+      "native_compiled_source": ".local/recovery-validation-2026-11-20/compiled-test-source-v23/MailReadProtectionUITests.swift"
+    }
+  },
+  "full_209_result": "outputs/file-selection-regression-2026-11-20/source-a4f50eb-completed-ledger.json",
+  "scope": "New compile and separate external/mail native evidence, not a fresh execution of209 or eight matrix cells. Existing209/8 evidence remains bound to unchanged App/test bodies at a4f50eba."
+}

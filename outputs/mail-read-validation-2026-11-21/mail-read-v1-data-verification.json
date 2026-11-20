@@ -1,0 +1,21 @@
+{
+  "native_prepare": "1/0/0",
+  "native_read_protection_and_retry": "1/0/0",
+  "all_preexisting_jobs_resumes_interviews_workflows_unchanged": true,
+  "all_preexisting_document_bytes_unchanged": true,
+  "preexisting_document_count": 12,
+  "original_native_imported_message_and_candidate_objects_retained": true,
+  "final_messages": 2,
+  "final_candidates": 2,
+  "blocked_draft_absent": true,
+  "connections_file_absent_no_account_created": true,
+  "controlled_input_return": {
+    "returned_utc": "2026-11-20T18:44:03.440313+00:00",
+    "marker": "mail-read-awaiting-original-file",
+    "all_blocked_input_and_candidates_bytes_unchanged": true,
+    "all_old_business_preferences_and_document_bytes_unchanged": true,
+    "returned_original_sha256": "76bd8343394670c2a378598f0eed09a04cd47ea1176d0bc25492ae82410b338f",
+    "method": "same-volume rename of preserved identical original, after moving controlled invalid input aside; no success flag or JSON repair"
+  },
+  "scope": "One malformed messages.json on owned QA device. Original returned byte-identically by host after strict native blocked-action checks; actual retry/save/relaunch performed by App. No automatic repair of permanently malformed JSON claim. Candidates/connections read failures retain model-level coverage only."
+}

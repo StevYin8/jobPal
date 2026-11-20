@@ -1,0 +1,29 @@
+{
+  "source_revision_for_product": "All actual app source/resources byte-identical to frozen a4f50eba/current7ed5f1b7; new private native external-link diagnostic only",
+  "source_manifest": "compiled-source-v23-sha256.json",
+  "build_command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test-without-building",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/Project/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "LocalMailReadPrepare",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=2484E5A9-FDD9-45AE-832A-7819762FFF50",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/DerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-prepare-v1.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-prepare-v1.xcresult",
+  "private_test_or_plan_files_changed_after_compile": [],
+  "scope": "Actual native local mail import into empty owned store. No account or state seeding. Product unchanged.",
+  "isolated_device": "2484E5A9-FDD9-45AE-832A-7819762FFF50"
+}
