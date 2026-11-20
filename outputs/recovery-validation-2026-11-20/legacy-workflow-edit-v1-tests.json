@@ -1,0 +1,97 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "2484E5A9-FDD9-45AE-832A-7819762FFF50",
+      "deviceName": "JobPal-LocalRecovery",
+      "modelName": "iPhone 17 Pro",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "duration": "32秒",
+                  "durationInSeconds": 32.223748087882996,
+                  "name": "testMembershipCatalogDefaultTextCanRetryAndCloseWithoutPurchase()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testMembershipCatalogDefaultTextCanRetryAndCloseWithoutPurchase()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testMembershipCatalogDefaultTextCanRetryAndCloseWithoutPurchase",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "1分钟5秒",
+                  "durationInSeconds": 65.57409298419952,
+                  "name": "testMembershipCatalogMaximumTextCanRetryAndCloseWithoutPurchase()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testMembershipCatalogMaximumTextCanRetryAndCloseWithoutPurchase()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testMembershipCatalogMaximumTextCanRetryAndCloseWithoutPurchase",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "LocalTrackerFlowUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            },
+            {
+              "children": [
+                {
+                  "duration": "39秒",
+                  "durationInSeconds": 39.04165601730347,
+                  "name": "testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+                  "nodeIdentifier": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "45秒",
+                  "durationInSeconds": 45.069801926612854,
+                  "name": "testLegacyWorkflowCancelAndSaveRetainSelectedIdentity()",
+                  "nodeIdentifier": "WorkflowProtectionUITests/testLegacyWorkflowCancelAndSaveRetainSelectedIdentity()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/WorkflowProtectionUITests/testLegacyWorkflowCancelAndSaveRetainSelectedIdentity",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "58秒",
+                  "durationInSeconds": 58.358569979667664,
+                  "name": "testLegacyWorkflowReordersSavedStagesAndDeletesOnlyOwnedFlow()",
+                  "nodeIdentifier": "WorkflowProtectionUITests/testLegacyWorkflowReordersSavedStagesAndDeletesOnlyOwnedFlow()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/WorkflowProtectionUITests/testLegacyWorkflowReordersSavedStagesAndDeletesOnlyOwnedFlow",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "WorkflowProtectionUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/WorkflowProtectionUITests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            }
+          ],
+          "name": "JobPalUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType": "UI test bundle",
+          "result": "Passed"
+        }
+      ],
+      "name": "LocalLegacyWorkflow",
+      "nodeType": "Test Plan",
+      "result": "Passed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "NativeHistoricalWorkflowEditing"
+    }
+  ]
+}

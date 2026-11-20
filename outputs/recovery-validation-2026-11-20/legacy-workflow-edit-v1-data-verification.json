@@ -1,0 +1,13 @@
+{
+  "native_result": "5/0/0",
+  "production_source": "Private WorkflowManagementView sheet-payload candidate based on 5c7cb78",
+  "verified": "Actual default/maximum-text free upgrade gate; existing name and stage UUIDs; modified draft discard; same-ID save/relaunch; native reorder/save/relaunch; delete cancel and actual delete/relaunch.",
+  "owned_deleted_workflow_id": "598396ED-A2AE-4A12-AC15-557E92B8CC20",
+  "other_workflow_id": "AB7BF9DE-29FD-4C59-878D-22373C22833A",
+  "other_workflow_all_values_equal": true,
+  "preexisting_jobs_resumes_all_values_equal": true,
+  "preexisting_document_bytes_equal": true,
+  "historical_input_file_unchanged": true,
+  "no_new_duplicate_workflow_ids": true,
+  "scope": "Only explicit owned historical data imported through native UI. No Pro/account/success flags or actual purchase. Paid new-flow creation remains unverified."
+}

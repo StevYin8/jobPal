@@ -51,6 +51,7 @@
          <TestPlanReference reference="container:LocalResumeRecovery.xctestplan" default="NO"></TestPlanReference>
          <TestPlanReference reference="container:LocalResumeVisual.xctestplan" default="NO"></TestPlanReference>
          <TestPlanReference reference="container:LocalWorkflowProtection.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalLegacyWorkflow.xctestplan" default="NO"></TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

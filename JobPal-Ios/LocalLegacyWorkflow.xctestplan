@@ -1,0 +1,28 @@
+{
+  "configurations": [
+    {
+      "id": "7D05E66D-5690-4A3F-874D-AD780CEBD5D1",
+      "name": "NativeHistoricalWorkflowEditing",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "LocalTrackerFlowUITests/testMembershipCatalogDefaultTextCanRetryAndCloseWithoutPurchase()",
+        "LocalTrackerFlowUITests/testMembershipCatalogMaximumTextCanRetryAndCloseWithoutPurchase()",
+        "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+        "WorkflowProtectionUITests/testLegacyWorkflowCancelAndSaveRetainSelectedIdentity()",
+        "WorkflowProtectionUITests/testLegacyWorkflowReordersSavedStagesAndDeletesOnlyOwnedFlow()"
+      ]
+    }
+  ],
+  "version": 1
+}

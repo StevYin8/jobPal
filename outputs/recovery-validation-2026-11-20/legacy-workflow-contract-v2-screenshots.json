@@ -1,0 +1,26 @@
+[
+  {
+    "test": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+    "name": "workflow-legacy-editor-cancel-preserves-library_0_8CE87972-9BF2-46D1-A528-92303A03B42B.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-contract-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-contract-v2-attachments/F9625D83-E91D-4A69-83A5-872CC7EE78A6.png",
+    "sha256": "143edab0888ae7c7041b60cf5f0cf9a8aa07010ab908b8fb93e13e8e654b5b46",
+    "file": "screenshots/legacy-workflow-contract-v2/F9625D83-E91D-4A69-83A5-872CC7EE78A6.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+    "name": "workflow-legacy-native-edit-mode-controls_0_E8A37828-FC51-4588-A69D-7DB0D87E7082.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-contract-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-contract-v2-attachments/82D253BE-BB12-46DB-8374-D5F1417ED266.png",
+    "sha256": "35eeda43e33d85ace3f107dd41d57c611cd97b1637c5683fd83fdda91370cdb4",
+    "file": "screenshots/legacy-workflow-contract-v2/82D253BE-BB12-46DB-8374-D5F1417ED266.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+    "name": "workflow-legacy-existing-editor-data-contract_0_F8BCF81E-4D7E-40C5-AAF6-F3B98E44F2E0.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-contract-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-contract-v2-attachments/BA3F8D0B-07EA-43DE-B249-3EEC3C71BA5C.png",
+    "sha256": "0d20eb56db65538640fb567de2c7af4ac7d0e9cc63cb731d3f476d7f54b0b4dd",
+    "file": "screenshots/legacy-workflow-contract-v2/BA3F8D0B-07EA-43DE-B249-3EEC3C71BA5C.png"
+  }
+]

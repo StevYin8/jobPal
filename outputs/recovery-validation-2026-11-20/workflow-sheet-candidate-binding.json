@@ -1,0 +1,15 @@
+{
+  "base": "5c7cb7885dadbd8e351b3c86d643318e6fa3b440",
+  "exact_candidate_and_main_sha256": {
+    "JobPal/Views/Profile/WorkflowManagementView.swift": "17def939f453003ed086362dd95e7e5e3d3ed39ffcde01f995efee2a0f017da8",
+    "JobPalUITests/WorkflowProtectionUITests.swift": "2cc9b4b04f6c4734f8b78001b135fb9afb72c3f57765c949621e4eed0c6faefa",
+    "LocalLegacyWorkflow.xctestplan": "dd00d67c2c7ebfc17f48bd72b5ea95735219ac74e135fff5f6d0b22e546e685f"
+  },
+  "native_cases": {
+    "legacy-workflow-contract-v1": "0/1/0 before product fix, strict name contract",
+    "legacy-workflow-contract-v2": "1/0/0 same strict name/stage contract after product fix",
+    "legacy-workflow-edit-v1": "5/0/0 native save/cancel/reorder/delete and free gate",
+    "workflow-protection-v3": "1/0/0 fault/recovery after product fix"
+  },
+  "scope": "Separate native plans; not added to ordinary regression totals."
+}
