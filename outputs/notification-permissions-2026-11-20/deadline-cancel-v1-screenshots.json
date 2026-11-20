@@ -1,0 +1,20 @@
+[
+  {
+    "test": "NextActionSystemUITests/testDeadlineControlsCanBeCancelledWithoutSavingAnAction()",
+    "name": "notification-native-time-controls_0_A408AD95-04AE-46DE-8E91-03016A6D666E.png",
+    "sha256": "27094ed4ebd85c2a4bb2e48a77f44bd316e8384e173e596905aab41504164601",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/deadline-cancel-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/deadline-cancel-v1-attachments/E7B4AA86-6F80-43BD-ABEB-D6C4AEBFBE2A.png",
+    "source_manifest": "source-v7-sha256.json",
+    "file": "screenshots/deadline-cancel-v1/E7B4AA86-6F80-43BD-ABEB-D6C4AEBFBE2A.png"
+  },
+  {
+    "test": "NextActionSystemUITests/testDeadlineControlsCanBeCancelledWithoutSavingAnAction()",
+    "name": "notification-native-calendar-controls_0_799E6EEA-9339-486C-88B1-609E97ABAA3D.png",
+    "sha256": "8f96f09e995dca1546445012dfe44029307016ae57da20ef0c7d4611c8effa98",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/deadline-cancel-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/deadline-cancel-v1-attachments/BD09F643-6FE4-4969-AF37-A45D579D8ABB.png",
+    "source_manifest": "source-v7-sha256.json",
+    "file": "screenshots/deadline-cancel-v1/BD09F643-6FE4-4969-AF37-A45D579D8ABB.png"
+  }
+]

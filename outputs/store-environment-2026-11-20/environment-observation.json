@@ -1,0 +1,36 @@
+{
+  "runtime": "iOS 26.4 (23E244)",
+  "device": {
+    "udid": "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+    "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-4",
+    "created_utc": "2026-11-20T12:07:20.972742+00:00",
+    "storage": "Standard OS-managed simulator device set; custom Extra set failed with service write permission error 513 and was automatically removed by CoreSimulator.",
+    "scope": "New isolated SDK test destination only; all existing device IDs retained, no reset or app uninstall."
+  },
+  "archive_copy_on_extra": {
+    "source": "/System/Library/AssetsV2/com_apple_MobileAsset_iOSSimulatorRuntime/7c5f8c6167dde76995389b472106f0fde204e050.asset/AssetData/Restore/043-15459-333.dmg",
+    "copied_archive": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/runtime-downloads/ios-26.4-23E244-arm64.dmg",
+    "bytes": 8485747282,
+    "sha256": "f8b8822f59d2d567f0ab5be686477f72b64f377f433f8f3be79959ece7c5c91f",
+    "source_and_copy_sha256_equal": true,
+    "metadata_note": "shutil.copy2 copied the entire data then could not apply an Apple restricted file flag. No data retry or overwrite; existing copy verified by full size and SHA-256 against the source.",
+    "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-26-4",
+    "runtime_image_identifier": "03374320-9056-4EA5-90F0-924AD80DD25E",
+    "active_runtime_storage": "System-managed Apple MobileAsset library; Xcode download command automatically installed it despite exportPath. No explicit importPlatform/runtime add issued.",
+    "existing_runtime": "iOS 26.5 (23F77) retained; original test destinations unchanged"
+  },
+  "first_launch_check_exit_code": 0,
+  "native_sdk_result": "Pre-transaction fixture/readback gate failed; SKInternalErrorDomain Code3 persists on fresh 26.4 destination. No purchase call was reached.",
+  "global_developer_selection_changed": false,
+  "custom_extra_device_set_attempt": {
+    "error": "NSPOSIXErrorDomain 22: device allocated but stuck in creation",
+    "devices": [],
+    "set": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/store-validation-2026-11-20/Devices",
+    "no_second_create_or_reset": true,
+    "service_error": "NSCocoaErrorDomain 513 creating sample content; allocation wrapper reported NSPOSIXErrorDomain 22",
+    "automatically_removed_device": "4F77368F-5E78-4497-B7FF-2312306FC80E"
+  },
+  "source": "Native xcodebuild result, CoreSimulator runtime inventory, full image hashes and scoped service log.",
+  "related_primary_report": "https://developer.apple.com/forums/thread/826971",
+  "scope": "Forum records a similar CLI synchronization defect; this is not a claim of a successful workaround or paid-feature approval."
+}

@@ -1,0 +1,45 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+        "deviceName": "JobPal117-VisibleSE",
+        "modelName": "iPhone SE (3rd generation)",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 0,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "NativeNotificationDenied"
+      }
+    }
+  ],
+  "environmentDescription": "NextActionDenied · Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1795175294.606,
+  "passedTests": 0,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1795175228.522,
+  "statistics": [],
+  "testFailures": [
+    {
+      "failureText": "Failed to get matching snapshot: No matches found for Elements matching predicate '\"tracker.detail.nextAction\" IN identifiers' from input {(\n    Button, identifier: 'house.fill', label: '首页', Selected,\n    Button, identifier: 'envelope.fill', label: '邮件',\n    Button, identifier: 'chart.pie.fill', label: '数据',\n    Button, identifier: 'person.fill', label: '我的',\n    Button, identifier: 'BackButton', label: '我的求职',\n    Button, identifier: 'tracker.detail.edit', label: '编辑',\n    Button, identifier: 'tracker.detail.resume.select', label: '更换'\n)}",
+      "targetName": "JobPalUITests",
+      "testIdentifier": 1,
+      "testIdentifierString": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings",
+      "testName": "testDeniedReminderKeepsActionAndOpensSettings()"
+    }
+  ],
+  "title": "Test - JobPal",
+  "topInsights": [],
+  "totalTestCount": 1
+}

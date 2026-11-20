@@ -104,8 +104,7 @@ struct NotificationSettingsView: View {
                         title: Text("通知权限"),
                         message: Text("需要在系统设置中允许JobPal发送通知。是否前往设置？"),
                         primaryButton: .default(Text("前往设置")) {
-                            // 实际应用中这里应该跳转到系统设置
-                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                                 UIApplication.shared.open(url)
                             }
                         },
@@ -189,13 +188,6 @@ struct NotificationItem: View {
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 16)
-    }
-}
-
-// 为了预览，模拟UIApplication
-extension UIApplication {
-    static var openSettingsURLString: String {
-        return UIApplication.openSettingsURLString
     }
 }
 

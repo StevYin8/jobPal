@@ -1,0 +1,97 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+      "deviceName": "JobPal117-VisibleSE",
+      "modelName": "iPhone SE (3rd generation)",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "duration": "0.0015s",
+                  "durationInSeconds": 0.001484990119934082,
+                  "name": "testNotificationSettingsUseTheDedicatedSystemRoute()",
+                  "nodeIdentifier": "SystemSettingsRouteTests/testNotificationSettingsUseTheDedicatedSystemRoute()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/SystemSettingsRouteTests/testNotificationSettingsUseTheDedicatedSystemRoute",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "0.00032s",
+                  "durationInSeconds": 0.0003179311752319336,
+                  "name": "testSettingsURLUsesTheSystemRoute()",
+                  "nodeIdentifier": "SystemSettingsRouteTests/testSettingsURLUsesTheSystemRoute()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/SystemSettingsRouteTests/testSettingsURLUsesTheSystemRoute",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "SystemSettingsRouteTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/SystemSettingsRouteTests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            }
+          ],
+          "name": "JobPalTests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests",
+          "nodeType": "Unit test bundle",
+          "result": "Passed"
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "NextActionSystemUITests.swift:60: XCTAssertTrue failed - The system notification permission control must appear, beyond opening the Settings home page",
+                      "nodeType": "Failure Message"
+                    },
+                    {
+                      "name": "Invalid frame dimension (negative or non-finite).",
+                      "nodeType": "Runtime Warning"
+                    }
+                  ],
+                  "duration": "1分钟24秒",
+                  "durationInSeconds": 84.97172403335571,
+                  "name": "testDeniedReminderKeepsActionAndOpensSettings()",
+                  "nodeIdentifier": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ],
+              "name": "NextActionSystemUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/NextActionSystemUITests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            }
+          ],
+          "name": "JobPalUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed"
+        }
+      ],
+      "name": "NextActionDenied",
+      "nodeType": "Test Plan",
+      "result": "Failed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "NativeNotificationDenied"
+    }
+  ]
+}

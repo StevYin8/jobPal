@@ -1,0 +1,107 @@
+{
+  "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+  "ordinary_full": {
+    "result": "Failed",
+    "passedTests": 205,
+    "failedTests": 1,
+    "skippedTests": 0,
+    "totalTestCount": 206
+  },
+  "unique_test_nodes": 206,
+  "original_eight": [
+    {
+      "test": "AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots()",
+      "result": "Passed",
+      "run": "regular-full-v1"
+    },
+    {
+      "test": "AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots()",
+      "result": "Passed",
+      "run": "regular-full-v1"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()",
+      "result": "Passed",
+      "run": "regular-full-v1"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testIntentionSavesLocallyAndDiscardKeepsSavedVersion()",
+      "result": "Passed",
+      "run": "regular-full-v1"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testInterviewStatusArchiveRestoreAndDelete()",
+      "result": "Passed",
+      "run": "regular-full-v1"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()",
+      "result": "Passed",
+      "run": "regular-full-v1"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+      "result": "Passed",
+      "run": "regular-full-v1"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+      "result": "Passed",
+      "run": "regular-full-v1"
+    }
+  ],
+  "visual_matrix": [
+    {
+      "device": "regular",
+      "run": "regular-full-v1",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "result": "Passed"
+    },
+    {
+      "device": "regular",
+      "run": "regular-full-v1",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "result": "Passed"
+    },
+    {
+      "device": "regular",
+      "run": "regular-full-v1",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "result": "Passed"
+    },
+    {
+      "device": "regular",
+      "run": "regular-full-v1",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "result": "Passed"
+    },
+    {
+      "device": "se",
+      "run": "se-matrix-v1",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "result": "Passed"
+    },
+    {
+      "device": "se",
+      "run": "se-matrix-v1",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "result": "Passed"
+    },
+    {
+      "device": "se",
+      "run": "se-matrix-v1",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "result": "Passed"
+    },
+    {
+      "device": "se",
+      "run": "se-matrix-v1",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "result": "Passed"
+    }
+  ],
+  "all_ordinary_tests_passed": false,
+  "excluded": "Four StoreKit cases in separate Membership plan; later native permission tests not compiled in this frozen run.",
+  "later_production_fix": "Recursive UIKit preview extension removed and settings routing improved after this run started. These results do not cover those fixes.",
+  "remaining_failure": "New QA cleanup failed to find second delete confirmation. Original menu remained visible in native AX/video. Subsequent test waits/fixtures use separate builds and results."
+}

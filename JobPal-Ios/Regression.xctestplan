@@ -31,7 +31,9 @@
         "LocalTrackerFlowUITests/testLocalStoreKitNativePurchaseCanBeCancelled()",
         "LocalTrackerFlowUITests/testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft()",
         "LocalTrackerFlowUITests/testSystemCalendarGrantCancelSaveAndDuplicateCopyWarning()",
-        "LocalTrackerFlowUITests/testSystemCalendarDenialKeepsInterviewAndCanRetry()"
+        "LocalTrackerFlowUITests/testSystemCalendarDenialKeepsInterviewAndCanRetry()",
+        "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+        "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()"
       ]
     }
   ],

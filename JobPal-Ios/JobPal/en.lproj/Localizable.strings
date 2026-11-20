@@ -2074,6 +2074,8 @@
 
 "jojo.next.reminder.settings" = "Open Settings";
 
+"jojo.next.reminder.settings.failed" = "System settings could not be opened. Open Settings, find JobPal under Notifications, and allow notifications. Your action is still saved; you can try opening settings again.";
+
 "jojo.next.local" = "Reminders are optional. Completing or deleting an action cancels its reminders.";
 
 "jojo.next.delete" = "Delete next step";

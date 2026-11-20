@@ -1,0 +1,63 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+      "deviceName": "JobPal117-VisibleSE",
+      "modelName": "iPhone SE (3rd generation)",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Element Target Application 'com.stev.dev.JobPal' cannot request screenshot data because it does not exist",
+                      "nodeType": "Failure Message"
+                    },
+                    {
+                      "name": "Invalid frame dimension (negative or non-finite).",
+                      "nodeType": "Runtime Warning"
+                    }
+                  ],
+                  "duration": "35秒",
+                  "durationInSeconds": 35.75985598564148,
+                  "name": "testDeniedReminderKeepsActionAndOpensSettings()",
+                  "nodeIdentifier": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ],
+              "name": "NextActionSystemUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/NextActionSystemUITests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            }
+          ],
+          "name": "JobPalUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed"
+        }
+      ],
+      "name": "NextActionDenied",
+      "nodeType": "Test Plan",
+      "result": "Failed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "NativeNotificationDenied"
+    }
+  ]
+}

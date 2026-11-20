@@ -311,6 +311,8 @@ private struct NextActionEditor: View {
     @State private var isCompleted: Bool
     @State private var confirmation: ActionConfirmation?
     @State private var notificationsDenied = false
+    @State private var openingSettings = false
+    @State private var settingsOpenFailed = false
 
     init(job: Job, onSave: @escaping (NextAction?) -> Void) {
         self.job = job
@@ -352,8 +354,16 @@ private struct NextActionEditor: View {
                         }
                         if notificationsDenied && reminderChoice >= 0 {
                             Text("jojo.next.reminder.denied".localized).font(.footnote).foregroundStyle(Color.secondaryText)
-                            if let url = URL(string: UIApplication.openSettingsURLString) {
-                                Link("jojo.next.reminder.settings".localized, destination: url)
+                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                                Button("jojo.next.reminder.settings".localized) {
+                                    openingSettings = true
+                                    Task { @MainActor in
+                                        defer { openingSettings = false }
+                                        settingsOpenFailed = !(await UIApplication.shared.open(url))
+                                    }
+                                }
+                                .disabled(openingSettings)
+                                .accessibilityIdentifier("tracker.next.settings")
                             }
                         }
                     }
@@ -387,6 +397,11 @@ private struct NextActionEditor: View {
             }
             .task {
                 notificationsDenied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+            }
+            .alert("jojo.next.reminder".localized, isPresented: $settingsOpenFailed) {
+                Button("common.done".localized, role: .cancel) { }
+            } message: {
+                Text("jojo.next.reminder.settings.failed".localized)
             }
             .confirmationDialog(confirmation?.title ?? "", isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }), titleVisibility: .visible, presenting: confirmation) { action in
                 Button((action == .delete ? "jojo.next.delete" : "jojo.profile.discard.confirm").localized, role: .destructive) {

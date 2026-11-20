@@ -1,0 +1,38 @@
+[
+  {
+    "test": "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()",
+    "name": "notification-delivered-action-retained-after-off_0_C36A4599-0F0A-48FD-A073-C5CFE8B3ED3B.png",
+    "sha256": "77edbd00175f3ac2eaffd4191428662da671320974e212c53d00241d74370113",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-allowed-v4.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-allowed-v4-attachments/BE4B4CD3-5F4B-4BA2-B59F-07DDC6788A33.png",
+    "source_manifest": "source-v11-sha256.json",
+    "file": "screenshots/notification-allowed-v4/BE4B4CD3-5F4B-4BA2-B59F-07DDC6788A33.png"
+  },
+  {
+    "test": "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()",
+    "name": "notification-native-delivery-result_0_1670CC92-DE50-40C1-BB4E-A39BDB722DDB.png",
+    "sha256": "c7b2ce4815d77b2b46fb9b54cc565d679d3dd1132915a1f1723ca7db1632e4bc",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-allowed-v4.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-allowed-v4-attachments/85811754-AAE7-4732-B523-93BF53E73F56.png",
+    "source_manifest": "source-v11-sha256.json",
+    "file": "screenshots/notification-allowed-v4/85811754-AAE7-4732-B523-93BF53E73F56.png"
+  },
+  {
+    "test": "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()",
+    "name": "notification-native-permission-before-allow_0_AAF844B8-C38B-40A0-95B0-EFECC2A8A3C1.png",
+    "sha256": "66aaf043bfb37e47ea90ba23c7d63ae40fc4dcc016a31d410e20cf0f00f69cdd",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-allowed-v4.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-allowed-v4-attachments/84C68BB9-CEA5-45DA-AD00-87B414ABB2CE.png",
+    "source_manifest": "source-v11-sha256.json",
+    "file": "screenshots/notification-allowed-v4/84C68BB9-CEA5-45DA-AD00-87B414ABB2CE.png"
+  },
+  {
+    "test": "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()",
+    "name": "notification-real-future-time-before-save_0_0E9788A1-614D-49AE-8FFC-5E08F558D026.png",
+    "sha256": "11dcd741e3f5fae8dd83e6797cb08bef087bb74ac47dd38f7cd596033c4a272d",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-allowed-v4.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-allowed-v4-attachments/4C471475-20F7-4A7C-B5F2-510FD8780111.png",
+    "source_manifest": "source-v11-sha256.json",
+    "file": "screenshots/notification-allowed-v4/4C471475-20F7-4A7C-B5F2-510FD8780111.png"
+  }
+]

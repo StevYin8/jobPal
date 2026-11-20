@@ -1,0 +1,24 @@
+{
+  "baseline": "Private regular-data-before-calendar snapshot, before actual native permissions work",
+  "core_records": {
+    "savedJobs": {
+      "original_count": 3,
+      "current_count": 12,
+      "all_original_records_equal": true
+    },
+    "savedInterviews": {
+      "original_count": 1,
+      "current_count": 7,
+      "all_original_records_equal": true
+    }
+  },
+  "documents": {
+    "original_file_count": 72,
+    "current_file_count": 72,
+    "all_equal": true,
+    "manifest_sha256_before": "12664650114933d30b3d800bfa5bd8a80368300dafe86627b1f58b6d666b0509",
+    "manifest_sha256_after": "12664650114933d30b3d800bfa5bd8a80368300dafe86627b1f58b6d666b0509"
+  },
+  "scope": "Native calendar and next-action permission/delivery phase only. Existing core rows and Documents preserved; generated QA rows added. Main Preferences intentionally contain those real saves.",
+  "timestamp": "2026-11-20T13:24:53.927691+00:00"
+}
