@@ -1,0 +1,16 @@
+{
+  "production_source": "Byte-identical to integrated 10bafb2",
+  "native_result": "1/0/0",
+  "controlled_input": "One actual file A in first picker, one actual file B in second picker; no assumption about multi-select return order",
+  "actual_persisted_sha256_order": [
+    "1c462b068634d5f185168b6c4e23ba4a4d2e1f95faad6b025cdcddca6a7896a6",
+    "b005b8403dbb40a2eba1844f98a1a216a660435e62fa0d52748f19e5a46952b1"
+  ],
+  "expected_order": [
+    "B",
+    "A"
+  ],
+  "job_id": "66A8ED4B-290B-4FC2-8796-BC3EFF27F3E7",
+  "confirmed_up_saved_and_down_discard_retained_original_order_after_relaunch": true,
+  "preexisting_jobs_resumes_and_document_bytes_equal": true
+}

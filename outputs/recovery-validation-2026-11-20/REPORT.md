@@ -20,3 +20,5 @@
 输入使用独立2484E5A9设备、实际Files输入与真实原生交互。仅将自己生成的B附件保存到Extra后移出派生附件目录，偏好记录及原始文件未改；没有主App卸载/reset、付费标记、真实支付或远端数据。历史双份库不证明当前免费容量可以新增两份，也不证明StoreKit交易。
 
 人工审查范围见visual-review.json与attachment-visual-review.json，均为有限原生帧。正式纳入后的完整回归、SE矩阵及深色最大字号简历专项仍待运行。PR117保持draft，不合并发布。
+
+追加：纳入版10bafb2的多选顺序门禁出现初始顺序假定问题，未伪报通过。独立jd-sequential-v1通过两次真实单文件选择固定A/B，1/0/0且实际保存B/A，取消下移与重启后不变；所有旧职位/简历/附件字节相同。主机字节核对见jd-sequential-v1-byte-verification.json。产品与10bafb2逐字节相同，新增私有测试不改变普通回归源码。正式版深色最大字号简历也已1/0/0，原生结果见outputs/integrated-validation-2026-11-20。

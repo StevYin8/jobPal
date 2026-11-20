@@ -1,0 +1,16 @@
+{
+  "source_revision": "10bafb2bd6d404e99ed973b974202aa8298ef0b1",
+  "native_ui_result": "1/0/0",
+  "host_order_gate": "FAILED: original B,A assumption not verified by this run",
+  "expected_sha256_order": [
+    "1c462b068634d5f185168b6c4e23ba4a4d2e1f95faad6b025cdcddca6a7896a6",
+    "b005b8403dbb40a2eba1844f98a1a216a660435e62fa0d52748f19e5a46952b1"
+  ],
+  "actual_sha256_order": [
+    "b005b8403dbb40a2eba1844f98a1a216a660435e62fa0d52748f19e5a46952b1",
+    "1c462b068634d5f185168b6c4e23ba4a4d2e1f95faad6b025cdcddca6a7896a6"
+  ],
+  "job_id": "77CBF7EC-B240-4C5E-A7F9-6F41B9E2D8F4",
+  "preexisting_jobs_resumes_and_document_bytes_equal": true,
+  "scope": "Multi-file selection return order was not captured before Up. Do not infer a product ordering bug or pass the byte-order gate from UI success alone. Controlled one-file-at-a-time native import will establish initial A,B order."
+}

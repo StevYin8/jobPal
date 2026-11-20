@@ -1,0 +1,12 @@
+{
+  "file": "/Users/yin/Library/Developer/CoreSimulator/Devices/37366ADF-00EC-4F7A-962E-562CAB8E00D5/data/Containers/Shared/AppGroup/07FB4B40-0954-4631-A33A-FCA6B1F453C6/File Provider Storage/JobPal-QA-F81B16.json",
+  "bytes": 105488,
+  "sha256": "fdd683746e5bd92ee40b1fa2dce8e9e1eda496fcc2e7a36058758b1fda8517bf",
+  "version": "2.2",
+  "job_count": 5,
+  "interview_count": 1,
+  "resume_count": 0,
+  "expected_record_in_actual_export": true,
+  "orphan_interview_count": 0,
+  "scope": "Read-only actual export inspection after failed preview UI assertion. JSON syntax and parent IDs alone do not validate the native import."
+}
