@@ -1,0 +1,45 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+        "deviceName": "JobPal117-VisibleQA",
+        "modelName": "iPhone 17 Pro",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 9,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription": "JobPal · Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1795151809.351,
+  "passedTests": 9,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1795151564.525,
+  "statistics": [],
+  "testFailures": [
+    {
+      "failureText": "Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type StaticText` -> `Elements matching predicate '\"JoJoQA-Review-692A8-OlderArchived\" IN identifiers'`, given input App element pid: 45572",
+      "targetName": "JobPalUITests",
+      "testIdentifier": 10,
+      "testIdentifierString": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords",
+      "testName": "testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()"
+    }
+  ],
+  "title": "Test - JobPal",
+  "topInsights": [],
+  "totalTestCount": 10
+}

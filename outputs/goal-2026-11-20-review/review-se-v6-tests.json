@@ -1,0 +1,86 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+      "deviceName": "JobPal117-VisibleSE",
+      "modelName": "iPhone SE (3rd generation)",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "duration": "57秒",
+                  "durationInSeconds": 57.97534489631653,
+                  "name": "testLocalMailImportsActualEMLFileThroughFiles()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testLocalMailImportsActualEMLFileThroughFiles()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalMailImportsActualEMLFileThroughFiles",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "48秒",
+                  "durationInSeconds": 48.82276201248169,
+                  "name": "testLocalMailInvalidDateErrorKeepsDraftAndFileCanBeCancelled()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testLocalMailInvalidDateErrorKeepsDraftAndFileCanBeCancelled()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalMailInvalidDateErrorKeepsDraftAndFileCanBeCancelled",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "2分钟49秒",
+                  "durationInSeconds": 169.11352801322937,
+                  "name": "testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "LocalTrackerFlowUITests.swift:1116: XCTAssertTrue failed",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "7分钟9秒",
+                  "durationInSeconds": 429.5296610593796,
+                  "name": "testReviewPeriodsDrillThroughAtMaximumText()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ],
+              "name": "LocalTrackerFlowUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            }
+          ],
+          "name": "JobPalUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed"
+        }
+      ],
+      "name": "JobPal",
+      "nodeType": "Test Plan",
+      "result": "Failed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Test Scheme Action"
+    }
+  ]
+}

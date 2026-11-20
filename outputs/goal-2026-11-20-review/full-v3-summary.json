@@ -1,0 +1,61 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+        "deviceName": "JobPal117-VisibleQA",
+        "modelName": "iPhone 17 Pro",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 193,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription": "JobPal · Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1795155762.624,
+  "passedTests": 190,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1795152244.696,
+  "statistics": [
+    {
+      "subtitle": "4 test runs",
+      "title": "1 test ran with dynamic parameters"
+    }
+  ],
+  "testFailures": [
+    {
+      "failureText": "XCTAssertTrue failed - Distinct QA messages must create distinct jobs",
+      "targetName": "JobPalUITests",
+      "testIdentifier": 186,
+      "testIdentifierString": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText",
+      "testName": "testReviewPeriodsDrillThroughAtMaximumText()"
+    }
+  ],
+  "title": "Test - JobPal",
+  "topInsights": [
+    {
+      "category": "Longest Test Runs",
+      "impact": "12% of duration",
+      "text": "1 longest test run with outlier durations exceeding 452.88s (three standard deviations)"
+    },
+    {
+      "category": "Longest Test Runs",
+      "impact": "65% of duration",
+      "text": "4 longest test runs with outlier durations exceeding 0.31s (three standard deviations)"
+    }
+  ],
+  "totalTestCount": 191
+}
