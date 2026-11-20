@@ -1,0 +1,38 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "mail-owned-cleanup-after_0_7B73040C-EE93-4E1C-8107-2B2DE8FA75E8.png",
+    "sha256": "d9edf5bd996c580669ff534e546c780308a966dff5021960aecec010bd84374c",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/regular-cleanup-v4.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/regular-cleanup-v4-attachments/EAA3CDF2-27FD-4938-A8DB-5B18FEAD7A34.png",
+    "source_manifest": "source-v11-sha256.json",
+    "file": "screenshots/regular-cleanup-v4/EAA3CDF2-27FD-4938-A8DB-5B18FEAD7A34.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "empty-action-dark-default_0_392B7445-E348-4913-A3BE-2466A98AB598.png",
+    "sha256": "3625c5d0a04109619e7e763a34f080803f8eb3efa95b55f4281338da6a79fd64",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/regular-cleanup-v4.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/regular-cleanup-v4-attachments/248163EF-EC65-4DC1-84C3-0BB1C02329E3.png",
+    "source_manifest": "source-v11-sha256.json",
+    "file": "screenshots/regular-cleanup-v4/248163EF-EC65-4DC1-84C3-0BB1C02329E3.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "empty-action-light-default_0_C166BBB7-83C3-4E10-912D-F9D4411E71BB.png",
+    "sha256": "63952328af6e5bf60b946d3ed9970073db284f7e750b08537a90c7c83dba2e8c",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/regular-cleanup-v4.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/regular-cleanup-v4-attachments/D1909ABF-A967-45DB-9DF8-271B7A50A36B.png",
+    "source_manifest": "source-v11-sha256.json",
+    "file": "screenshots/regular-cleanup-v4/D1909ABF-A967-45DB-9DF8-271B7A50A36B.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "mail-owned-cleanup-before_0_795B1152-03C5-4836-832E-F6C0E2866FD8.png",
+    "sha256": "068381b2ced05313aa4126f86ca731c659afe57e37d65643ae16d223d572b21a",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/regular-cleanup-v4.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/regular-cleanup-v4-attachments/49344803-86F0-4989-8D6E-EDCC559154F9.png",
+    "source_manifest": "source-v11-sha256.json",
+    "file": "screenshots/regular-cleanup-v4/49344803-86F0-4989-8D6E-EDCC559154F9.png"
+  }
+]
