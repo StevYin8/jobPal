@@ -1620,7 +1620,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
                 XCTFail("Refusing to delete a row not owned by QA: " + name); return
             }
             let removedIdentifier = more.identifier
-            more.tap(); app.buttons["删除"].tap(); tapAlertButton(app, identifier: "tracker.record.confirm")
+            more.tap()
+            // iOS 26 uses a sheet on SE and a popover on regular iPhones.
+            let delete = app.buttons.matching(NSPredicate(format: "label == %@", "删除")).firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: 5), "The native action menu must finish presenting its delete control")
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: delete)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
+            delete.tap(); tapAlertButton(app, identifier: "tracker.record.confirm")
             XCTAssertTrue(app.buttons[removedIdentifier].waitForNonExistence(timeout: 5), "The confirmed QA row must disappear before deleting the next row")
         }
         XCTFail("Owned QA cleanup did not reach the empty state")
@@ -1793,27 +1799,92 @@ final class LocalTrackerFlowUITests: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 8), "A real system calendar editor is required; an app error does not prove authorization")
         capture(app, name: "calendar-native-editor-before-cancel")
         cancel.tap()
+        let discard = app.sheets.buttons["放弃更改"].firstMatch
+        if discard.waitForExistence(timeout: 3) { discard.tap() }
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 8), "Native Calendar cancellation must finish before re-opening the editor")
         XCTAssertTrue(calendar.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["已保存到系统日历。"].exists)
         calendar.tap()
         XCTAssertTrue(cancel.waitForExistence(timeout: 8), "Cancel must not mark the interview as already copied")
-        let save = app.navigationBars.buttons["添加"].firstMatch
-        XCTAssertTrue(save.exists); XCTAssertTrue(save.isEnabled)
         capture(app, name: "calendar-native-editor-before-save")
+        let calendarTree = XCTAttachment(string: app.debugDescription)
+        calendarTree.name = "calendar-native-save-controls"; calendarTree.lifetime = .keepAlways; add(calendarTree)
+        let save = app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@ OR identifier IN %@", ["添加", "完成", "保存", "Add", "Done", "Save"], ["add-button", "done-button", "save-button"])).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 5)); XCTAssertTrue(save.isEnabled)
         save.tap()
         XCTAssertTrue(app.alerts.staticTexts["已保存到系统日历。"].waitForExistence(timeout: 8))
         app.alerts.buttons.firstMatch.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        let heading = app.staticTexts["面试时间"].firstMatch
+        XCTAssertTrue(heading.exists)
+        let outside = CGVector(dx: heading.frame.minX, dy: heading.frame.midY)
         calendar.tap()
         XCTAssertTrue(app.buttons["另外添加一份"].waitForExistence(timeout: 5))
         capture(app, name: "calendar-duplicate-copy-warning")
-        app.buttons["取消"].firstMatch.tap()
+        dismissCalendarCopyWarning(app, outside: outside)
         app.terminate(); app.launch()
         searchForRecord(app, name: name); app.staticTexts[name].firstMatch.tap()
         let interview = app.staticTexts["视频面试"].firstMatch
         scrollTo(app, element: interview); interview.tap()
-        scrollTo(app, element: calendar, fromTop: true); calendar.tap()
+        scrollTo(app, element: calendar, fromTop: true)
+        XCTAssertTrue(heading.exists)
+        let restoredOutside = CGVector(dx: heading.frame.minX, dy: heading.frame.midY)
+        calendar.tap()
         XCTAssertTrue(app.buttons["另外添加一份"].waitForExistence(timeout: 5), "The saved copy warning must persist after relaunch")
-        app.buttons["取消"].firstMatch.tap()
+        dismissCalendarCopyWarning(app, outside: restoredOutside)
+        let calendarApp = XCUIApplication(bundleIdentifier: "com.apple.mobilecal")
+        calendarApp.launch()
+        capture(calendarApp, name: "calendar-native-app-saved-copy-review")
+        let nativeTree = XCTAttachment(string: calendarApp.debugDescription)
+        nativeTree.name = "calendar-native-app-controls"; nativeTree.lifetime = .keepAlways; add(nativeTree)
+        XCTAssertTrue(calendarApp.wait(for: .runningForeground, timeout: 8))
+        let priorNames = (ProcessInfo.processInfo.environment["JOJO_CALENDAR_QA_CLEANUP"] ?? "")
+            .split(separator: ",").map(String.init)
+        for ownedName in [name] + priorNames {
+            XCTAssertNotNil(ownedName.range(of: "^JoJoQA-Calendar-[0-9A-F]{8}$", options: .regularExpression))
+            removeOwnedCalendarCopy(calendarApp, name: ownedName)
+        }
+        app.activate()
+        XCTAssertTrue(app.buttons["tracker.interview.edit"].waitForExistence(timeout: 5), "Removing a system copy must leave the local interview available")
+    }
+
+    @MainActor
+    private func removeOwnedCalendarCopy(_ calendar: XCUIApplication, name: String) {
+        let title = name + " · Calendar QA"
+        let event = calendar.buttons["event-shown:" + title]
+        XCTAssertTrue(event.waitForExistence(timeout: 8), "Only this exact generated QA event may be opened for cleanup")
+        event.tap()
+        capture(calendar, name: "calendar-native-owned-copy-detail")
+        let detail = XCTAttachment(string: calendar.debugDescription)
+        detail.name = "calendar-native-owned-copy-delete-controls"; detail.lifetime = .keepAlways; add(detail)
+        let exactTitle = calendar.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+        XCTAssertTrue(exactTitle.waitForExistence(timeout: 5), "Require the exact owned event title before a destructive system action")
+        let delete = calendar.buttons.matching(NSPredicate(format: "label IN %@", ["删除日程", "删除事件", "Delete Event"])).firstMatch
+        scrollTo(calendar, element: delete)
+        XCTAssertTrue(delete.isHittable); delete.tap()
+        let confirmation = calendar.sheets.buttons.matching(NSPredicate(format: "label IN %@", ["删除日程", "删除事件", "Delete Event"])).firstMatch
+        let confirmTree = XCTAttachment(string: calendar.debugDescription)
+        confirmTree.name = "calendar-native-owned-copy-delete-confirmation"; confirmTree.lifetime = .keepAlways; add(confirmTree)
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        capture(calendar, name: "calendar-native-owned-copy-delete-confirmation")
+        confirmation.tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(event.waitForNonExistence(timeout: 8), "The exact system copy must disappear after confirmed deletion")
+        capture(calendar, name: "calendar-native-owned-copy-removed")
+    }
+
+    @MainActor
+    private func dismissCalendarCopyWarning(_ app: XCUIApplication, outside: CGVector) {
+        // iOS 26 can adapt the confirmation dialog to a popover without a
+        // separate Cancel row. Its native cancellation is an outside tap.
+        let cancel = app.buttons.matching(identifier: "取消").allElementsBoundByIndex.last(where: { $0.isHittable })
+        if let cancel { cancel.tap() }
+        else {
+            // Resolve the visible heading's left edge before presenting the
+            // modal popover, which hides background elements from AX queries.
+            app.coordinate(withNormalizedOffset: .zero).withOffset(outside).tap()
+        }
+        XCTAssertTrue(app.buttons["另外添加一份"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor

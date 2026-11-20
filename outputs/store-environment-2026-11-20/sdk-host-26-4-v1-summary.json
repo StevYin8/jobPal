@@ -1,0 +1,45 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+        "deviceName": "JobPal Local Store iOS26.4",
+        "modelName": "iPhone 17 Pro",
+        "osBuildNumber": "23E244",
+        "osVersion": "26.4",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 0,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Default"
+      }
+    }
+  ],
+  "environmentDescription": "Membership \u00b7 Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1795176769.039,
+  "passedTests": 0,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1795176661.431,
+  "statistics": [],
+  "testFailures": [
+    {
+      "failureText": "failed - The SDK must use the bundled local fixture before any transaction is exercised",
+      "targetName": "JobPalTests",
+      "testIdentifier": 1,
+      "testIdentifierString": "StoreKitTransactionTests/testLocalSDKPurchaseCancellationPendingApprovalRestoreAndRevocation()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/StoreKitTransactionTests/testLocalSDKPurchaseCancellationPendingApprovalRestoreAndRevocation",
+      "testName": "testLocalSDKPurchaseCancellationPendingApprovalRestoreAndRevocation()"
+    }
+  ],
+  "title": "Test - JobPal",
+  "topInsights": [],
+  "totalTestCount": 1
+}

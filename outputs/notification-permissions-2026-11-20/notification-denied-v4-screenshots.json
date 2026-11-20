@@ -1,0 +1,20 @@
+[
+  {
+    "test": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+    "name": "notification-denial-action-retained_0_4E61EBA3-7F80-482F-9AF2-4700975B832B.png",
+    "sha256": "e007da4fa98d85b9be6a1d3f912b3c9bfb68563a198e75833c279cbcebee148e",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-denied-v4.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-denied-v4-attachments/483D2D86-A326-480E-BA5A-38F2B4DA14B8.png",
+    "source_manifest": "source-v5-sha256.json",
+    "file": "screenshots/notification-denied-v4/483D2D86-A326-480E-BA5A-38F2B4DA14B8.png"
+  },
+  {
+    "test": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+    "name": "notification-editor-future-deadline_0_DDEDD0DF-AF52-4E28-AA5B-548B396F73EA.png",
+    "sha256": "90ad3ccfaee82f1160ddec166814ca7152a3ed455f0f2b649d1333e09c3d2e9a",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-denied-v4.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-denied-v4-attachments/572E386B-C732-426D-9352-FEF34A4F5F61.png",
+    "source_manifest": "source-v5-sha256.json",
+    "file": "screenshots/notification-denied-v4/572E386B-C732-426D-9352-FEF34A4F5F61.png"
+  }
+]

@@ -38,6 +38,10 @@
          </TestPlanReference>
          <TestPlanReference reference="container:SystemCalendarDenied.xctestplan" default="NO">
          </TestPlanReference>
+         <TestPlanReference reference="container:NextActionDenied.xctestplan" default="NO">
+         </TestPlanReference>
+         <TestPlanReference reference="container:NextActionAllowed.xctestplan">
+         </TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

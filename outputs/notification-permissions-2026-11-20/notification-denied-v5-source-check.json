@@ -1,0 +1,31 @@
+{
+  "base_commit": "c8e20ff2bf96b314dcfbe959c288abe78a14db9b",
+  "source_manifest": "source-v6-sha256.json",
+  "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-denied-v5.xcresult",
+  "build_command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test-without-building",
+    "-project",
+    "JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "NextActionDenied",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=F51A9406-86A2-4346-BADC-9B32E94480FD",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/DerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-denied-v5.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "working_files_changed_since_compile": [
+    "JobPal-Ios/JobPalUITests/NextActionSystemUITests.swift",
+    "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift"
+  ],
+  "scope": "Native isolated permission/cancellation plan; does not establish a complete regression or paid SDK validation."
+}

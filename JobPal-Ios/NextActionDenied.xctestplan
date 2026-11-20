@@ -1,0 +1,36 @@
+{
+  "configurations": [
+    {
+      "id": "C54E47FD-0878-46CC-9E62-AB539F92753B",
+      "name": "NativeNotificationDenied",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E572DACEF15008A8EF2",
+        "name": "JobPalTests"
+      },
+      "selectedTests": [
+        "SystemSettingsRouteTests/testSettingsURLUsesTheSystemRoute()",
+        "SystemSettingsRouteTests/testNotificationSettingsUseTheDedicatedSystemRoute()"
+      ]
+    },
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()"
+      ]
+    }
+  ],
+  "version": 1
+}

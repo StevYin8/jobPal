@@ -2072,6 +2072,8 @@
 
 "jojo.next.reminder.settings" = "前往系统设置";
 
+"jojo.next.reminder.settings.failed" = "未能打开系统设置。请手动打开“设置”，在“通知”中找到 JobPal 并允许通知。行动仍保存在本机，你也可以再次尝试打开设置。";
+
 "jojo.next.local" = "提醒可选；关闭提醒不影响保存记录。完成或删除行动后将取消相关提醒。";
 
 "jojo.next.delete" = "删除下一步";

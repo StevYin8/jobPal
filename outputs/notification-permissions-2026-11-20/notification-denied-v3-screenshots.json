@@ -1,0 +1,30 @@
+[
+  {
+    "test": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+    "name": "notification-off-action-retained_0_2ABD0527-CFB2-4F7C-B2E0-33775A900BAA.png",
+    "file": "screenshots/notification-denied-v3/5B4AB76C-C9D7-4F43-B3EF-11BB7A637A4E.png",
+    "sha256": "14f41d694b2aa090dc8da313bd40fcdc40f0a97f46a6146326d62b569fa0f168",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-denied-v3.xcresult"
+  },
+  {
+    "test": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+    "name": "notification-real-settings-opened_0_F975FC74-9BE3-4763-9663-F91D303E3D82.png",
+    "file": "screenshots/notification-denied-v3/1C242456-6AF5-4C4B-A15E-76437B91DA4C.png",
+    "sha256": "9f9402b25111990c28eb03f3a58147bfb728ba3a3748533a39deec989c71f20d",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-denied-v3.xcresult"
+  },
+  {
+    "test": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+    "name": "notification-denial-action-retained_0_8A62F3B5-C2BF-4A9C-92C6-7A546C12D58E.png",
+    "file": "screenshots/notification-denied-v3/3E9D7BC0-464D-4922-A4E1-EDAD1AE02F5E.png",
+    "sha256": "2239041fd55b437642c67a37024fffc87f2533a6781b26696b04ac8dbf1381f2",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-denied-v3.xcresult"
+  },
+  {
+    "test": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+    "name": "notification-editor-future-deadline_0_E51C0868-6D49-411D-A062-54453794D618.png",
+    "file": "screenshots/notification-denied-v3/13D82DF2-EC3A-402C-8E82-B85FCFB0C109.png",
+    "sha256": "a92de4cfbc322db166c4302471e1c0ada57decfe1a86ac9d6c4ef289d100ff71",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-denied-v3.xcresult"
+  }
+]
