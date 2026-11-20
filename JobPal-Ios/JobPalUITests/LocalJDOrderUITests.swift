@@ -85,6 +85,86 @@ final class LocalJDOrderUITests: XCTestCase {
     }
 
     @MainActor
+    func testSequentialSingleFileImportsHaveDeterministicSavedAndDiscardedOrder() throws {
+        let expected = try XCTUnwrap(ProcessInfo.processInfo.environment["RECOVERY_EXPECTED_COMPANY"])
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        let home = app.trackerTab("house.fill")
+        XCTAssertTrue(home.waitForExistence(timeout: 8)); home.tap()
+        XCTAssertTrue(app.staticTexts[expected].firstMatch.waitForExistence(timeout: 5))
+        let name = "JoJoQA-JDSequential-" + String(UUID().uuidString.prefix(8))
+        app.buttons["tracker.add"].tap()
+        let company = app.textFields["tracker.form.company"]
+        XCTAssertTrue(company.waitForExistence(timeout: 5)); company.tap(); company.typeText(name)
+        app.textFields["tracker.form.position"].tap(); app.textFields["tracker.form.position"].typeText("JD ordering QA")
+        let done = app.buttons["tracker.form.keyboard.done"]
+        if done.exists && done.isHittable { done.tap() }
+        let files = app.buttons["tracker.form.images.files"]
+        for (index, stem) in ["Recovery-QA-JD-A", "Recovery-QA-JD-B"].enumerated() {
+            scroll(app, to: files); files.tap()
+            selectOneNativeFile(app, stem: stem)
+            XCTAssertTrue(app.buttons["tracker.form.image.preview.\(index)"].waitForExistence(timeout: 8))
+        }
+        capture(app, "jd-controlled-initial-a-b")
+        let secondMenu = app.buttons["tracker.form.image.menu.1"]
+        scroll(app, to: secondMenu); secondMenu.tap()
+        let up = app.buttons["上移"]
+        XCTAssertTrue(up.waitForExistence(timeout: 5)); up.tap()
+        capture(app, "jd-controlled-two-file-order-after-up")
+        app.buttons["tracker.form.save"].tap()
+        XCTAssertTrue(app.buttons["tracker.form.save"].waitForNonExistence(timeout: 8))
+        app.terminate(); app.launch()
+        XCTAssertTrue(home.waitForExistence(timeout: 8)); home.tap()
+        let row = app.staticTexts[name].firstMatch
+        scroll(app, to: row); row.tap()
+        let image = app.buttons["tracker.detail.jd.image.0"]
+        scroll(app, to: image); image.tap()
+        XCTAssertTrue(app.buttons["tracker.jd.preview.done"].waitForExistence(timeout: 5))
+        capture(app, "jd-controlled-first-image-preview-after-relaunch")
+        app.buttons["tracker.jd.preview.done"].tap()
+        app.buttons["tracker.detail.edit"].tap()
+        let firstMenu = app.buttons["tracker.form.image.menu.0"]
+        scroll(app, to: firstMenu); firstMenu.tap()
+        let down = app.buttons["下移"]
+        XCTAssertTrue(down.waitForExistence(timeout: 5)); down.tap()
+        capture(app, "jd-controlled-reordered-draft-before-discard")
+        app.buttons["tracker.form.cancel"].tap()
+        let discard = app.buttons.matching(identifier: "tracker.form.discard")
+        XCTAssertTrue(discard.firstMatch.waitForExistence(timeout: 5)); discard.element(boundBy: discard.count - 1).tap()
+        XCTAssertTrue(app.buttons["tracker.form.save"].waitForNonExistence(timeout: 5))
+        app.terminate(); app.launch()
+        XCTAssertTrue(home.waitForExistence(timeout: 8)); home.tap()
+        scroll(app, to: row); row.tap()
+        scroll(app, to: image)
+        XCTAssertTrue(image.exists)
+        XCTAssertTrue(app.buttons["tracker.detail.jd.image.1"].exists)
+        capture(app, "jd-controlled-two-persisted-images-after-discard-and-relaunch")
+    }
+
+    @MainActor
+    private func selectOneNativeFile(_ app: XCUIApplication, stem: String) {
+        let tabs = app.tabBars["DOC.browsingModeTabBar"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 10))
+        let browse = tabs.buttons.matching(NSPredicate(format: "label IN %@", ["浏览", "Browse"])).firstMatch
+        if browse.exists && !browse.isSelected { browse.tap() }
+        let root = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "DOC.browsingRoot Source: com.apple.FileProvider.LocalStorage")).firstMatch
+        if !root.exists {
+            let local = app.cells.matching(NSPredicate(format: "identifier IN %@", ["DOC.sidebar.item.我的iPhone", "DOC.sidebar.item.On My iPhone"])).firstMatch
+            let back = app.navigationBars["FullDocumentManagerViewControllerNavigationBar"].buttons["BackButton"]
+            if !local.exists && back.exists { back.tap() }
+            XCTAssertTrue(local.waitForExistence(timeout: 5)); local.tap()
+        }
+        let cell = app.cells.matching(NSPredicate(format: "label CONTAINS %@", stem)).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 8)); XCTAssertTrue(cell.isEnabled)
+        cell.images.firstMatch.tap()
+        let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["打开", "Open"])).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 5)); XCTAssertTrue(open.isEnabled)
+        capture(app, "jd-controlled-single-native-selection-" + stem)
+        open.tap()
+    }
+
+    @MainActor
     func testExistingTwoImagePreviewsAreReachable() throws {
         let name = try XCTUnwrap(ProcessInfo.processInfo.environment["JD_EXISTING_COMPANY"])
         XCTAssertTrue(name.hasPrefix("JoJoQA-JDOrder-"))

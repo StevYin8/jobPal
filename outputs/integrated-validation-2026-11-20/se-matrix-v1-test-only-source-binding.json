@@ -1,0 +1,14 @@
+{
+  "compiled_source_revision": "10bafb2bd6d404e99ed973b974202aa8298ef0b1",
+  "native_se_matrix_result": "4/0/0",
+  "current_product_files_equal_to_compiled_revision": 215,
+  "current_model_test_files_equal_to_compiled_revision": 25,
+  "entire_LocalTracker_file_equal_after_excluding_only_two_unselected_functions": true,
+  "excluded_unrelated_functions": [
+    "testBackupFileRoundTripRestoresDeletedRecord",
+    "chooseLocalFile"
+  ],
+  "matrix_and_other_common_helpers_unchanged_sha256": "f27788636d1bc9266eae9258bcc4368724b9a57030bd76a968d95089e87ae015",
+  "additional_changes": "A new explicit JD sequential-input plan and an isolated workflow-fault plan; their classes are excluded from ordinary Regression. No production, model, matrix or matrix helper changes.",
+  "limits": "Do not claim the whole current LocalTracker file is byte-identical. The existing SE matrix is bound to unchanged selected source and product; the full ordinary plan must validate the changed backup helper."
+}

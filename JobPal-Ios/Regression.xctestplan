@@ -35,7 +35,8 @@
         "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
         "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()",
         "LocalRecoveryUITests",
-        "LocalJDOrderUITests"
+        "LocalJDOrderUITests",
+        "WorkflowProtectionUITests"
       ]
     }
   ],

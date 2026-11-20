@@ -1,0 +1,7 @@
+{
+  "native_result": "1/0/0",
+  "production_source": "Byte-identical to 10bafb2",
+  "test_change": "Existing visible file-cell helper replaces unverified relative cell coordinate; export/delete/preview/restore/relaunch/final cleanup assertions all retained.",
+  "all_preexisting_jobs_resumes_and_document_bytes_equal_after_actual_roundtrip": true,
+  "scope": "Independent focused run on owned recovery device; cannot replace a full ordinary regression."
+}

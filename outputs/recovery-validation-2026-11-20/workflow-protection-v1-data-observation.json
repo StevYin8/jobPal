@@ -1,0 +1,11 @@
+{
+  "native_overall_result": "0/1/0",
+  "failed_at": "Post-restore navigation assumption: tapped Back then expected workflow toolbar.",
+  "actual_raw_export_sha256": "e47187d1df42a7afff8d3bfaac4a4437bcbdbfeb26c4f960ed1ea3358c7ce831",
+  "raw_bad_configuration_bytes_match_fixture": true,
+  "actual_workflow_configuration_restored_to_original_readable_bytes": true,
+  "all_preexisting_jobs_resumes_and_document_bytes_equal": true,
+  "legitimate_added_job_id_from_actual_recovery_input": "D5996AA7-4781-4D7B-B1A3-21FF3EA2AE3D",
+  "valid_recovery_input_unchanged": true,
+  "scope": "Native retry, normal-export rejection, actual raw save, restore completion reached; overall native case remains failed until corrected navigation and relaunch checks pass."
+}

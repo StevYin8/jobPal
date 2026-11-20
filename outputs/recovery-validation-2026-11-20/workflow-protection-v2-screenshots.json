@@ -1,0 +1,58 @@
+[
+  {
+    "test": "WorkflowProtectionUITests/testUnreadableWorkflowRetriesExportsRawAndRecoversThroughActualBackup()",
+    "name": "workflow-protection-readable-after-relaunch_0_FBFF20F2-8FB0-4C13-9CC6-B5D811292D0C.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2-attachments/810EED15-8D89-4B99-BC09-ED639DB505F7.png",
+    "sha256": "e5422a00c5d11854a03734752929c3b8aea8b87382fcb145e155225480bf098e",
+    "file": "screenshots/workflow-protection-v2/810EED15-8D89-4B99-BC09-ED639DB505F7.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testUnreadableWorkflowRetriesExportsRawAndRecoversThroughActualBackup()",
+    "name": "workflow-protection-restored-readable_0_CDD70E4B-2E13-4A61-A94C-34BD68238CA6.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2-attachments/87703F14-B53D-4CFE-B001-9C55EE3F1EDF.png",
+    "sha256": "e5422a00c5d11854a03734752929c3b8aea8b87382fcb145e155225480bf098e",
+    "file": "screenshots/workflow-protection-v2/87703F14-B53D-4CFE-B001-9C55EE3F1EDF.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testUnreadableWorkflowRetriesExportsRawAndRecoversThroughActualBackup()",
+    "name": "workflow-protection-after-recovery-visible-page_0_CFBC5136-A55F-47EE-B098-860903E3179E.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2-attachments/55DDE486-CB90-4D3A-8AB0-31C15B061660.png",
+    "sha256": "e5422a00c5d11854a03734752929c3b8aea8b87382fcb145e155225480bf098e",
+    "file": "screenshots/workflow-protection-v2/55DDE486-CB90-4D3A-8AB0-31C15B061660.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testUnreadableWorkflowRetriesExportsRawAndRecoversThroughActualBackup()",
+    "name": "workflow-protection-valid-backup-before-real-restore_0_67A82C46-4661-43B9-849B-7C749B36FBF6.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2-attachments/F7446A22-054E-4683-8100-D5A646DBBC7C.png",
+    "sha256": "b357a8c0cf6e860d0b2e36f6cf1445e2d03c8a4ecd44a598cc5e574dde41739d",
+    "file": "screenshots/workflow-protection-v2/F7446A22-054E-4683-8100-D5A646DBBC7C.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testUnreadableWorkflowRetriesExportsRawAndRecoversThroughActualBackup()",
+    "name": "workflow-protection-raw-before-actual-save_0_63BD8A88-DF1A-44A5-B6FC-7186DAFB5607.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2-attachments/EFB2A0AA-5BA0-4602-8C36-7E1E9B7E77AE.png",
+    "sha256": "51dca5c469218eb502819f32ff94d0b6ba6f4c4bbe9a37ff9ac9e071eefd9ae6",
+    "file": "screenshots/workflow-protection-v2/EFB2A0AA-5BA0-4602-8C36-7E1E9B7E77AE.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testUnreadableWorkflowRetriesExportsRawAndRecoversThroughActualBackup()",
+    "name": "workflow-protection-normal-export-honestly-rejected_0_0559882B-E1D9-4231-9870-ACD862329A04.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2-attachments/6A0BD90A-3295-44D0-94AD-687E6492A103.png",
+    "sha256": "e0da5ea0e3359697c00e39b600f33b61d74a4555defb1a559ddd3e0c37e4916c",
+    "file": "screenshots/workflow-protection-v2/6A0BD90A-3295-44D0-94AD-687E6492A103.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testUnreadableWorkflowRetriesExportsRawAndRecoversThroughActualBackup()",
+    "name": "workflow-protection-unreadable-disabled-add_0_0C988558-A513-4983-AA48-F80C1C1950E2.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/workflow-protection-v2-attachments/A1C57EDE-EE57-4BB4-99C1-E4019F505DF3.png",
+    "sha256": "b8326eee4cf6b0577e8a320c42f540b7d99a889d7541eb443c332b18d24ae626",
+    "file": "screenshots/workflow-protection-v2/A1C57EDE-EE57-4BB4-99C1-E4019F505DF3.png"
+  }
+]

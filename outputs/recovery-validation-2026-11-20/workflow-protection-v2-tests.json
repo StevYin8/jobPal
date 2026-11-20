@@ -1,0 +1,53 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "2484E5A9-FDD9-45AE-832A-7819762FFF50",
+      "deviceName": "JobPal-LocalRecovery",
+      "modelName": "iPhone 17 Pro",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "duration": "1分钟7秒",
+                  "durationInSeconds": 67.60851001739502,
+                  "name": "testUnreadableWorkflowRetriesExportsRawAndRecoversThroughActualBackup()",
+                  "nodeIdentifier": "WorkflowProtectionUITests/testUnreadableWorkflowRetriesExportsRawAndRecoversThroughActualBackup()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/WorkflowProtectionUITests/testUnreadableWorkflowRetriesExportsRawAndRecoversThroughActualBackup",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "WorkflowProtectionUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/WorkflowProtectionUITests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            }
+          ],
+          "name": "JobPalUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType": "UI test bundle",
+          "result": "Passed"
+        }
+      ],
+      "name": "LocalWorkflowProtection",
+      "nodeType": "Test Plan",
+      "result": "Passed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "NativeUnreadableWorkflowRecovery"
+    }
+  ]
+}

@@ -437,17 +437,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts[name].firstMatch.exists)
         selectTab(app, identifier: "person.fill")
         app.buttons["tracker.backup.import"].tap()
-        let file = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", uniqueFilename)).firstMatch
-        let browserTabs = app.tabBars["DOC.browsingModeTabBar"]
-        if browserTabs.waitForExistence(timeout: 5), !browserTabs.buttons["浏览"].isSelected {
-            browserTabs.buttons["浏览"].tap()
-        }
-        let local = app.cells["DOC.sidebar.item.我的iPhone"]
-        if local.waitForExistence(timeout: 3) { local.tap() }
-        if !file.waitForExistence(timeout: 10) { capture(app, name: "backup-import-file-browser"); print(app.debugDescription) }
-        XCTAssertTrue(file.exists)
-        XCTAssertTrue(file.isEnabled)
-        file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22)).tap()
+        chooseLocalFile(app, filename: uniqueFilename + ".json", selectedPrefix: "tracker.backup.restore", selectionTimeout: 10)
         XCTAssertTrue(app.buttons["tracker.backup.restore"].waitForExistence(timeout: 10))
         capture(app, name: "backup-review-real-file")
         app.buttons["tracker.backup.restore"].tap()
@@ -776,7 +766,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
     }
 
     @MainActor
-    private func chooseLocalFile(_ app: XCUIApplication, filename: String, selectedPrefix: String = "tracker.resumes.form.remove", multiple: Bool = false) {
+    private func chooseLocalFile(_ app: XCUIApplication, filename: String, selectedPrefix: String = "tracker.resumes.form.remove", multiple: Bool = false, selectionTimeout: TimeInterval = 5) {
         let tabs = app.tabBars["DOC.browsingModeTabBar"]
         XCTAssertTrue(tabs.waitForExistence(timeout: 10))
         let localRoot = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "DOC.browsingRoot Source: com.apple.FileProvider.LocalStorage")).firstMatch
@@ -805,6 +795,8 @@ final class LocalTrackerFlowUITests: XCTestCase {
             origin.withOffset(CGVector(dx: 8, dy: mid - direction * 55)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 8, dy: mid + direction * 55)))
         }
         capture(app, name: "resume-file-choice-" + stem)
+        XCTAssertTrue(file.isEnabled)
+        XCTAssertTrue(file.isHittable)
         XCTAssertTrue(icon.exists)
         icon.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         if multiple {
@@ -813,7 +805,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         }
         let selected = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", selectedPrefix)).firstMatch
         if selectedPrefix == "tracker.mail.local.subject" { scrollTo(app, element: selected) }
-        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        XCTAssertTrue(selected.waitForExistence(timeout: selectionTimeout))
     }
 
     @MainActor
