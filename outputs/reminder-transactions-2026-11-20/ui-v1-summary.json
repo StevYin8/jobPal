@@ -1,0 +1,67 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+        "deviceName": "JobPal117-VisibleQA",
+        "modelName": "iPhone 17 Pro",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 3,
+      "passedTests": 0,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription": "JobPal · Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 3,
+  "finishTime": 1795165087.796,
+  "passedTests": 0,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1795164893.052,
+  "statistics": [],
+  "testFailures": [
+    {
+      "failureText": "Failed to get matching snapshot: No matches found for Elements matching predicate '\"tracker.billing.retry\" IN identifiers' from input {(\n    Button, identifier: 'tracker.billing.close', label: '完成',\n    Button, identifier: 'house.fill', label: '首页',\n    Button, identifier: 'envelope.fill', label: '邮件',\n    Button, identifier: 'chart.pie.fill', label: '数据',\n    Button, identifier: 'person.fill', label: '我的', Selected,\n    Button, identifier: 'tracker.billing.plan.com.jobpal.quarterly.pro', label: 'JobPal Pro-3 months、$6.99、每 3 个月',\n    Button, identifier: 'tracker.billing.plan.com.jobpal.yearly.pro', label: 'JobPal Pro-1 year、$19.99、每 1 年',\n    Button, identifier: 'tracker.billing.plan.com.jobpal.lifetime.pro', label: 'LifeTime JobPal Pro、$59.99、一次性',\n    Button, identifier: 'tracker.billing.purchase', label: '立即升级',\n    Button, identifier: 'tracker.billing.restore', label: '恢复购买',\n    Button, identifier: 'tracker.billing.manage', label: '打开系统订阅管理',\n    Button, label: '兑换码',\n    Button, label: '续费协议',\n    Button, label: '用户协议',\n    Button, label: '隐私政策',\n    Button, identifier: 'BackButton', label: '我的',\n    Button, identifier: 'tracker.workflow.add', label: '添加流程'\n)}",
+      "targetName": "JobPalUITests",
+      "testIdentifier": 1,
+      "testIdentifierString": "LocalTrackerFlowUITests/testLocalStoreKitCatalogFailureRetryPurchaseFailureAndPending()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalStoreKitCatalogFailureRetryPurchaseFailureAndPending",
+      "testName": "testLocalStoreKitCatalogFailureRetryPurchaseFailureAndPending()"
+    },
+    {
+      "failureText": "XCTAssertTrue failed - Only the bundled local StoreKit fixture may be purchased",
+      "targetName": "JobPalUITests",
+      "testIdentifier": 2,
+      "testIdentifierString": "LocalTrackerFlowUITests/testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft",
+      "testName": "testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft()"
+    },
+    {
+      "failureText": "XCTAssertTrue failed - Only the bundled local StoreKit fixture may be purchased",
+      "targetName": "JobPalUITests",
+      "testIdentifier": 3,
+      "testIdentifierString": "LocalTrackerFlowUITests/testLocalStoreKitNativePurchaseCanBeCancelled()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalStoreKitNativePurchaseCanBeCancelled",
+      "testName": "testLocalStoreKitNativePurchaseCanBeCancelled()"
+    }
+  ],
+  "title": "Test - JobPal",
+  "topInsights": [
+    {
+      "category": "Common Failures",
+      "impact": "66% of failures",
+      "text": "2 runs of 2 tests failed with XCTAssertTrue failed - Only the bundled local StoreKit fixture may be purchased"
+    }
+  ],
+  "totalTestCount": 3
+}

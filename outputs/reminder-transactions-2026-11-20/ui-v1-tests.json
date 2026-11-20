@@ -1,0 +1,89 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+      "deviceName": "JobPal117-VisibleQA",
+      "modelName": "iPhone 17 Pro",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Failed to get matching snapshot: No matches found for Elements matching predicate '\"tracker.billing.retry\" IN identifiers' from input {(\n    Button, identifier: 'tracker.billing.close', label: '完成',\n    Button, identifier: 'house.fill', label: '首页',\n    Button, identifier: 'envelope.fill', label: '邮件',\n    Button, identifier: 'chart.pie.fill', label: '数据',\n    Button, identifier: 'person.fill', label: '我的', Selected,\n    Button, identifier: 'tracker.billing.plan.com.jobpal.quarterly.pro', label: 'JobPal Pro-3 months、$6.99、每 3 个月',\n    Button, identifier: 'tracker.billing.plan.com.jobpal.yearly.pro', label: 'JobPal Pro-1 year、$19.99、每 1 年',\n    Button, identifier: 'tracker.billing.plan.com.jobpal.lifetime.pro', label: 'LifeTime JobPal Pro、$59.99、一次性',\n    Button, identifier: 'tracker.billing.purchase', label: '立即升级',\n    Button, identifier: 'tracker.billing.restore', label: '恢复购买',\n    Button, identifier: 'tracker.billing.manage', label: '打开系统订阅管理',\n    Button, label: '兑换码',\n    Button, label: '续费协议',\n    Button, label: '用户协议',\n    Button, label: '隐私政策',\n    Button, identifier: 'BackButton', label: '我的',\n    Button, identifier: 'tracker.workflow.add', label: '添加流程'\n)}",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "2分钟18秒",
+                  "durationInSeconds": 138.55932307243347,
+                  "name": "testLocalStoreKitCatalogFailureRetryPurchaseFailureAndPending()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testLocalStoreKitCatalogFailureRetryPurchaseFailureAndPending()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalStoreKitCatalogFailureRetryPurchaseFailureAndPending",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "LocalTrackerFlowUITests.swift:1071: XCTAssertTrue failed - Only the bundled local StoreKit fixture may be purchased",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "23秒",
+                  "durationInSeconds": 23.5114529132843,
+                  "name": "testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "LocalTrackerFlowUITests.swift:1071: XCTAssertTrue failed - Only the bundled local StoreKit fixture may be purchased",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "23秒",
+                  "durationInSeconds": 23.471246004104614,
+                  "name": "testLocalStoreKitNativePurchaseCanBeCancelled()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testLocalStoreKitNativePurchaseCanBeCancelled()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalStoreKitNativePurchaseCanBeCancelled",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ],
+              "name": "LocalTrackerFlowUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            }
+          ],
+          "name": "JobPalUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed"
+        }
+      ],
+      "name": "JobPal",
+      "nodeType": "Test Plan",
+      "result": "Failed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Test Scheme Action"
+    }
+  ]
+}

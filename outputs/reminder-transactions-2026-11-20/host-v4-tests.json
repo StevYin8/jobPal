@@ -1,0 +1,121 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+      "deviceName": "JobPal117-VisibleQA",
+      "modelName": "iPhone 17 Pro",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "duration": "0.019s",
+                  "durationInSeconds": 0.019433021545410156,
+                  "name": "testCompletedAndPastActionsCancelOldRemindersWithoutRequestingPermission()",
+                  "nodeIdentifier": "NextActionReminderTests/testCompletedAndPastActionsCancelOldRemindersWithoutRequestingPermission()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/NextActionReminderTests/testCompletedAndPastActionsCancelOldRemindersWithoutRequestingPermission",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "0.018s",
+                  "durationInSeconds": 0.018494009971618652,
+                  "name": "testDeleteBeforeCallerPersistsAcceptedIDsStillCancelsAcceptedRequests()",
+                  "nodeIdentifier": "NextActionReminderTests/testDeleteBeforeCallerPersistsAcceptedIDsStillCancelsAcceptedRequests()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/NextActionReminderTests/testDeleteBeforeCallerPersistsAcceptedIDsStillCancelsAcceptedRequests",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "0.025s",
+                  "durationInSeconds": 0.024505972862243652,
+                  "name": "testLateAddCannotResurrectDeletedAction()",
+                  "nodeIdentifier": "NextActionReminderTests/testLateAddCannotResurrectDeletedAction()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/NextActionReminderTests/testLateAddCannotResurrectDeletedAction",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "0.004s",
+                  "durationInSeconds": 0.003962039947509766,
+                  "name": "testLateOldEditCannotOverwriteOrCancelNewReminder()",
+                  "nodeIdentifier": "NextActionReminderTests/testLateOldEditCannotOverwriteOrCancelNewReminder()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/NextActionReminderTests/testLateOldEditCannotOverwriteOrCancelNewReminder",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "0.094s",
+                  "durationInSeconds": 0.09390592575073242,
+                  "name": "testOnlyAcceptedRequestsAreReturnedAndFailureIsVisible()",
+                  "nodeIdentifier": "NextActionReminderTests/testOnlyAcceptedRequestsAreReturnedAndFailureIsVisible()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/NextActionReminderTests/testOnlyAcceptedRequestsAreReturnedAndFailureIsVisible",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "0.035s",
+                  "durationInSeconds": 0.03473496437072754,
+                  "name": "testPermissionDeniedAndAuthorizationErrorAreNotSuccessfulReminders()",
+                  "nodeIdentifier": "NextActionReminderTests/testPermissionDeniedAndAuthorizationErrorAreNotSuccessfulReminders()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/NextActionReminderTests/testPermissionDeniedAndAuthorizationErrorAreNotSuccessfulReminders",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "NextActionReminderTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/NextActionReminderTests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "StoreKitTransactionTests.swift:28: failed - The SDK must use the bundled local fixture before any transaction is exercised",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "0.16s",
+                  "durationInSeconds": 0.15884900093078613,
+                  "name": "testLocalSDKPurchaseCancellationPendingApprovalRestoreAndRevocation()",
+                  "nodeIdentifier": "StoreKitTransactionTests/testLocalSDKPurchaseCancellationPendingApprovalRestoreAndRevocation()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/StoreKitTransactionTests/testLocalSDKPurchaseCancellationPendingApprovalRestoreAndRevocation",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ],
+              "name": "StoreKitTransactionTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/StoreKitTransactionTests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            }
+          ],
+          "name": "JobPalTests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests",
+          "nodeType": "Unit test bundle",
+          "result": "Failed"
+        }
+      ],
+      "name": "Membership",
+      "nodeType": "Test Plan",
+      "result": "Failed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Default"
+    }
+  ]
+}

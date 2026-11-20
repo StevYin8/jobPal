@@ -1,4 +1,6 @@
 import XCTest
+import StoreKit
+import StoreKitTest
 
 /// 通过真实表单保存并重启 App，验证本地记录不依赖登录与测试数据注入。
 final class LocalTrackerFlowUITests: XCTestCase {
@@ -1021,6 +1023,174 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     func testMembershipCatalogDefaultTextCanRetryAndCloseWithoutPurchase() {
         membershipCatalog(large: false)
+    }
+
+    @MainActor
+    private func localStoreSession() throws -> SKTestSession {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Configuration", withExtension: "storekit"))
+        let session = try SKTestSession(contentsOf: url)
+        session.resetToDefaultState()
+        // Never erase another test's transactions or fall through to a real storefront.
+        guard session.allTransactions().isEmpty else {
+            XCTFail("The dedicated local StoreKit environment must start without transactions")
+            throw NSError(domain: "MembershipTest", code: 1)
+        }
+        session.storefront = "CHN"
+        session.locale = Locale(identifier: "zh_CN")
+        session.disableDialogs = true
+        guard session.storefront == "CHN", session.disableDialogs else {
+            XCTFail("StoreKitTest could not activate the bundled environment; no purchase may be attempted")
+            throw NSError(domain: "MembershipTest", code: 3)
+        }
+        return session
+    }
+
+    @MainActor
+    private func finishLocalStoreSession(_ session: SKTestSession, app: XCUIApplication) {
+        app.terminate()
+        for transaction in session.allTransactions() {
+            try? session.deleteTransaction(identifier: transaction.identifier)
+        }
+        session.resetToDefaultState()
+    }
+
+    @MainActor
+    private func openFreeMembership(_ app: XCUIApplication) {
+        selectTab(app, identifier: "person.fill")
+        let workflow = app.buttons["自定义求职流程"]
+        scrollTo(app, element: workflow, fromTop: true); workflow.tap()
+        let add = app.buttons["tracker.workflow.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5)); add.tap()
+        XCTAssertTrue(app.buttons["tracker.billing.close"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func localMonthlyOffer(_ app: XCUIApplication) throws -> XCUIElement {
+        let row = app.buttons["tracker.billing.plan.com.jobpal.monthly.pro"]
+        scrollTo(app, element: row)
+        let price = app.staticTexts["tracker.billing.price.com.jobpal.monthly.pro"]
+        let ready = NSPredicate(format: "enabled == true")
+        expectation(for: ready, evaluatedWith: row)
+        waitForExpectations(timeout: 30)
+        guard price.label.contains("28.00"), row.label.contains("月度订阅") else {
+            XCTFail("Only the bundled local StoreKit fixture may be purchased")
+            throw NSError(domain: "MembershipTest", code: 2)
+        }
+        return row
+    }
+
+    @MainActor
+    func testLocalStoreKitCatalogFailureRetryPurchaseFailureAndPending() async throws {
+        let session = try localStoreSession()
+        try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .loadProducts)
+        let app = launchLocalApp()
+        defer { finishLocalStoreSession(session, app: app) }
+        openFreeMembership(app)
+        let retry = app.buttons["tracker.billing.retry"]
+        scrollTo(app, element: retry)
+        XCTAssertTrue(retry.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["tracker.billing.purchase"].isEnabled)
+        capture(app, name: "membership-local-catalog-error")
+        try await session.setSimulatedError(nil, forAPI: .loadProducts)
+        retry.tap()
+        try localMonthlyOffer(app).tap()
+        let purchase = app.buttons["tracker.billing.purchase"]
+        scrollTo(app, element: purchase)
+        try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .purchase)
+        purchase.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 20))
+        capture(app, name: "membership-local-purchase-error")
+        app.alerts.buttons["确定"].tap()
+        XCTAssertTrue(purchase.isEnabled, "A purchase error must leave a retryable offer")
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+        session.askToBuyEnabled = true
+        purchase.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.alerts.firstMatch.label.contains("等待") || app.alerts.firstMatch.staticTexts.allElementsBoundByIndex.contains { $0.label.contains("等待") })
+        capture(app, name: "membership-local-pending")
+        app.alerts.buttons["确定"].tap()
+        XCTAssertFalse(session.allTransactions().isEmpty)
+        for transaction in session.allTransactions() { try session.declineAskToBuyTransaction(identifier: transaction.identifier) }
+        app.buttons["tracker.billing.close"].tap()
+        app.buttons["tracker.workflow.add"].tap()
+        XCTAssertTrue(app.buttons["tracker.billing.close"].waitForExistence(timeout: 10), "Pending approval must not unlock paid features")
+    }
+
+    @MainActor
+    func testLocalStoreKitNativePurchaseCanBeCancelled() throws {
+        let session = try localStoreSession()
+        session.disableDialogs = false
+        let app = launchLocalApp()
+        defer { finishLocalStoreSession(session, app: app) }
+        openFreeMembership(app)
+        try localMonthlyOffer(app).tap()
+        let purchase = app.buttons["tracker.billing.purchase"]
+        scrollTo(app, element: purchase); purchase.tap()
+        let cancel = app.buttons["取消"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 15))
+        capture(app, name: "membership-native-purchase-sheet")
+        cancel.tap()
+        XCTAssertTrue(purchase.waitForExistence(timeout: 10))
+        XCTAssertTrue(purchase.isEnabled)
+        XCTAssertFalse(app.alerts.firstMatch.exists, "A user cancellation should return quietly to the offer")
+        XCTAssertTrue(session.allTransactions().isEmpty)
+        app.buttons["tracker.billing.close"].tap()
+    }
+
+    @MainActor
+    func testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft() throws {
+        let session = try localStoreSession()
+        let app = launchLocalApp()
+        defer { finishLocalStoreSession(session, app: app) }
+        openFreeMembership(app)
+        try localMonthlyOffer(app).tap()
+        let purchase = app.buttons["tracker.billing.purchase"]
+        scrollTo(app, element: purchase); purchase.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 20))
+        capture(app, name: "membership-local-monthly-confirmed")
+        XCTAssertTrue(app.alerts.firstMatch.staticTexts.allElementsBoundByIndex.contains { $0.label.contains("确认") })
+        app.alerts.buttons["确定"].tap()
+        XCTAssertFalse(purchase.isEnabled)
+        XCTAssertTrue(session.allTransactions().contains { $0.productIdentifier == "com.jobpal.monthly.pro" })
+        let restore = app.buttons["tracker.billing.restore"]
+        scrollTo(app, element: restore); restore.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.alerts.firstMatch.staticTexts.allElementsBoundByIndex.contains { $0.label.contains("Pro") })
+        capture(app, name: "membership-local-monthly-restored")
+        app.alerts.buttons["确定"].tap()
+        app.buttons["tracker.billing.close"].tap()
+        let add = app.buttons["tracker.workflow.add"]
+        add.tap()
+        let name = app.textFields["tracker.workflow.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10), "Only a verified StoreKit entitlement may unlock the editor")
+        let value = "QA-Workflow-" + String(UUID().uuidString.prefix(6))
+        name.tap(); name.typeText(value)
+        app.buttons["tracker.workflow.cancel"].tap()
+        XCTAssertTrue(app.buttons["放弃修改"].waitForExistence(timeout: 5))
+        app.buttons["取消"].firstMatch.tap()
+        XCTAssertEqual(name.value as? String, value, "Cancelling discard retains the draft")
+        capture(app, name: "membership-paid-workflow-draft")
+        app.buttons["tracker.workflow.save"].tap()
+        XCTAssertTrue(app.staticTexts[value].waitForExistence(timeout: 5))
+        app.terminate(); app.launch()
+        selectTab(app, identifier: "person.fill")
+        let entry = app.buttons["自定义求职流程"]
+        scrollTo(app, element: entry, fromTop: true); entry.tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "tracker.workflow.row.", value)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "A saved custom workflow survives relaunch")
+        row.tap(); XCTAssertEqual(name.value as? String, value)
+        name.tap(); name.typeText("-draft")
+        app.buttons["tracker.workflow.cancel"].tap()
+        app.buttons["放弃修改"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.swipeLeft()
+        app.buttons["删除"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["取消"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["取消"].firstMatch.tap()
+        XCTAssertTrue(row.exists, "Cancelling deletion preserves the workflow")
+        row.swipeLeft(); app.buttons["删除"].firstMatch.tap()
+        app.buttons["删除"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
     }
 
     @MainActor
