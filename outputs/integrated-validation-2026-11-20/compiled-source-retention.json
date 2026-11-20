@@ -1,0 +1,6 @@
+{
+  "source_revision": "10bafb2bd6d404e99ed973b974202aa8298ef0b1",
+  "archive_kept_on_extra": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/integrated-validation-2026-11-20/compiled-project-10bafb2.tar",
+  "archive_sha256": "fd2225e467566d1f733b2ec5baa062c46d1407d0beed78a61ea8e563601bd013",
+  "scope": "Preserve the original compiled tracked project before integrating independent test-only fixes. Existing native full run continues using its original built binaries; no production source changes."
+}

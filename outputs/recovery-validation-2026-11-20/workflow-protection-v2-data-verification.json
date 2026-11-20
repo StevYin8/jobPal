@@ -1,0 +1,10 @@
+{
+  "native_result": "1/0/0",
+  "production_source": "Byte-identical to integrated 10bafb2",
+  "actual_raw_export_sha256": "300989eb969f65d3081f374bbd904bd6c53d283ae17f0ffe77a5503787d4cf55",
+  "raw_bad_configuration_sha256": "978fd2268b8349711b28fd4ce382d4b2a57b4ac3ce6fe65a8546db5df011f05f",
+  "actual_readable_workflow_bytes_match_preserved_original": true,
+  "all_preexisting_jobs_resumes_and_document_bytes_equal": true,
+  "original_recovery_input_unchanged": true,
+  "scope": "Real bad-config retry, normal-export rejection, original raw save, actual backup recovery, readable UI and relaunch; only owned fault input, no account/Pro/success flags."
+}
