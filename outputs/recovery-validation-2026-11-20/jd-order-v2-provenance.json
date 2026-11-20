@@ -1,0 +1,29 @@
+{
+  "source_revision_for_product": "Private uncommitted presentation candidate based on c276412",
+  "source_manifest": "compiled-source-v6-sha256.json",
+  "build_command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test-without-building",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/Project/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "LocalJDOrder",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=2484E5A9-FDD9-45AE-832A-7819762FFF50",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/DerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2.xcresult",
+  "private_test_or_plan_files_changed_after_compile": [],
+  "scope": "Private presentation candidate, complete real two-file select/Up/save/preview/Down/discard/relaunch flow. Same original workflow method; prior failed owned record retained, no app-data reset. New persisted byte order B,A must be verified.",
+  "isolated_device": "2484E5A9-FDD9-45AE-832A-7819762FFF50"
+}

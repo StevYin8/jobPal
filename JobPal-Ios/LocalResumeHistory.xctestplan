@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "id": "174006F6-C4CA-4992-B992-3791C49955E5",
+      "name": "NativeHistoricalResumeLibrary",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "LocalRecoveryUITests/testHistoricalTwoResumeLibrarySwitchesDefaultAndExportCanCancel()"
+      ]
+    }
+  ],
+  "version": 1
+}

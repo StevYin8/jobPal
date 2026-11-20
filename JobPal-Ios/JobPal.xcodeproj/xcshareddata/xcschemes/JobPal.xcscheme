@@ -42,6 +42,13 @@
          </TestPlanReference>
          <TestPlanReference reference="container:NextActionAllowed.xctestplan">
          </TestPlanReference>
+         <TestPlanReference reference="container:LocalRecovery.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalReplace.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalJDOrder.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalJDPreview.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalResumeHistory.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalResumeRecovery.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalResumeVisual.xctestplan" default="NO"></TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

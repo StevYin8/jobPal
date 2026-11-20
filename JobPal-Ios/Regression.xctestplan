@@ -33,7 +33,9 @@
         "LocalTrackerFlowUITests/testSystemCalendarGrantCancelSaveAndDuplicateCopyWarning()",
         "LocalTrackerFlowUITests/testSystemCalendarDenialKeepsInterviewAndCanRetry()",
         "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
-        "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()"
+        "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()",
+        "LocalRecoveryUITests",
+        "LocalJDOrderUITests"
       ]
     }
   ],

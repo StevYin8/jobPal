@@ -486,22 +486,27 @@ struct JobDescriptionImagesView: View {
     private var editor: LocalJobEditor { LocalJobEditor(manager: dataManager) }
 
     var body: some View {
-        ForEach(Array(imagePaths.enumerated()), id: \.offset) { index, path in
-            let item = LocalJDImage.stored(path)
-            Button {
-                if let image = editor.image(item) { preview = JDImagePreviewItem(image: image) }
-                else { showingMissing = true }
-            } label: {
-                HStack(spacing: 12) {
-                    JDThumbnail(image: editor.thumbnail(item))
-                    Text(String(format: "jojo.form.image.number".localized, index + 1))
-                        .foregroundStyle(Color.primaryText)
-                    Spacer()
-                    Image(systemName: "arrow.up.left.and.arrow.down.right").foregroundStyle(Color.primaryAccent)
+        VStack(spacing: 0) {
+            ForEach(Array(imagePaths.enumerated()), id: \.offset) { index, path in
+                let item = LocalJDImage.stored(path)
+                Button {
+                    if let image = editor.image(item) { preview = JDImagePreviewItem(image: image) }
+                    else { showingMissing = true }
+                } label: {
+                    HStack(spacing: 12) {
+                        JDThumbnail(image: editor.thumbnail(item))
+                        Text(String(format: "jojo.form.image.number".localized, index + 1))
+                            .foregroundStyle(Color.primaryText)
+                        Spacer()
+                        Image(systemName: "arrow.up.left.and.arrow.down.right").foregroundStyle(Color.primaryAccent)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 72)
+                    .contentShape(Rectangle())
                 }
-                .frame(minHeight: 72)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("tracker.detail.jd.image.\(index)")
+                if index + 1 < imagePaths.count { Divider() }
             }
-            .accessibilityIdentifier("tracker.detail.jd.image.\(index)")
         }
         .sheet(item: $preview) { JDImagePreview(image: $0.image) }
         .alert("jojo.form.image.preview".localized, isPresented: $showingMissing) {

@@ -1,0 +1,21 @@
+{
+  "native_case_result": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "product_source_revision": "c2764128f33569b6f322c8e90405acc82a00b907",
+  "fresh_own_device": "2484E5A9-FDD9-45AE-832A-7819762FFF50",
+  "raw_export_file": "/Users/yin/Library/Developer/CoreSimulator/Devices/2484E5A9-FDD9-45AE-832A-7819762FFF50/data/Containers/Shared/AppGroup/84352D61-9E51-4627-A538-B45493CBD57D/File Provider Storage/JobPal_Recovery_2026-11-20.json",
+  "raw_export_bytes": 80,
+  "raw_export_sha256": "6918e4f0772032592fc2b3a385538a4b0d1f896cb8621cbfe3b236e56722765f",
+  "exported_original_savedJobs_sha256": "301e51fae9dbf7c19e2f04a1cfaf4c1bdde264b5a951e118b4394068ae2b97a7",
+  "matches_original_corrupt_input": true,
+  "raw_was_saved_after_replacement_cancel_before_actual_restore": true,
+  "actual_restored_record_count": 1,
+  "restored_record_ids_match_real_export_fixture": true,
+  "input_backup_file_sha256_unchanged": true,
+  "restored_company_names_match": true,
+  "scope": "Actual native raw file save, decoded original bytes, confirmed restore and relaunch. No app state reset, fabricated success or entitlement flag. Initial fixture was only on a new dedicated device.",
+  "verified_utc": "2026-11-20T14:15:56.894924+00:00"
+}

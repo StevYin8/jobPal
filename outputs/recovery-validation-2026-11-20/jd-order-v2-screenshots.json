@@ -1,0 +1,42 @@
+[
+  {
+    "test": "LocalJDOrderUITests/testTwoRealFilesReorderSaveAndCancelPreservePersistedOrder()",
+    "name": "jd-two-persisted-images-after-discard-and-relaunch_0_D2173791-E2C4-4141-AA53-C566F6F724E1.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2-attachments/23DC1833-3242-42B6-B5D3-59BD045BB64A.png",
+    "sha256": "2dbfed030a458406d7fc2148b4279353e81f3e37bf901589027fc37ccb764e81",
+    "file": "screenshots/jd-order-v2/23DC1833-3242-42B6-B5D3-59BD045BB64A.png"
+  },
+  {
+    "test": "LocalJDOrderUITests/testTwoRealFilesReorderSaveAndCancelPreservePersistedOrder()",
+    "name": "jd-reordered-draft-before-discard_0_46ED9ED1-EF30-4ACA-8E34-9FC61F272D46.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2-attachments/0992AE0C-658A-4F59-85CE-E4E72328515E.png",
+    "sha256": "ade6c4744cfb8154f23016e65d27b50ad1ef95307ff2cf81d7af22c6da0da3a1",
+    "file": "screenshots/jd-order-v2/0992AE0C-658A-4F59-85CE-E4E72328515E.png"
+  },
+  {
+    "test": "LocalJDOrderUITests/testTwoRealFilesReorderSaveAndCancelPreservePersistedOrder()",
+    "name": "jd-first-image-preview-after-relaunch_0_31DC094C-0191-486D-9810-A40076D70C4A.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2-attachments/A78F7F03-6F12-4D72-AB1F-08E46097B768.png",
+    "sha256": "6442e4cae44b5edcbf86e07c8daeefd532c1fc775bde3121e937b07ee505b19d",
+    "file": "screenshots/jd-order-v2/A78F7F03-6F12-4D72-AB1F-08E46097B768.png"
+  },
+  {
+    "test": "LocalJDOrderUITests/testTwoRealFilesReorderSaveAndCancelPreservePersistedOrder()",
+    "name": "jd-two-file-order-after-up_0_7DF20F34-9CE2-49F4-8126-A301889C36C7.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2-attachments/9E950CCB-A2A4-4DE1-9D65-52C511EF2673.png",
+    "sha256": "2504ce0d997d7ea750f1c930147993d96c4bf61c9e53fe00e93c91ec6a129cf1",
+    "file": "screenshots/jd-order-v2/9E950CCB-A2A4-4DE1-9D65-52C511EF2673.png"
+  },
+  {
+    "test": "LocalJDOrderUITests/testTwoRealFilesReorderSaveAndCancelPreservePersistedOrder()",
+    "name": "jd-native-two-files-selected_0_B7ACE298-6527-4514-99EE-6D2108A0EA82.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/jd-order-v2-attachments/25B20036-90FD-4C53-9708-0585575B4D02.png",
+    "sha256": "a6ac109634c18dd9549460375271de30b9a541f0a075699b7052e77e7a194e93",
+    "file": "screenshots/jd-order-v2/25B20036-90FD-4C53-9708-0585575B4D02.png"
+  }
+]
