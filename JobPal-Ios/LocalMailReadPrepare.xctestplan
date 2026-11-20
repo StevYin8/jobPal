@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "id": "21BF3D3D-C4E9-4225-9D0A-1616D5AA68F1",
+      "name": "LocalMailReadPrepare",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "MailReadProtectionUITests/testPrepareOwnedLocalMailThroughActualImport()"
+      ]
+    }
+  ],
+  "version": 1
+}

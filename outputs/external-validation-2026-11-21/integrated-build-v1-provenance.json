@@ -1,0 +1,31 @@
+{
+  "pid": 88825,
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "build-for-testing",
+    "-project",
+    "JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "Regression",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/file-selection-regression-2026-11-20/DerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/external-validation-2026-11-21/integrated-build-v1.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "started_utc": "2026-11-20T18:46:35.449627+00:00",
+  "source_manifest": "integrated-project-source-sha256.json",
+  "scope": "Compile main integrated test classes/plans, App and project.pbxproj byte-identical to full209 source a4f50eba. This build is not another full regression execution.",
+  "result": "TEST BUILD SUCCEEDED",
+  "terminal_info_plist_exists": true
+}

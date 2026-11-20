@@ -1,0 +1,26 @@
+{
+  "configurations": [
+    {
+      "id": "8C762FB0-E98B-48CC-959E-D772882A00E6",
+      "name": "NativeExternalLegalLinks",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "ExternalLinksUITests/testAboutContactOpensExpectedNativeBrowserAddressAndReturns()",
+        "ExternalLinksUITests/testLegalDocumentsOpenActualPagesAndReturnToUpgrade()",
+        "ExternalLinksUITests/testLegalDocumentsAtMaximumTextOpenActualPagesAndReturn()"
+      ]
+    }
+  ],
+  "version": 1
+}

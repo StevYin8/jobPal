@@ -36,7 +36,9 @@
         "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()",
         "LocalRecoveryUITests",
         "LocalJDOrderUITests",
-        "WorkflowProtectionUITests"
+        "WorkflowProtectionUITests",
+        "ExternalLinksUITests",
+        "MailReadProtectionUITests"
       ]
     }
   ],
