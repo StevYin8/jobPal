@@ -1,0 +1,16 @@
+[
+  {
+    "test": "LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch()",
+    "name": "review-language-chinese-relaunched_0_951210C7-D134-4C4C-822A-A26F8D40B9CF.png",
+    "file": "screenshots/F97B81A4-7204-4B01-99A1-B77BEEC54F98.png",
+    "sha256": "a7a00251dd7e40842400e339c422832c0f23eafeffd86d11b6fe842d19bec264",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/review-language-2026-11-20/language-v1.xcresult"
+  },
+  {
+    "test": "LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch()",
+    "name": "review-language-english_0_E9015343-70B7-45C2-94A7-95F1FC937C33.png",
+    "file": "screenshots/CC6814E9-630A-4E28-B468-4EB472C87328.png",
+    "sha256": "d29b0bcb2c3bf51f52b1d6b3e95b4d989796ca45cf932a6d877ce5f769f86439",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/review-language-2026-11-20/language-v1.xcresult"
+  }
+]

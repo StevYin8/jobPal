@@ -1,0 +1,61 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+        "deviceName": "JobPal117-VisibleQA",
+        "modelName": "iPhone 17 Pro",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 206,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Default"
+      }
+    }
+  ],
+  "environmentDescription": "Regression · Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1795171484.415,
+  "passedTests": 203,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1795167005.256,
+  "statistics": [
+    {
+      "subtitle": "4 test runs",
+      "title": "1 test ran with dynamic parameters"
+    }
+  ],
+  "testFailures": [
+    {
+      "failureText": "Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type Cell` -> `Elements containing elements matching type StaticText with identifier 'JoJoQA-Mail-A99C98 interview invitation'` -> `Descendants matching type Button` -> `Elements matching predicate 'identifier BEGINSWITH \"tracker.mail.candidate.ignore.\"'`, given input App element pid: 16547\nPossibly caused by runtime issues:\nAutomation type mismatch: computed Other from legacy attributes vs StaticText from modern attribute. Input attributes and values: {\n    \"XC_kAXXCAttributeAutomationType\" = 48;\n    \"XC_kAXXCAttributeElementBaseType\" = UILabel;\n    \"XC_kAXXCAttributeElementType\" = UILabel;\n    \"XC_kAXXCAttributeTraits\" = 8590000128;\n}\nSee test report attachments for more detail.",
+      "targetName": "JobPalUITests",
+      "testIdentifier": 183,
+      "testIdentifierString": "LocalTrackerFlowUITests/testEmptyHomePrimaryActionDefaultText()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testEmptyHomePrimaryActionDefaultText",
+      "testName": "testEmptyHomePrimaryActionDefaultText()"
+    }
+  ],
+  "title": "Test - JobPal",
+  "topInsights": [
+    {
+      "category": "Longest Test Runs",
+      "impact": "15% of duration",
+      "text": "1 longest test run with outlier durations exceeding 575.53s (three standard deviations)"
+    },
+    {
+      "category": "Longest Test Runs",
+      "impact": "63% of duration",
+      "text": "4 longest test runs with outlier durations exceeding 0.30s (three standard deviations)"
+    }
+  ],
+  "totalTestCount": 204
+}

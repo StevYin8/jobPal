@@ -1,0 +1,15 @@
+{
+  "device": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+  "before_container": "/Users/yin/Library/Developer/CoreSimulator/Devices/37366ADF-00EC-4F7A-962E-562CAB8E00D5/data/Containers/Data/Application/55A35F64-361A-46E1-A2B8-BCBC1C4F1E24",
+  "after_container": "/Users/yin/Library/Developer/CoreSimulator/Devices/37366ADF-00EC-4F7A-962E-562CAB8E00D5/data/Containers/Data/Application/108BF484-218D-497F-8DAC-29FFAF2306AE",
+  "same_container_path": false,
+  "documents_count_before": 69,
+  "documents_changed_or_missing": [],
+  "preference_changed_keys": [
+    "SKTransactionUpdatesLastChecked",
+    "AppLanguage"
+  ],
+  "original_language": null,
+  "restored_language": "system",
+  "source": "Read-only hash comparison against private pre-install snapshot. Cache changes excluded from protected document claim."
+}
