@@ -1,0 +1,102 @@
+{
+  "source_revision_for_production": "c2764128f33569b6f322c8e90405acc82a00b907",
+  "checked_original_native_frames": [
+    {
+      "file": "screenshots/se-matrix-v2/9B86CF07-F3A5-48D4-BB5F-68AED532447B.png",
+      "name": "matrix-dark-default-result-choices-success_0_552BA8DC-F8FF-4C0A-91CC-DCFFD58540C6.png",
+      "sha256": "eca6eb8b11f56b24f8eb034eeba2201769ea4cdbd9fe23743e13e740fcb96771"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/9CB801AF-9C1A-4AFE-B6B2-FE119AEA385A.png",
+      "name": "matrix-dark-default-stage-draft_0_A4945C68-799D-4EFB-A14F-CD08E1F6E323.png",
+      "sha256": "c3d5a77668d0b1270639a830d10386baeea774ef6fa6ab50028c760b914511e0"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/EA72E56C-1DB4-4250-8469-6B1E9F8DDD25.png",
+      "name": "matrix-dark-default-three-saved-review_0_F810CA91-8E5E-429B-ABA7-F8305A0E5869.png",
+      "sha256": "7ce624a2cf7a3f6ac7ed8b5d6e6ce4652383df6da64f3c2b16d85bf68c3ca00d"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/1A6EF5E5-B1BF-40D3-982B-3C5A83769674.png",
+      "name": "matrix-dark-maximum-intention-salary_0_334DBA71-15AB-4C91-8BE3-A62D08CF6EA2.png",
+      "sha256": "4d38b57fb19eff0e7e8a8c1d851ffa93fcca6f369ec8595363497fb9bd82683f"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/66532613-7D36-4EB5-A01A-9BAAAD0296C6.png",
+      "name": "matrix-dark-maximum-result-choices-success_0_A3923B52-F3DF-44E6-9D23-0409CDF06718.png",
+      "sha256": "5a9de7966d750a1a8e7fab2a37e80d4f522a4b3a124a44ae6052c1fb48cb17ab"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/019E16DE-0EAF-410E-8835-823F6FD21EBB.png",
+      "name": "matrix-dark-maximum-interview-end_0_FE0DA1E0-6E91-47A8-8C20-E3C467201299.png",
+      "sha256": "c66a5a1d83c5a3614043d84567badadb0556d8559b4f07f4c297f988754ed01c"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/8DA27CED-8F6F-4E56-94A4-80A44B171A52.png",
+      "name": "matrix-dark-maximum-interview-start_0_30F76BE2-60CA-4EE1-BF64-747935058CAD.png",
+      "sha256": "1d38227e974c4c7af93b349b5ce8ad94a6a757dae5b426afbd7aee15ea8a3c3c"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/9DC93E0B-0C4B-4288-AE2F-C6C07F9A006B.png",
+      "name": "matrix-dark-maximum-stage-draft_0_EA0F4F35-12B9-425B-9383-D80E1AB5252E.png",
+      "sha256": "f78deaed0d4146599d1dfeea4bc479dd2c7dab0d6618c874ef1157ed1bb005d5"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/6E6852E2-B98A-4FA3-8A46-E71B08962453.png",
+      "name": "matrix-dark-maximum-three-saved-review_0_93CBB87C-D16B-4479-848C-6243A0F90E61.png",
+      "sha256": "59b41ddaa4784ea6dc8fcd2bd100b4be8c9e58500afb2caff49fd78e09da0cb2"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/98F6B10C-BF43-4A0F-8E0C-B885741E2E25.png",
+      "name": "matrix-light-default-result-choices-success_0_D7FE595A-B37E-46BF-81EE-84A0C94F112F.png",
+      "sha256": "1cab56c03a86a305abd073f6ed0b4efd4a62667252488da2061c0c284d4f5d74"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/8CB70015-0F29-4748-8E47-D6CE34E30902.png",
+      "name": "matrix-light-default-stage-draft_0_879D0E9C-85E3-4318-95AE-E44D6E2410EF.png",
+      "sha256": "d5cefe2ea1e6d9281f3b5c554ed2c9b6274b989851ed5ea8b24bc7917a6956b3"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/D1C705FC-8E82-4DAD-A360-28957AF64053.png",
+      "name": "matrix-light-default-three-saved-review_0_0BC475D4-666F-43CF-A70B-E2F209D933F4.png",
+      "sha256": "e50f1c20209ffce259b21a8c8b2ee61f3ece3777eb7d40cede5f28b6dab3a20f"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/F99FE0EC-782B-4BAE-BD88-6B0AF5DB1AE3.png",
+      "name": "matrix-light-maximum-intention-salary_0_4BE4CFE1-E533-4540-9760-FEDCAAF31616.png",
+      "sha256": "7b28e696c5151644315620f4d8b5afa16fca2561ce339f8889e0a35ba68cf5b9"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/23D6056E-C088-4E4B-8780-3BAB4CF93118.png",
+      "name": "matrix-light-maximum-result-choices-success_0_BEE600D5-BFD6-4BDC-9177-9E5907075125.png",
+      "sha256": "68c03ad41ce66e35840d6268bf53e8df1d3a1958e105924a7708d866550d1cb5"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/E6512794-FFE3-4614-85F5-1C5D4E6302A3.png",
+      "name": "matrix-light-maximum-interview-end_0_17C29A4A-35D6-407A-98F0-197DCA3BCE3B.png",
+      "sha256": "bc973463919e1b346c027ddad4f26522a6966943658ae0e7026ee0c058171cf2"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/35B1AAB0-FB60-4E7C-9D75-52C0D9C148EA.png",
+      "name": "matrix-light-maximum-interview-start_0_B89404FB-50C8-4D30-BF23-6AFFD8C7E989.png",
+      "sha256": "5d128d5f97d060bba169230466d06dcef18e737a5effaf38fe866f1ef6e7c3b8"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/CB301E73-BACA-46FA-8CD8-56006330EDED.png",
+      "name": "matrix-light-maximum-stage-draft_0_99C156DA-5DBB-4AF7-92A5-B1B4A244A6C8.png",
+      "sha256": "51dbe6052fd12d0f1e10412e7798c8abd14cf5b1fef3dee61c8db243d3c9f4b7"
+    },
+    {
+      "file": "screenshots/se-matrix-v2/29BEC4A8-2C8E-43D9-8CCC-8892AA524ACB.png",
+      "name": "matrix-light-maximum-three-saved-review_0_AECFB0F9-D882-439E-B13B-F820C7CC0EB3.png",
+      "sha256": "2cc9f6e3b8f6f0597cbdf91c23d52295ec4bc88c2e43cdc6771a38c9986eb665"
+    }
+  ],
+  "observations": [
+    "Four saved-only review states show exactly three saved records and real period/date; no invented activity or conversion.",
+    "Stage editor shows selected draft and separate Save/Cancel. Maximum text wraps into a longer scroll view; horizontally scrollable stages remain selectable.",
+    "All four result choices are visible at default and maximum text; native sheet Cancel remains available. The explanatory footer continues below the captured large-text viewport.",
+    "Native start/end time wheels remain within form width. Maximum-text salary minimum/maximum labels and values are vertical and fit the content width."
+  ],
+  "scope": "18 of 66 unmodified SE PNG viewports personally inspected. Automated four-case pass is separate evidence. No all-frame, every-state, real-device or complete VoiceOver approval."
+}
