@@ -29,7 +29,7 @@ final class MailTrackingManager: ObservableObject {
         }
         do {
             messages = try store.loadMessages().filter { item in
-                connections.contains { $0.id == item.connectionID }
+                item.connectionID == LocalMailImport.sourceID || connections.contains { $0.id == item.connectionID }
             }
         } catch {
             // A damaged message cache must not hide connected accounts.
@@ -128,38 +128,7 @@ final class MailTrackingManager: ObservableObject {
                 working.imapFolderCursors = []
             }
             let output = try await MailProviderSync.sync(working)
-            guard let index = connections.firstIndex(where: { $0.id == connectionID }) else { return }
-            var merged = Dictionary(messages.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
-            for message in output.messages {
-                let item = BrowsableMailMessage(connectionID: connectionID, message: message)
-                merged[item.id] = item
-            }
-            let nextMessages = merged.values.sorted { $0.message.receivedAt > $1.message.receivedAt }
-            // Persist the snapshot before committing a cursor so a retry cannot skip mail.
-            try store.saveMessages(nextMessages)
-            messages = nextMessages
-            var newCandidates = output.messages.compactMap { message in
-                MailRuleEngine.makeCandidate(message: message, connection: working, jobs: jobs)
-            }
-            let acceptedHashes = Set(jobs.flatMap(\.applicationEvents).compactMap(\.sourceMessageHash))
-            let existingHashes = Set(candidates.map(\.sourceMessageHash)).union(acceptedHashes)
-            newCandidates.removeAll { existingHashes.contains($0.sourceMessageHash) }
-            newCandidates = deduplicated(newCandidates)
-            candidates.append(contentsOf: newCandidates)
-
-            let state = connections[index]
-            var committed = output.connection
-            committed.id = state.id
-            committed.isPaused = state.isPaused
-            committed.sourceLineageID = state.sourceLineageID
-            committed.keychainCredentialReference = state.keychainCredentialReference
-            committed.mailboxSnapshotVersion = 3
-            committed.lastSyncAt = Date()
-            committed.lastSyncResult = .success
-            committed.lastErrorCode = nil
-            connections[index] = committed
-            lastError = nil
-            try persist()
+            try commitSyncOutput(output, connectionID: connectionID, jobs: jobs)
         } catch let error as MailConnectionErrorCode {
             guard let index = connections.firstIndex(where: { $0.id == connectionID }) else { return }
             connections[index].lastSyncResult = error == .needsReauthorization ? .needsReauth : .failed
@@ -173,6 +142,86 @@ final class MailTrackingManager: ObservableObject {
             lastError = .unknown
             try? persist()
         }
+    }
+
+    /// Commit durable messages and review items before advancing provider cursors.
+    /// A partial write keeps the old cursor, so the next fetch can replay safely.
+    func commitSyncOutput(_ output: MailSyncOutput, connectionID: UUID, jobs: [Job]) throws {
+        guard let index = connections.firstIndex(where: { $0.id == connectionID }) else { return }
+        let state = connections[index]
+        var merged = Dictionary(messages.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
+        for message in output.messages {
+            let item = BrowsableMailMessage(connectionID: connectionID, message: message)
+            merged[item.id] = item
+        }
+        let nextMessages = merged.values.sorted { $0.message.receivedAt > $1.message.receivedAt }
+        try store.saveMessages(nextMessages)
+        messages = nextMessages
+        let existingHashes = Set(candidates.map(\.sourceMessageHash))
+            .union(jobs.flatMap(\.applicationEvents).compactMap(\.sourceMessageHash))
+        let added = deduplicated(output.messages.compactMap {
+            MailRuleEngine.makeCandidate(message: $0, connection: state, jobs: jobs)
+        }.filter { !existingHashes.contains($0.sourceMessageHash) })
+        let nextCandidates = candidates + added
+        try store.saveCandidates(nextCandidates)
+        candidates = nextCandidates
+
+        // Start from current user settings, which may have changed during fetch.
+        var committed = state
+        committed.gmailCursor = output.connection.gmailCursor
+        committed.imapFolderCursors = output.connection.imapFolderCursors
+        let tracksArchive = state.outlookFolderCursors.contains { $0.wellKnownName == "archive" }
+        committed.outlookFolderCursors = output.connection.outlookFolderCursors.filter {
+            $0.wellKnownName != "archive" || tracksArchive
+        }
+        for cursor in state.outlookFolderCursors where !committed.outlookFolderCursors.contains(where: { $0.wellKnownName == cursor.wellKnownName }) {
+            committed.outlookFolderCursors.append(cursor)
+        }
+        committed.mailboxSnapshotVersion = 3
+        committed.lastSyncAt = Date()
+        committed.lastSyncResult = .success
+        committed.lastErrorCode = nil
+        var nextConnections = connections
+        nextConnections[index] = committed
+        try store.saveConnections(nextConnections)
+        connections = nextConnections
+        lastError = nil
+    }
+
+    /// Returns false only for an already retained/confirmed message. A failed
+    /// candidate write can retry from the persisted message; no cursor is involved.
+    @discardableResult
+    func importLocalMessage(_ message: MailMessageEnvelope, jobs: [Job]) throws -> Bool {
+        let item = BrowsableMailMessage(connectionID: LocalMailImport.sourceID, message: message)
+        let pending = LocalMailImport.candidate(message, jobs: jobs)
+        let exists = messages.contains { $0.id == item.id }
+        let handled = candidates.contains { $0.sourceMessageHash == pending.sourceMessageHash }
+            || jobs.contains { $0.applicationEvents.contains { $0.sourceMessageHash == pending.sourceMessageHash } }
+        if !exists {
+            let next = (messages + [item]).sorted { $0.message.receivedAt > $1.message.receivedAt }
+            try store.saveMessages(next)
+            messages = next
+        }
+        if !handled {
+            let next = candidates + [pending]
+            try store.saveCandidates(next)
+            candidates = next
+        }
+        candidateActionError = nil
+        return !exists || !handled
+    }
+
+    func removeLocalMessage(_ item: BrowsableMailMessage) throws {
+        guard item.connectionID == LocalMailImport.sourceID else { return }
+        let hash = LocalMailImport.candidate(item.message, jobs: []).sourceMessageHash
+        // Remove the pending item first. If deleting the cached text fails, the
+        // original stays visible and this action can safely be retried.
+        let nextCandidates = candidates.filter { $0.sourceMessageHash != hash }
+        try store.saveCandidates(nextCandidates)
+        candidates = nextCandidates
+        let next = messages.filter { $0.id != item.id }
+        try store.saveMessages(next)
+        messages = next
     }
 
     func candidate(id: UUID) -> PendingMailCandidate? { candidates.first { $0.id == id } }
@@ -246,6 +295,7 @@ final class MailTrackingManager: ObservableObject {
             candidates.removeAll { $0.mailConnectionID == connectionID }
             messages.removeAll { $0.connectionID == connectionID }
             try store.saveMessages(messages)
+            try store.saveCandidates(candidates)
             try persist()
         } catch {
             lastError = .unknown
@@ -262,7 +312,6 @@ final class MailTrackingManager: ObservableObject {
 
     private func persist() throws {
         try store.saveConnections(connections)
-        try store.saveCandidates(candidates)
     }
 
     private func deduplicated(_ values: [PendingMailCandidate]) -> [PendingMailCandidate] {

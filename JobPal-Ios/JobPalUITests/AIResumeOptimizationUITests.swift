@@ -10,7 +10,12 @@ final class AIResumeOptimizationUITests: XCTestCase {
         let skip = app.buttons["onboarding.skip"]
         if skip.waitForExistence(timeout: 3) { skip.tap() }
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 8))
-        app.tabBars.buttons["person.fill"].tap()
+        let profile = app.tabBars.buttons["person.fill"]
+        XCTAssertTrue(profile.waitForExistence(timeout: 5)); profile.tap()
+        if !profile.isSelected {
+            profile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(profile.isSelected, "简历入口检查必须先进入我的页面")
         let library = app.buttons["tracker.profile.resumes"]
         for _ in 0..<8 where !library.isHittable { app.swipeUp() }
         XCTAssertTrue(library.isHittable); library.tap()

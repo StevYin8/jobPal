@@ -2239,3 +2239,43 @@
 "mail.pending.job.unavailable" = "关联职位已归档或不存在。请取消并重新选择一个未归档职位。";
 
 "mail.pending.capacity" = "未归档职位已达上限。请先归档旧职位，或将邮件关联到已有职位。";
+
+"mail.local.source" = "本地邮件";
+
+"mail.local.import" = "导入邮件";
+
+"mail.local.explanation" = "选择 .eml 文件，或粘贴包含 From、Date、Subject 等邮件头的原文。仅在本机解析，不发送邮件；保存后仍需你确认才会更新职位。";
+
+"mail.local.file" = "选择邮件文件（.eml）";
+
+"mail.local.paste" = "粘贴邮件原文";
+
+"mail.local.preview" = "预览邮件";
+
+"mail.local.preview.shortened" = "预览仅显示前40000个字符；保存后可在邮件详情查看正文。";
+
+"mail.local.save" = "保存待确认";
+
+"mail.local.discard" = "放弃本次导入";
+
+"mail.local.saved" = "邮件已保存到本机。若有待确认项，可进入处理；确认前不会更新职位。";
+
+"mail.local.duplicate" = "这封邮件已保存或处理过，没有重复添加待确认项。";
+
+"mail.local.empty" = "可导入本地邮件，也可在设置中连接邮箱。";
+
+"mail.local.error.tooLarge" = "邮件文件超过5MB，请选择较小的 .eml 文件。";
+
+"mail.local.error.invalid" = "无法识别邮件原文。请选择 .eml 文件，检查邮件头与正文之间有空行，且包含 From 发件人。";
+
+"mail.local.error.missingDate" = "邮件缺少有效的 Date 时间，未导入。请补充原始邮件日期后重试；不会用当前时间替代。";
+
+"mail.local.error.unreadable" = "无法读取文件，请先在“文件”中下载或重新选择邮件。";
+
+"mail.local.error.save" = "导入未完成。已保存的邮件仍可查看；请重试本次导入以完成待确认处理。";
+
+"mail.local.delete.title" = "移除本地邮件？";
+
+"mail.local.delete.detail" = "仅移除本机保存的邮件正文与待确认项，保留已确认的职位和历史；不删除邮箱里的原件。";
+
+"mail.local.delete.failed" = "邮件正文未能移除，已确认的职位与历史保留。待确认项可能已清理，请重试移除。";

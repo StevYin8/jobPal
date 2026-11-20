@@ -804,7 +804,110 @@ final class LocalTrackerFlowUITests: XCTestCase {
             let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["打开", "Open"])).firstMatch
             if open.waitForExistence(timeout: 3) { open.tap() }
         }
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", selectedPrefix)).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", selectedPrefix)).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob() {
+        let app = launchLocalApp()
+        let name = "JoJoQA-Mail-" + String(UUID().uuidString.prefix(6))
+        let subject = name + " interview invitation"
+        let raw = "From: Recruiter <recruiter@example.test>\nDate: Fri, 20 Nov 2026 09:30:00 +0800\nSubject: \(subject)\nMessage-ID: <\(name)@example.test>\nContent-Type: text/plain; charset=utf-8\n\nPlease attend the interview. This is a local email preview."
+        selectTab(app, identifier: "envelope.fill")
+        func preview() {
+            let entry = app.buttons["tracker.mail.local.import"]
+            scrollTo(app, element: entry, fromTop: true); entry.tap()
+            let input = app.textViews["tracker.mail.local.raw"]
+            XCTAssertTrue(input.waitForExistence(timeout: 5)); input.tap(); input.typeText(raw)
+            let button = app.buttons["tracker.mail.local.preview"]
+            scrollTo(app, element: button); button.tap()
+            XCTAssertTrue(app.staticTexts["tracker.mail.local.subject"].waitForExistence(timeout: 5))
+        }
+        preview()
+        capture(app, name: "mail-real-preview-before-cancel")
+        app.buttons["tracker.mail.local.cancel"].tap()
+        let discard = app.buttons["tracker.mail.local.discard"].firstMatch
+        XCTAssertTrue(discard.waitForExistence(timeout: 5)); discard.tap()
+        XCTAssertTrue(app.buttons["tracker.mail.local.import"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts[subject].exists, "取消不能导入邮件")
+        preview()
+        app.buttons["tracker.mail.local.save"].tap()
+        XCTAssertTrue(app.staticTexts["tracker.mail.local.result"].waitForExistence(timeout: 5))
+        capture(app, name: "mail-imported-review-required")
+        app.buttons["tracker.mail.pending"].tap()
+        let accept = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tracker.mail.candidate.accept.")).firstMatch
+        scrollTo(app, element: accept); accept.tap()
+        let company = app.textFields["tracker.mail.confirm.company"]
+        XCTAssertTrue(company.waitForExistence(timeout: 5)); replaceInput(company, with: name)
+        replaceInput(app.textFields["tracker.mail.confirm.position"], with: "iOS Engineer")
+        capture(app, name: "mail-confirm-real-job")
+        app.buttons["tracker.mail.confirm.save"].tap()
+        XCTAssertTrue(app.buttons["tracker.mail.confirm.save"].waitForNonExistence(timeout: 5))
+        app.terminate(); app.launch()
+        searchForRecord(app, name: name)
+        XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 5))
+        selectTab(app, identifier: "envelope.fill")
+        preview(); app.buttons["tracker.mail.local.save"].tap()
+        let result = app.staticTexts["tracker.mail.local.result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(result.label.contains("没有重复"))
+        XCTAssertFalse(app.buttons["tracker.mail.pending"].exists)
+        let mail = app.staticTexts[subject].firstMatch
+        scrollTo(app, element: mail); mail.tap()
+        XCTAssertTrue(app.buttons["tracker.mail.local.delete"].waitForExistence(timeout: 5))
+        capture(app, name: "mail-readable-after-relaunch")
+        app.buttons["tracker.mail.local.delete"].tap()
+        tapAlertButton(app, identifier: "tracker.mail.local.delete.confirm")
+        XCTAssertTrue(app.buttons["tracker.mail.local.import"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts[subject].exists)
+        app.terminate(); app.launch()
+        searchForRecord(app, name: name)
+        XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 5))
+        capture(app, name: "mail-deleted-confirmed-job-retained")
+    }
+
+    @MainActor
+    func testLocalMailInvalidDateErrorKeepsDraftAndFileCanBeCancelled() {
+        let app = launchLocalApp()
+        selectTab(app, identifier: "envelope.fill")
+        app.buttons["tracker.mail.local.import"].tap()
+        app.buttons["tracker.mail.local.file"].tap()
+        XCTAssertTrue(app.tabBars["DOC.browsingModeTabBar"].waitForExistence(timeout: 10))
+        let cancel = app.navigationBars["FullDocumentManagerViewControllerNavigationBar"].buttons.matching(NSPredicate(format: "label IN %@", ["取消", "Cancel"])).firstMatch
+        XCTAssertTrue(cancel.exists); cancel.tap()
+        let input = app.textViews["tracker.mail.local.raw"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars["DOC.browsingModeTabBar"].waitForNonExistence(timeout: 5))
+        scrollTo(app, element: input, fullyVisible: true)
+        let raw = "From: Person <person@example.test>\nSubject: Missing date\n\nA note."
+        input.tap(); input.typeText(raw)
+        let preview = app.buttons["tracker.mail.local.preview"]
+        scrollTo(app, element: preview); preview.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        capture(app, name: "mail-invalid-date-error")
+        app.alerts.buttons.firstMatch.tap()
+        XCTAssertEqual(input.value as? String, raw)
+        XCTAssertFalse(app.buttons["tracker.mail.local.save"].isEnabled)
+        app.buttons["tracker.mail.local.cancel"].tap()
+        app.buttons["tracker.mail.local.discard"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["tracker.mail.local.import"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testLocalMailImportsActualEMLFileThroughFiles() {
+        let app = launchLocalApp()
+        selectTab(app, identifier: "envelope.fill")
+        app.buttons["tracker.mail.local.import"].tap()
+        app.buttons["tracker.mail.local.file"].tap()
+        chooseLocalFile(app, filename: "JoJoQA-LocalMail.eml", selectedPrefix: "tracker.mail.local.subject")
+        XCTAssertEqual(app.staticTexts["tracker.mail.local.subject"].label, "JoJoQA-LocalMail interview invitation")
+        capture(app, name: "mail-native-file-preview")
+        app.buttons["tracker.mail.local.save"].tap()
+        let mail = app.staticTexts["JoJoQA-LocalMail interview invitation"].firstMatch
+        XCTAssertTrue(mail.waitForExistence(timeout: 5)); mail.tap()
+        app.buttons["tracker.mail.local.delete"].tap()
+        tapAlertButton(app, identifier: "tracker.mail.local.delete.confirm")
+        XCTAssertTrue(app.buttons["tracker.mail.local.import"].waitForExistence(timeout: 5))
     }
 
     @MainActor

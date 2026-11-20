@@ -41,7 +41,9 @@ enum MailMIME {
         if fields["content-disposition"]?.lowercased().hasPrefix("attachment") == true { return (fields, "") }
         if type.lowercased().hasPrefix("multipart/"), let boundary = parameter("boundary", in: type) {
             let children = content.components(separatedBy: "--" + boundary).dropFirst().prefix(while: { !$0.hasPrefix("--") }).map {
-                body(($0.hasPrefix("\r\n") ? String($0.dropFirst(1)) : $0).data(using: .isoLatin1) ?? Data(), depth: depth + 1)
+                // Swift treats CRLF as one Character; removing two truncates
+                // the first MIME header and can expose attachment text.
+                body(($0.hasPrefix("\r\n") ? String($0.dropFirst()) : $0).data(using: .isoLatin1) ?? Data(), depth: depth + 1)
             }
             let readable = children.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             if type.lowercased().hasPrefix("multipart/alternative") {

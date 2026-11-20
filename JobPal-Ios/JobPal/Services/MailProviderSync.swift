@@ -28,6 +28,8 @@ enum MailProviderSync {
             return try await OutlookSyncClient.sync(connection)
         case .qq, .netease163:
             return try await IMAPSyncClient.sync(connection)
+        case .localFile:
+            throw MailConnectionErrorCode.configurationMissing
         }
     }
 

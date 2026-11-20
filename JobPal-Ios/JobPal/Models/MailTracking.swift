@@ -6,6 +6,7 @@ enum MailProvider: String, Codable, CaseIterable, Identifiable {
     case microsoft
     case qq
     case netease163
+    case localFile
 
     var id: String { rawValue }
 
@@ -15,6 +16,7 @@ enum MailProvider: String, Codable, CaseIterable, Identifiable {
         case .microsoft: return "Outlook / Microsoft 365"
         case .qq: return "QQ 邮箱"
         case .netease163: return "163 邮箱"
+        case .localFile: return "mail.local.source".localized
         }
     }
 
