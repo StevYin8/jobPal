@@ -6,11 +6,22 @@ struct WorkflowManagementView: View {
     @State private var editingWorkflow: CustomWorkflow?
     @State private var showingEditor = false
     @State private var showingUpgrade = false
+    @State private var deleting: CustomWorkflow?
 
     var body: some View {
         List {
+            if manager.hasReadFailure {
+                Section {
+                    Text("workflow.error.read".localized).foregroundStyle(Color.secondaryText)
+                    Button("workflow.retry".localized) { manager.reloadFromLocalStorage() }
+                        .accessibilityIdentifier("tracker.workflow.retry")
+                    NavigationLink("jojo.profile.backup".localized) {
+                        DataImportExportView().environmentObject(dataManager)
+                    }
+                }
+            }
             Section {
-                if manager.workflows.isEmpty {
+                if manager.workflows.isEmpty && !manager.hasReadFailure {
                     Text("workflow.empty".localized).foregroundColor(.secondary)
                 }
                 ForEach(manager.workflows) { workflow in
@@ -25,15 +36,18 @@ struct WorkflowManagementView: View {
                         }
                     }
                     .swipeActions {
-                        Button(role: .destructive) { delete(workflow) } label: {
-                            Label("Delete", systemImage: "trash")
+                        Button(role: .destructive) { deleting = workflow } label: {
+                            Label("common.delete".localized, systemImage: "trash")
                         }
                     }
+                    .disabled(manager.hasReadFailure)
                 }
             } footer: {
                 Text("workflow.footer".localized)
             }
         }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden).background(Color.background)
         .navigationTitle("workflow.title".localized)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -45,6 +59,9 @@ struct WorkflowManagementView: View {
                     editingWorkflow = nil
                     showingEditor = true
                 } label: { Image(systemName: "plus") }
+                .disabled(manager.hasReadFailure)
+                .accessibilityLabel("workflow.add".localized)
+                .accessibilityIdentifier("tracker.workflow.add")
             }
         }
         .sheet(isPresented: $showingEditor) {
@@ -53,16 +70,24 @@ struct WorkflowManagementView: View {
         .sheet(isPresented: $showingUpgrade) {
             SubscriptionUpgradeView().environmentObject(dataManager)
         }
+        .confirmationDialog("workflow.delete.title".localized, isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { workflow in
+            Button("common.delete".localized, role: .destructive) { delete(workflow); deleting = nil }
+            Button("common.cancel".localized, role: .cancel) { deleting = nil }
+        } message: { _ in Text("workflow.delete.message".localized) }
+        .alert("common.error".localized, isPresented: Binding(get: { manager.actionError != nil && !showingEditor }, set: { if !$0 { manager.dismissError() } })) {
+            Button("common.ok".localized) { manager.dismissError() }
+        } message: { Text(manager.actionError ?? "") }
     }
 
     private func delete(_ workflow: CustomWorkflow) {
+        guard dataManager.localReadErrors.isEmpty else { return }
+        guard manager.delete(workflow, expected: workflow) else { return }
         for job in dataManager.jobs where job.customWorkflowID == workflow.id {
             var updated = job
             updated.customWorkflowID = nil
             updated.customStageID = nil
             dataManager.updateJob(updated)
         }
-        manager.delete(workflow)
     }
 }
 
@@ -70,20 +95,32 @@ private struct WorkflowEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var manager = CustomWorkflowManager.shared
     @State private var draft: CustomWorkflow
+    private let initial: CustomWorkflow
+    private let original: CustomWorkflow?
+    @State private var discarding = false
 
     init(workflow: CustomWorkflow?) {
-        _draft = State(initialValue: workflow ?? CustomWorkflow(
+        let value = workflow ?? CustomWorkflow(
             name: "",
             stages: [
-                CustomWorkflowStage(name: "Applied", mappedEventTypes: [.applied], legacyStatus: .applied, order: 0),
-                CustomWorkflowStage(name: "Interview", mappedEventTypes: [.interview], legacyStatus: .interviewing, order: 1),
-                CustomWorkflowStage(name: "Offer", mappedEventTypes: [.offer], legacyStatus: .offer, order: 2)
+                CustomWorkflowStage(name: ApplicationStage.applied.displayName, mappedEventTypes: [.applied], legacyStatus: .applied, order: 0),
+                CustomWorkflowStage(name: ApplicationStage.interview.displayName, mappedEventTypes: [.interview], legacyStatus: .interviewing, order: 1),
+                CustomWorkflowStage(name: ApplicationStage.offer.displayName, mappedEventTypes: [.offer], legacyStatus: .offer, order: 2)
             ]
-        ))
+        )
+        initial = value
+        original = workflow
+        _draft = State(initialValue: value)
     }
 
     var body: some View {
         Form {
+            if manager.hasReadFailure {
+                Section {
+                    Text("workflow.error.read".localized).foregroundStyle(Color.secondaryText)
+                    Button("workflow.retry".localized) { manager.reloadFromLocalStorage() }
+                }
+            }
             Section("workflow.name".localized) {
                 TextField("workflow.name.placeholder".localized, text: $draft.name)
             }
@@ -110,21 +147,34 @@ private struct WorkflowEditorView: View {
             }
         }
         .navigationTitle("workflow.editor.title".localized)
+        .navigationBarTitleDisplayMode(.inline)
+        .scrollContentBackground(.hidden).background(Color.background)
+        .interactiveDismissDisabled(draft != initial)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) {
+                Button("common.cancel".localized) { if draft != initial { discarding = true } else { dismiss() } }
+                    .accessibilityIdentifier("tracker.workflow.cancel")
+            }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") {
+                Button("profile.save.button".localized) {
                     for index in draft.stages.indices {
                         draft.stages[index].mappedEventTypes = mappedEvents(for: draft.stages[index].legacyStatus)
                     }
-                    manager.save(draft)
-                    dismiss()
+                    if manager.save(draft, expected: original) { dismiss() }
                 }
-                .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                .accessibilityIdentifier("tracker.workflow.save")
+                .disabled(manager.hasReadFailure || draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
                           draft.stages.isEmpty || draft.stages.contains { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
             }
             ToolbarItem(placement: .navigationBarTrailing) { EditButton() }
         }
+        .confirmationDialog("workflow.discard.title".localized, isPresented: $discarding, titleVisibility: .visible) {
+            Button("workflow.discard.action".localized, role: .destructive) { dismiss() }
+            Button("common.cancel".localized, role: .cancel) { }
+        }
+        .alert("common.error".localized, isPresented: Binding(get: { manager.actionError != nil }, set: { if !$0 { manager.dismissError() } })) {
+            Button("common.ok".localized) { manager.dismissError() }
+        } message: { Text(manager.actionError ?? "") }
     }
 
     private func mappedEvents(for status: JobStatus) -> [ApplicationEventType] {
