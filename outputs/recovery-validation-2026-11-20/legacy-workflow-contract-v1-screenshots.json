@@ -1,0 +1,10 @@
+[
+  {
+    "test": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+    "name": "workflow-legacy-existing-editor-data-contract_0_69375E40-473C-4D69-9A7A-CD3EE37CE9A9.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-contract-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-contract-v1-attachments/26C852A2-D756-4F92-BFB2-1383426815B9.png",
+    "sha256": "4cf54699be161f697aef227ed21e6ef3d496343e6f3012b8b2b04bdcd1453017",
+    "file": "screenshots/legacy-workflow-contract-v1/26C852A2-D756-4F92-BFB2-1383426815B9.png"
+  }
+]

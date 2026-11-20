@@ -1,0 +1,18 @@
+[
+  {
+    "test": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+    "name": "workflow-legacy-editor-cancel-preserves-library_0_1F1DE8E6-08AB-4851-860E-AC7A510E12E9.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-probe-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-probe-v1-attachments/AA28962B-7E53-4CC9-B9AA-D64EB2C53679.png",
+    "sha256": "1b5d39206f9d7d5eb98d29aedb784a7a46575615b05b9dc16606fcee95cc2aa7",
+    "file": "screenshots/legacy-workflow-probe-v1/AA28962B-7E53-4CC9-B9AA-D64EB2C53679.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+    "name": "workflow-legacy-native-edit-mode-controls_0_4457C1FC-2D00-4204-95BB-547E3BA87EBA.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-probe-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-probe-v1-attachments/3C36D517-17DE-41E0-9E81-F4F185A6DCD0.png",
+    "sha256": "ab7aee88c986ae478ce996f8a9e26e154171105466f15dbbb776029478735319",
+    "file": "screenshots/legacy-workflow-probe-v1/3C36D517-17DE-41E0-9E81-F4F185A6DCD0.png"
+  }
+]

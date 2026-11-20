@@ -3,10 +3,27 @@ import SwiftUI
 struct WorkflowManagementView: View {
     @EnvironmentObject private var dataManager: DataManager
     @ObservedObject private var manager = CustomWorkflowManager.shared
-    @State private var editingWorkflow: CustomWorkflow?
-    @State private var showingEditor = false
+    @State private var editor: WorkflowSheet?
     @State private var showingUpgrade = false
     @State private var deleting: CustomWorkflow?
+
+    private enum WorkflowSheet: Identifiable {
+        case create, edit(CustomWorkflow)
+
+        var id: String {
+            switch self {
+            case .create: return "new"
+            case .edit(let workflow): return "edit-" + workflow.id.uuidString
+            }
+        }
+
+        var workflow: CustomWorkflow? {
+            switch self {
+            case .create: return nil
+            case .edit(let workflow): return workflow
+            }
+        }
+    }
 
     var body: some View {
         List {
@@ -26,8 +43,7 @@ struct WorkflowManagementView: View {
                 }
                 ForEach(manager.workflows) { workflow in
                     Button {
-                        editingWorkflow = workflow
-                        showingEditor = true
+                        editor = .edit(workflow)
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(workflow.name).foregroundColor(.primary)
@@ -57,16 +73,15 @@ struct WorkflowManagementView: View {
                         showingUpgrade = true
                         return
                     }
-                    editingWorkflow = nil
-                    showingEditor = true
+                    editor = .create
                 } label: { Image(systemName: "plus") }
                 .disabled(manager.hasReadFailure)
                 .accessibilityLabel("workflow.add".localized)
                 .accessibilityIdentifier("tracker.workflow.add")
             }
         }
-        .sheet(isPresented: $showingEditor) {
-            NavigationView { WorkflowEditorView(workflow: editingWorkflow) }
+        .sheet(item: $editor) { item in
+            NavigationView { WorkflowEditorView(workflow: item.workflow) }
         }
         .sheet(isPresented: $showingUpgrade) {
             SubscriptionUpgradeView().environmentObject(dataManager)
@@ -75,7 +90,7 @@ struct WorkflowManagementView: View {
             Button("common.delete".localized, role: .destructive) { delete(workflow); deleting = nil }
             Button("common.cancel".localized, role: .cancel) { deleting = nil }
         } message: { _ in Text("workflow.delete.message".localized) }
-        .alert("common.error".localized, isPresented: Binding(get: { manager.actionError != nil && !showingEditor }, set: { if !$0 { manager.dismissError() } })) {
+        .alert("common.error".localized, isPresented: Binding(get: { manager.actionError != nil && editor == nil }, set: { if !$0 { manager.dismissError() } })) {
             Button("common.ok".localized) { manager.dismissError() }
         } message: { Text(manager.actionError ?? "") }
     }

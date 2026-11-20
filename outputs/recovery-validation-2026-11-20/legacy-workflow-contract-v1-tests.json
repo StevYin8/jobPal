@@ -1,0 +1,59 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "2484E5A9-FDD9-45AE-832A-7819762FFF50",
+      "deviceName": "JobPal-LocalRecovery",
+      "modelName": "iPhone 17 Pro",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "WorkflowProtectionUITests.swift:94: XCTAssertEqual failed: (\"Optional(\"例如：咨询求职\")\") is not equal to (\"Optional(\"Legacy QA Flow A\")\") - Editing an existing flow must receive its actual stored name",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "34秒",
+                  "durationInSeconds": 34.28835701942444,
+                  "name": "testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+                  "nodeIdentifier": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ],
+              "name": "WorkflowProtectionUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/WorkflowProtectionUITests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            }
+          ],
+          "name": "JobPalUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed"
+        }
+      ],
+      "name": "LocalLegacyWorkflowProbe",
+      "nodeType": "Test Plan",
+      "result": "Failed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "NativeHistoricalWorkflowEditor"
+    }
+  ]
+}

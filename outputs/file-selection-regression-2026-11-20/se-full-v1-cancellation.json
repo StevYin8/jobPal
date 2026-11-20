@@ -1,0 +1,8 @@
+{
+  "pid": 69837,
+  "command_verified": "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project JobPal-Ios/JobPal.xcodeproj -scheme JobPal -testPlan Regression -configuration Debug -destination platform=iOS Simulator,id=F51A9406-86A2-4346-BADC-9B32E94480FD -derivedDataPath /Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/file-selection-regression-2026-11-20/DerivedData -resultBundlePath /Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/file-selection-regression-2026-11-20/se-full-v1.xcresult -parallel-testing-enabled NO -jobs 2 CODE_SIGNING_ALLOWED=NO",
+  "requested_utc": "2026-11-20T16:14:17.038600+00:00",
+  "signal": "SIGINT",
+  "reason": "New real production defect confirmed in historical workflow editor: selected stored name/stage IDs are not passed into the sheet. Stop obsolete frozen-source full run before completing it; retain partial result and rerun full plan after a verified fix. Not an observation timeout.",
+  "scope": "Only this owned xcodebuild on the dedicated SE; no data reset, main-app uninstall, other task process or old regular run touched."
+}
