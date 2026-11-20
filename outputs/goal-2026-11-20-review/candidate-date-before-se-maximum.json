@@ -1,0 +1,7 @@
+{
+  "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-review-2026-11-20/se-matrix-v4-attachments/645A71D8-C0A3-43AC-863E-05E5EA6BC618.mp4",
+  "source_sha256": "ac24b0665a8467a86bea65d0741802b66db193c2aed43c54bfd8cb9c16f53462",
+  "actual_frame_seconds": 92.015,
+  "method": "AVAssetImageGenerator, native Xcode screen recording frame; no reconstructed UI",
+  "finding": "Read-only date picker label and date visually clipped at both horizontal screen edges at maximum Dynamic Type"
+}

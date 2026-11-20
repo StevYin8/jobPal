@@ -593,6 +593,11 @@ final class LocalTrackerFlowUITests: XCTestCase {
 
     @MainActor
     private func replaceInput(_ field: XCUIElement, with value: String) {
+        let app = XCUIApplication()
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        if !keyboard.waitForExistence(timeout: 2) { field.tap() }
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         let previous = field.value as? String ?? ""
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count) + value)
@@ -950,7 +955,18 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let editor = app.descendants(matching: .any).matching(identifier: "tracker.stage.editor").firstMatch
         let matches = identifier.hasPrefix("tracker.stage.node.") && editor.exists
             ? editor.buttons.matching(identifier: identifier) : app.buttons.matching(identifier: identifier)
-        if identifier.hasPrefix("tracker.stage.node.") { scrollTo(app, element: matches.firstMatch) }
+        if identifier.hasPrefix("tracker.stage.node.") {
+            let container = editor.exists ? editor : app.descendants(matching: .any).firstMatch
+            let track = container.scrollViews.matching(identifier: "tracker.stage.track").firstMatch
+            if track.exists {
+                scrollTo(app, element: track)
+                for _ in 0..<12 where !matches.firstMatch.isHittable {
+                    if matches.firstMatch.exists && matches.firstMatch.frame.midX < track.frame.minX {
+                        track.swipeRight()
+                    } else { track.swipeLeft() }
+                }
+            } else { scrollTo(app, element: matches.firstMatch) }
+        }
         XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 5))
         // Detail and editor deliberately share StageTrack. Only the foreground
         // sheet's live control may receive the tap, not a retained background row.
@@ -981,15 +997,17 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let search = app.textFields["tracker.search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         scrollTo(app, element: search, fullyVisible: true)
+        let clear = app.buttons["xmark.circle.fill"]
+        if clear.exists && clear.isHittable { clear.tap() }
         search.tap()
         let keyboard = app.keyboards.firstMatch
         if !keyboard.waitForExistence(timeout: 2) {
             search.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "Search must have keyboard focus before typing")
-        let previous = search.value as? String ?? ""
-        let deleteCount = previous == search.placeholderValue ? 0 : previous.count
-        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: deleteCount) + name + "\n")
+        search.typeText(name)
+        XCTAssertEqual(search.value as? String, name, "Search must contain only the requested company")
+        search.typeText("\n")
     }
 
     @MainActor
@@ -998,6 +1016,209 @@ final class LocalTrackerFlowUITests: XCTestCase {
         XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 5))
         // iOS 26 将 SwiftUI 警告操作暴露为嵌套按钮；点击内层实际操作。
         matches.element(boundBy: matches.count - 1).tap()
+    }
+
+    @MainActor
+    func testReviewPeriodsDrillThroughRealDatedAndArchivedRecords() {
+        reviewPeriodsDrillThrough(large: false)
+    }
+
+    @MainActor
+    func testReviewPeriodsDrillThroughAtMaximumText() {
+        reviewPeriodsDrillThrough(large: true)
+    }
+
+    @MainActor
+    private func reviewPeriodsDrillThrough(large: Bool) {
+        let app = launchLocalApp(contentSize: large ? "UICTContentSizeCategoryAccessibilityXXXL" : nil)
+        clearReviewQAArchive(app)
+        clearOwnedQARecords(app)
+        clearPendingReviewQAMail(app)
+        let key = "review-" + (large ? "maximum" : "default")
+        let token = String(UUID().uuidString.prefix(5))
+        let names = ["Recent", "TwentyDays", "OlderArchived"].map { "JoJoQA-Review-" + token + "-" + $0 }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "EEE, d MMM yyyy HH:mm:ss Z"
+        func enterField(_ field: XCUIElement, value: String) {
+            scrollTo(app, element: field, fullyVisible: true)
+            replaceInput(field, with: value)
+            XCTAssertEqual(field.value as? String, value)
+        }
+        for (index, age) in [2, 20, 45].enumerated() {
+            let name = names[index]
+            let date = Calendar.current.date(byAdding: .day, value: -age, to: Date())!
+            let subject = name + " application received"
+            let raw = "From: Recruiter <\(token)-\(index)@example.test>\nDate: \(formatter.string(from: date))\nSubject: \(subject)\nMessage-ID: <\(name)@example.test>\nContent-Type: text/plain; charset=utf-8\n\nThank you for applying. Local QA record with a real historical date."
+            selectTab(app, identifier: "envelope.fill")
+            let entry = app.buttons["tracker.mail.local.import"]
+            for _ in 0..<3 {
+                let back = app.navigationBars.buttons["BackButton"]
+                if !back.exists { break }
+                back.tap()
+            }
+            assertMailInboxVisible(app); entry.tap()
+            let input = app.textViews["tracker.mail.local.raw"]
+            scrollTo(app, element: input, fullyVisible: true); input.tap(); input.typeText(raw)
+            let preview = app.buttons["tracker.mail.local.preview"]
+            scrollTo(app, element: preview); preview.tap()
+            XCTAssertTrue(app.staticTexts["tracker.mail.local.subject"].waitForExistence(timeout: 5))
+            app.buttons["tracker.mail.local.save"].tap()
+            XCTAssertTrue(app.staticTexts["tracker.mail.local.result"].waitForExistence(timeout: 5))
+            let pending = app.buttons["tracker.mail.pending"]
+            scrollTo(app, element: pending); pending.tap()
+            let summaryPrefix = "tracker.mail.candidate.subject."
+            let summary = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", summaryPrefix, name)).firstMatch
+            scrollTo(app, element: summary)
+            let messageID = String(summary.identifier.dropFirst(summaryPrefix.count))
+            let accept = app.buttons["tracker.mail.candidate.accept." + messageID]
+            scrollTo(app, element: accept); accept.tap()
+            let received = app.staticTexts["tracker.mail.confirm.received"]
+            scrollTo(app, element: received, fullyVisible: true)
+            XCTAssertFalse(received.label.isEmpty)
+            XCTAssertGreaterThanOrEqual(received.frame.minX, app.frame.minX)
+            XCTAssertLessThanOrEqual(received.frame.maxX, app.frame.maxX)
+            capture(app, name: key + "-received-" + String(age))
+            let application = app.buttons["tracker.mail.confirm.application"]
+            scrollTo(app, element: application, fullyVisible: true); application.tap()
+            tapInnermostButton(app, identifier: "创建新职位")
+            let company = app.textFields["tracker.mail.confirm.company"]
+            scrollTo(app, element: company, fullyVisible: true)
+            XCTAssertTrue(company.waitForExistence(timeout: 5), "Distinct QA messages must create distinct jobs")
+            enterField(company, value: name)
+            let position = app.textFields["tracker.mail.confirm.position"]
+            enterField(position, value: "Review role " + String(index))
+            app.buttons["tracker.mail.confirm.save"].tap()
+            XCTAssertTrue(app.buttons["tracker.mail.confirm.save"].waitForNonExistence(timeout: 5))
+        }
+        for (index, stage) in [(1, "interview"), (2, "offer")] {
+            searchForRecord(app, name: names[index])
+            let record = app.staticTexts[names[index]].firstMatch
+            scrollTo(app, element: record); record.tap()
+            let edit = app.buttons["tracker.detail.stage"]
+            scrollTo(app, element: edit, fromTop: true); edit.tap()
+            tapInnermostButton(app, identifier: "tracker.stage.node." + stage)
+            app.buttons["tracker.stage.save"].tap()
+            XCTAssertTrue(app.buttons["tracker.stage.save"].waitForNonExistence(timeout: 5))
+        }
+        searchForRecord(app, name: names[2])
+        app.buttons["更多操作，" + names[2]].tap(); app.buttons["归档"].tap()
+        tapAlertButton(app, identifier: "tracker.record.confirm")
+        XCTAssertTrue(app.buttons["更多操作，" + names[2]].waitForNonExistence(timeout: 5))
+
+        func root() {
+            selectTab(app, identifier: "chart.pie.fill")
+            for _ in 0..<4 {
+                let back = app.navigationBars.buttons["BackButton"]
+                if !back.exists { break }
+                back.tap()
+            }
+            for _ in 0..<12 where !app.segmentedControls["tracker.review.period"].isHittable { app.swipeDown() }
+            scrollTo(app, element: app.segmentedControls["tracker.review.period"], fromTop: true)
+        }
+        func drill(_ id: String, expected: [String], archived: Bool = false, detail: Bool = false) {
+            let row = app.buttons["tracker.review." + id]
+            scrollTo(app, element: row, fromTop: true)
+            XCTAssertEqual(row.value as? String, "\(expected.count) 条记录")
+            row.tap()
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tracker.review.job."))
+            XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+            if expected.count > 1 { capture(app, name: key + "-" + id + "-top") }
+            // A large-text List loads rows lazily. Enumerate actual visible
+            // links while scrolling, retaining IDs to detect duplicates/extras.
+            var observed: [String: String] = [:]
+            var previousVisible = Set<String>()
+            var unchanged = 0
+            for _ in 0..<12 {
+                let visible = rows.allElementsBoundByIndex.filter { $0.isHittable }
+                let identifiers = Set(visible.map(\.identifier))
+                for link in visible { observed[link.identifier] = link.label }
+                unchanged = identifiers == previousVisible ? unchanged + 1 : 0
+                if unchanged >= 2 { break }
+                previousVisible = identifiers
+                app.swipeUp()
+            }
+            XCTAssertEqual(observed.count, expected.count)
+            for name in names {
+                XCTAssertEqual(observed.values.filter { $0.contains(name) }.count, expected.contains(name) ? 1 : 0)
+            }
+            if archived { XCTAssertTrue(observed.values.contains { $0.contains("已归档") }) }
+            capture(app, name: key + "-" + id + "-" + String(expected.count))
+            if detail {
+                rows.firstMatch.tap()
+                XCTAssertTrue(app.navigationBars["职位详情"].waitForExistence(timeout: 5))
+                let company = app.staticTexts[expected[0]].firstMatch
+                scrollTo(app, element: company, fromTop: true)
+                XCTAssertTrue(company.exists)
+                capture(app, name: key + "-record-detail")
+                let stage = app.buttons["tracker.detail.stage"]
+                scrollTo(app, element: stage)
+                XCTAssertTrue(stage.isHittable)
+            }
+            root()
+        }
+        root()
+        for (period, expected) in [("近7天", [names[0]]), ("近30天", Array(names[0...1])), ("全部", names)] {
+            app.segmentedControls["tracker.review.period"].buttons[period].tap()
+            XCTAssertTrue(app.segmentedControls["tracker.review.period"].buttons[period].isSelected)
+            capture(app, name: key + "-" + period)
+            drill("activity.applied", expected: expected, detail: period == "近7天")
+        }
+        drill("activity.interview", expected: [names[1]])
+        drill("activity.offer", expected: [names[2]], archived: true)
+        drill("distribution.applied", expected: [names[0]])
+        drill("distribution.interview", expected: [names[1]])
+        XCTAssertFalse(app.buttons["tracker.review.distribution.offer"].exists, "Archived offers are history, not current opportunity distribution")
+        app.terminate(); app.launch(); root()
+        app.segmentedControls["tracker.review.period"].buttons["全部"].tap()
+        drill("activity.applied", expected: names)
+        drill("activity.offer", expected: [names[2]], archived: true)
+        clearReviewQAArchive(app)
+        clearOwnedQARecords(app)
+    }
+
+    @MainActor
+    private func clearPendingReviewQAMail(_ app: XCUIApplication) {
+        selectTab(app, identifier: "envelope.fill")
+        for _ in 0..<3 {
+            let back = app.navigationBars.buttons["BackButton"]
+            if !back.exists { break }
+            back.tap()
+        }
+        assertMailInboxVisible(app)
+        let pending = app.buttons["tracker.mail.pending"]
+        if !pending.waitForExistence(timeout: 2) { return }
+        scrollTo(app, element: pending); pending.tap()
+        for _ in 0..<60 {
+            let summaryPrefix = "tracker.mail.candidate.subject."
+            let owned = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@", summaryPrefix, "JoJoQA-Review-")).firstMatch
+            if !owned.waitForExistence(timeout: 1) { return }
+            let messageID = String(owned.identifier.dropFirst(summaryPrefix.count))
+            let ignore = app.buttons["tracker.mail.candidate.ignore." + messageID]
+            scrollTo(app, element: ignore)
+            let identifier = ignore.identifier
+            ignore.tap()
+            XCTAssertTrue(app.buttons[identifier].waitForNonExistence(timeout: 5))
+        }
+        XCTFail("Owned review mail cleanup exceeded its bound; other messages were preserved")
+    }
+
+    @MainActor
+    private func clearReviewQAArchive(_ app: XCUIApplication) {
+        selectTab(app, identifier: "person.fill")
+        let archive = app.buttons["tracker.profile.archive"]
+        for _ in 0..<4 {
+            let back = app.navigationBars.buttons["BackButton"]
+            if !back.exists { break }
+            back.tap()
+        }
+        scrollTo(app, element: archive, fromTop: true); archive.tap()
+        for _ in 0..<10 {
+            let owned = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "更多操作，JoJoQA-Review-")).firstMatch
+            if !owned.exists { break }
+            scrollTo(app, element: owned); owned.tap(); app.buttons["删除"].tap()
+            tapAlertButton(app, identifier: "tracker.record.confirm")
+        }
     }
 
     @MainActor

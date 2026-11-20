@@ -45,7 +45,10 @@ struct PendingMailCandidatesView: View {
                             Text(candidate.suggestedPosition ?? candidate.subjectDisplay ?? "mail.pending.unknown.position".localized)
                                 .font(.subheadline)
                             if let sender = candidate.senderDisplay { Text(sender).font(.caption).foregroundColor(.secondary) }
-                            if let summary = candidate.summary { Text(summary).font(.caption).foregroundColor(.secondary).lineLimit(2) }
+                            if let summary = candidate.summary {
+                                Text(summary).font(.caption).foregroundColor(.secondary).lineLimit(2)
+                                    .accessibilityIdentifier("tracker.mail.candidate.subject." + candidate.immutableMessageID)
+                            }
                             Text(candidate.receivedAt.formatted(date: .abbreviated, time: .shortened)).font(.caption2).foregroundColor(.secondary)
                             HStack {
                                 Button("mail.pending.accept".localized) { editingCandidate = candidate }.buttonStyle(.borderedProminent)
@@ -125,8 +128,14 @@ private struct CandidateConfirmationView: View {
                     Picker("mail.pending.type".localized, selection: $eventType) {
                         ForEach(candidateEventTypes) { Text($0.displayName).tag($0) }
                     }
-                    DatePicker("mail.pending.received".localized, selection: .constant(candidate.receivedAt))
-                        .disabled(true)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("mail.pending.received".localized)
+                            .font(.subheadline).foregroundStyle(Color.secondaryText)
+                        Text(candidate.receivedAt.formatted(date: .abbreviated, time: .shortened))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                            .accessibilityIdentifier("tracker.mail.confirm.received")
+                    }
                 }
                 Section("mail.pending.match".localized) {
                     Picker("mail.pending.application".localized, selection: $selectedJobID) {
@@ -135,6 +144,7 @@ private struct CandidateConfirmationView: View {
                             Text("\(job.companyName) · \(job.position)").tag(UUID?.some(job.id))
                         }
                     }
+                    .accessibilityIdentifier("tracker.mail.confirm.application")
                     if selectedJobID == nil {
                         TextField("mail.pending.company".localized, text: $company).accessibilityIdentifier("tracker.mail.confirm.company")
                         TextField("mail.pending.position".localized, text: $position).accessibilityIdentifier("tracker.mail.confirm.position")

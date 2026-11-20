@@ -1,0 +1,8 @@
+{
+  "result": "TEST BUILD SUCCEEDED",
+  "log": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-review-2026-11-20/build-v10.log",
+  "log_sha256": "67a8bc1517a6562280c2bf43086e1bd789f70e8c2dcd74d03e0604dcc13634cc",
+  "source_manifest": "final-source-sha256.json",
+  "app_data_preserved": true,
+  "production_source_changed_since_v9": false
+}

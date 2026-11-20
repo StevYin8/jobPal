@@ -22,7 +22,7 @@ struct LocalReviewView: View {
                 Text("求职复盘").font(.largeTitle.bold())
                 Picker("周期", selection: $days) {
                     Text("近7天").tag(7); Text("近30天").tag(30); Text("全部").tag(0)
-                }.pickerStyle(.segmented)
+                }.pickerStyle(.segmented).accessibilityIdentifier("tracker.review.period")
                 Text(days == 0 ? "全部已记录历史，截至 \(Date().formatted(date: .numeric, time: .omitted))" : "\(start.formatted(date: .numeric, time: .omitted)) – \(Date().formatted(date: .numeric, time: .omitted))")
                     .font(.caption).foregroundStyle(Color.secondaryText)
             }
@@ -40,9 +40,9 @@ struct LocalReviewView: View {
                     }
                 } else {
                 Section("周期活动 · 含归档，按职位去重") {
-                    records("新增投递", applications)
-                    records("进入面试", events(LocalReviewMetrics.interviewStages))
-                    records("收到Offer", events([.offer]))
+                    records("新增投递", applications, id: "activity.applied")
+                    records("进入面试", events(LocalReviewMetrics.interviewStages), id: "activity.interview")
+                    records("收到Offer", events([.offer]), id: "activity.offer")
                     Text("仅使用投递日期与真实阶段事件；没有可靠时间的旧记录不补算。历史记录不足时不计算转化率。")
                         .font(.caption).foregroundStyle(Color.secondaryText)
                 }
@@ -110,6 +110,8 @@ struct LocalReviewView: View {
                                     ProgressView(value: Double(jobs.count), total: Double(max(active.count, 1))).tint(.primaryAccent)
                                 }
                             }
+                            .accessibilityIdentifier("tracker.review.distribution." + stage.rawValue)
+                            .accessibilityValue("\(jobs.count) 条记录")
                         }
                     }
                 }
@@ -129,10 +131,12 @@ struct LocalReviewView: View {
         .scrollContentBackground(.hidden).background(Color.background)
         .sheet(isPresented: $adding) { NavigationView { AddJobView() } }
     }
-    private func records(_ title: String, _ jobs: [Job]) -> some View {
+    private func records(_ title: String, _ jobs: [Job], id: String? = nil) -> some View {
         NavigationLink { jobList(title, jobs) } label: {
             HStack { Text(title); Spacer(); Text("\(jobs.count)").monospacedDigit().foregroundStyle(Color.secondaryText) }
         }
+        .accessibilityIdentifier("tracker.review." + (id ?? title))
+        .accessibilityValue("\(jobs.count) 条记录")
     }
     private func jobList(_ title: String, _ jobs: [Job]) -> some View {
         List {
@@ -142,9 +146,10 @@ struct LocalReviewView: View {
                     VStack(alignment: .leading) {
                         Text(job.companyName).font(.headline)
                         Text(job.position)
-                        if job.isArchived { Text("已归档").font(.caption) }
+                        if job.isArchived { Text("已归档").font(.caption).accessibilityIdentifier("tracker.review.archived") }
                     }
                 }
+                .accessibilityIdentifier("tracker.review.job." + job.id.uuidString)
             }
         }.navigationTitle(title)
     }

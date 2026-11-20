@@ -1,0 +1,7 @@
+{
+  "result": "TEST BUILD SUCCEEDED",
+  "derived_data": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-review-2026-11-20/DerivedData-v5",
+  "log": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-review-2026-11-20/build-v5.log",
+  "log_sha256": "a65381a9a18cd907691b6b875fe4ae4393dbd40b6d6b2e559ccd7d8c54b6599d",
+  "scope": "isolated build of test-only scrolling correction; running full-v3 and se-matrix-v4 binaries unchanged"
+}
