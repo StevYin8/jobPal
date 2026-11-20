@@ -2233,3 +2233,9 @@
 "about.feature.local.backup" = "本地备份与恢复";
 
 "about.feature.local.backup.desc" = "导出备份文件；确认后从文件恢复本机记录";
+
+"mail.pending.save.failed" = "未能保存此操作，待确认邮件仍保留。请关闭提示后重试；若仍失败，请检查设备可用存储空间。";
+
+"mail.pending.job.unavailable" = "关联职位已归档或不存在。请取消并重新选择一个未归档职位。";
+
+"mail.pending.capacity" = "未归档职位已达上限。请先归档旧职位，或将邮件关联到已有职位。";

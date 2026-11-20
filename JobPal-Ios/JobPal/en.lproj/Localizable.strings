@@ -2235,3 +2235,9 @@
 "about.feature.local.backup" = "Local Backup & Restore";
 
 "about.feature.local.backup.desc" = "Export a backup file and confirm before restoring local records";
+
+"mail.pending.save.failed" = "This action could not be saved. The pending email is retained. Dismiss this message and retry; if it fails again, check available device storage.";
+
+"mail.pending.job.unavailable" = "The linked job was archived or removed. Cancel and select an active job.";
+
+"mail.pending.capacity" = "The active job limit has been reached. Archive an old job or link this email to an existing job.";

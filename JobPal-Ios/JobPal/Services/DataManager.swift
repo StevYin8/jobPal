@@ -890,113 +890,87 @@ class DataManager: ObservableObject {
         selectedJobID: UUID? = nil,
         company: String? = nil,
         position: String? = nil,
-        eventType overrideEventType: ApplicationEventType? = nil
+        eventType overrideEventType: ApplicationEventType? = nil,
+        mailManager injectedMailManager: MailTrackingManager? = nil
     ) -> Bool {
-        guard localReadErrors.isEmpty else { return false }
-        let mailManager = MailTrackingManager.shared
-        guard let candidate = mailManager.candidate(id: candidateID) else { return false }
+        let mailManager = injectedMailManager ?? .shared
+        guard localReadErrors.isEmpty else { mailManager.reportCandidateFailure(); return false }
+        guard let candidate = mailManager.candidate(id: candidateID), candidate.state == .pending else { return false }
+        // Jobs commit before candidate cleanup. A failed cleanup must be safely
+        // retryable, including after relaunch, without another event or job.
+        if jobs.contains(where: { $0.applicationEvents.contains(where: { $0.sourceMessageHash == candidate.sourceMessageHash }) }) {
+            return mailManager.removeCandidate(id: candidateID)
+        }
         let eventType = overrideEventType ?? candidate.suggestedEventType ?? .note
         let stage = eventType.projectedStage
         let targetID = selectedJobID ?? candidate.suggestedApplicationID
         let acceptedAt = Date()
-
-        if let targetID, let index = jobs.firstIndex(where: { $0.id == targetID }) {
-            let event = ApplicationEvent(
-                applicationID: targetID,
-                eventType: eventType,
-                occurredAt: candidate.suggestedOccurredAt ?? candidate.receivedAt,
-                stageEffectiveAt: stage == nil ? nil : acceptedAt,
-                sourceType: .confirmedMail,
-                sourceLineageID: candidate.sourceLineageID,
-                sourceMessageHash: candidate.sourceMessageHash,
-                summary: candidate.summary,
-                confidence: candidate.classificationConfidence,
-                stage: stage
-            )
-            jobs[index].applicationEvents.append(event)
-            if stage != nil {
-                if let customStage = mappedCustomStage(for: eventType, job: jobs[index]) {
-                    jobs[index].customStageID = customStage.id
-                    jobs[index].status = customStage.legacyStatus
-                    jobs[index].detailedStage = ApplicationStage.migrated(from: customStage.legacyStatus)
-                } else {
-                    jobs[index].detailedStage = ApplicationEventReducer.projectedStage(events: jobs[index].applicationEvents, fallback: jobs[index].detailedStage)
-                    jobs[index].status = jobs[index].detailedStage.legacyStatus
-                }
-                jobs[index].statusUpdatedAt = acceptedAt
+        var job: Job
+        if let targetID {
+            guard let existing = jobs.first(where: { $0.id == targetID }), !existing.isArchived else {
+                mailManager.reportCandidateFailure("mail.pending.job.unavailable"); return false
             }
-            if let dueAt = candidate.suggestedDueAt, jobs[index].nextAction == nil {
-                jobs[index].nextAction = suggestedNextAction(for: eventType, applicationID: targetID, dueAt: dueAt, sourceEventID: event.id)
-                jobs[index].nextActionID = jobs[index].nextAction?.id
-            }
-            touchJob(at: index)
-            let changed = jobs[index]
-            saveJobs()
-            syncJobToCloud(changed)
-            if let action = changed.nextAction {
-                NextActionNotificationManager.schedule(action, company: changed.companyName, position: changed.position) { [weak self] identifiers in
-                    DispatchQueue.main.async {
-                        guard let self, let jobIndex = self.jobs.firstIndex(where: { $0.id == targetID }), self.jobs[jobIndex].nextAction?.id == action.id else { return }
-                        self.jobs[jobIndex].nextAction?.notificationIDs = identifiers
-                        self.saveJobs()
-                    }
-                }
-            }
+            job = existing
         } else {
-            let resolvedCompany = (company ?? candidate.suggestedCompany ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            let resolvedPosition = (position ?? candidate.suggestedPosition ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !resolvedCompany.isEmpty, !resolvedPosition.isEmpty else { return false }
-            let jobID = UUID()
-            let resolvedStage = stage ?? .saved
-            let event = ApplicationEvent(
-                applicationID: jobID,
-                eventType: eventType,
-                occurredAt: candidate.suggestedOccurredAt ?? candidate.receivedAt,
-                stageEffectiveAt: stage == nil ? nil : acceptedAt,
-                sourceType: .confirmedMail,
-                sourceLineageID: candidate.sourceLineageID,
-                sourceMessageHash: candidate.sourceMessageHash,
-                summary: candidate.summary,
-                confidence: candidate.classificationConfidence,
-                stage: stage
-            )
-            let action = candidate.suggestedDueAt.map { suggestedNextAction(for: eventType, applicationID: jobID, dueAt: $0, sourceEventID: event.id) }
-            let job = Job(
-                id: jobID,
-                companyName: resolvedCompany,
-                position: resolvedPosition,
-                status: resolvedStage.legacyStatus,
-                applicationDate: candidate.receivedAt,
-                salary: "",
-                workflowTemplateID: .international,
-                detailedStage: resolvedStage,
-                sourceType: .other,
-                nextActionID: action?.id,
-                applicationEvents: [event],
-                nextAction: action
-            )
-            addJob(job)
-            if let action {
-                NextActionNotificationManager.schedule(action, company: resolvedCompany, position: resolvedPosition) { identifiers in
-                    DispatchQueue.main.async {
-                        guard let jobIndex = self.jobs.firstIndex(where: { $0.id == jobID }) else { return }
-                        self.jobs[jobIndex].nextAction?.notificationIDs = identifiers
-                        self.saveJobs()
-                    }
+            let company = (company ?? candidate.suggestedCompany ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let position = (position ?? candidate.suggestedPosition ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !company.isEmpty, !position.isEmpty else { return false }
+            guard canAddNewJob() else { mailManager.reportCandidateFailure("mail.pending.capacity"); return false }
+            job = Job(companyName: company, position: position, salary: "", workflowTemplateID: .international, sourceType: .other)
+            job.applicationDate = nil
+        }
+        let event = ApplicationEvent(
+            applicationID: job.id, eventType: eventType,
+            occurredAt: candidate.suggestedOccurredAt ?? candidate.receivedAt,
+            stageEffectiveAt: stage == nil ? nil : (candidate.suggestedOccurredAt ?? candidate.receivedAt), sourceType: .confirmedMail,
+            sourceLineageID: candidate.sourceLineageID, sourceMessageHash: candidate.sourceMessageHash,
+            summary: candidate.summary, confidence: candidate.classificationConfidence, stage: stage
+        )
+        job.applicationEvents.append(event)
+        if stage != nil {
+            let projected = ApplicationEventReducer.projectedStage(events: job.applicationEvents, fallback: job.detailedStage)
+            if projected == stage, let customStage = mappedCustomStage(for: eventType, job: job) {
+                job.customStageID = customStage.id
+                job.status = customStage.legacyStatus
+                job.detailedStage = ApplicationStage.migrated(from: customStage.legacyStatus)
+            } else {
+                job.detailedStage = projected
+                job.status = job.detailedStage.legacyStatus
+            }
+            job.statusUpdatedAt = acceptedAt
+        }
+        if eventType == .applied && job.applicationDate == nil { job.applicationDate = event.occurredAt }
+        if let due = candidate.suggestedDueAt, job.nextAction == nil {
+            job.nextAction = suggestedNextAction(for: eventType, applicationID: job.id, dueAt: due, sourceEventID: event.id)
+            job.nextActionID = job.nextAction?.id
+        }
+        do { try commitLocalJob(job) }
+        catch { mailManager.reportCandidateFailure(); return false }
+        if let action = job.nextAction, externalServicesEnabled {
+            let jobID = job.id
+            NextActionNotificationManager.schedule(action, company: job.companyName, position: job.position) { [weak self] identifiers in
+                DispatchQueue.main.async {
+                    guard let self, let index = self.jobs.firstIndex(where: { $0.id == jobID }), self.jobs[index].nextAction?.id == action.id else { return }
+                    self.jobs[index].nextAction?.notificationIDs = identifiers
+                    self.saveJobs()
                 }
             }
         }
-        mailManager.removeCandidate(id: candidateID)
-        triggerDebouncedSync()
-        return true
+        return mailManager.removeCandidate(id: candidateID)
     }
 
     @MainActor
-    func acceptSafeMailCandidates(_ candidateIDs: [UUID]) -> Int {
-        candidateIDs.reduce(0) { count, id in
-            guard let candidate = MailTrackingManager.shared.candidate(id: id), !candidate.isHighRisk else { return count }
-            return count + (acceptMailCandidate(id) ? 1 : 0)
+    func acceptSafeMailCandidates(_ candidateIDs: [UUID], mailManager injectedMailManager: MailTrackingManager? = nil) -> Int {
+        let mailManager = injectedMailManager ?? .shared
+        var accepted = 0
+        for id in candidateIDs {
+            guard let candidate = mailManager.candidate(id: id), !candidate.isHighRisk else { continue }
+            // Preserve the first failure and its retry context instead of hiding
+            // it behind a later successful item in the batch.
+            guard acceptMailCandidate(id, mailManager: mailManager) else { break }
+            accepted += 1
         }
+        return accepted
     }
 
     private func suggestedNextAction(for eventType: ApplicationEventType, applicationID: UUID, dueAt: Date, sourceEventID: UUID) -> NextAction {

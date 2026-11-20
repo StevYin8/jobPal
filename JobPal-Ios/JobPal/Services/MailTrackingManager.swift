@@ -13,10 +13,12 @@ final class MailTrackingManager: ObservableObject {
 
     private var syncingConnectionIDs = Set<UUID>()
     private var isConnecting = false
-    private let store = ProtectedMailStore.shared
+    private let store: any MailTrackingStore
+    @Published private(set) var candidateActionError: String?
     private let credentialStore = SecureCredentialStore.shared
 
-    private init() {
+    init(store: any MailTrackingStore = ProtectedMailStore.shared) {
+        self.store = store
         do {
             connections = try store.loadConnections()
             candidates = try store.loadCandidates()
@@ -175,21 +177,38 @@ final class MailTrackingManager: ObservableObject {
 
     func candidate(id: UUID) -> PendingMailCandidate? { candidates.first { $0.id == id } }
 
-    func removeCandidate(id: UUID) {
-        candidates.removeAll { $0.id == id }
-        try? persist()
+    @discardableResult
+    func removeCandidate(id: UUID) -> Bool {
+        saveCandidateChange(candidates.filter { $0.id != id })
     }
 
-    func ignoreCandidate(id: UUID, notJobMail: Bool) {
-        guard let index = candidates.firstIndex(where: { $0.id == id }) else { return }
-        candidates[index].state = notJobMail ? .notJobMail : .ignored
-        try? persist()
+    @discardableResult
+    func ignoreCandidate(id: UUID, notJobMail: Bool) -> Bool {
+        guard let index = candidates.firstIndex(where: { $0.id == id }) else { return false }
+        var next = candidates
+        next[index].state = notJobMail ? .notJobMail : .ignored
+        return saveCandidateChange(next)
     }
 
-    func clearCandidates(connectionID: UUID? = nil) {
-        if let connectionID { candidates.removeAll { $0.mailConnectionID == connectionID } }
-        else { candidates.removeAll() }
-        try? persist()
+    @discardableResult
+    func clearCandidates(connectionID: UUID? = nil) -> Bool {
+        saveCandidateChange(connectionID.map { id in candidates.filter { $0.mailConnectionID != id } } ?? [])
+    }
+
+    func dismissCandidateActionError() { candidateActionError = nil }
+    func reportCandidateFailure(_ key: String = "mail.pending.save.failed") { candidateActionError = key.localized }
+
+    private func saveCandidateChange(_ next: [PendingMailCandidate]) -> Bool {
+        do {
+            // Candidate-only actions must not partially save unrelated connections.
+            try store.saveCandidates(next)
+            candidates = next
+            candidateActionError = nil
+            return true
+        } catch {
+            reportCandidateFailure()
+            return false
+        }
     }
 
     func setPaused(_ paused: Bool, connectionID: UUID) {
