@@ -2094,7 +2094,7 @@
 
 "jojo.backup.attachments" = "Attachment files";
 
-"jojo.backup.scope" = "Backups include applications, interviews, resume files, role images, your profile, custom workflows, and existing history. Email passwords, login credentials, and system calendars are excluded.";
+"jojo.backup.scope" = "Backups include applications, interviews, resume files, role images, your profile, custom workflows, and existing history. Original emails, pending email updates, email connection settings, email passwords, login credentials, and system calendars are excluded.";
 
 "jojo.backup.export" = "Export full backup";
 

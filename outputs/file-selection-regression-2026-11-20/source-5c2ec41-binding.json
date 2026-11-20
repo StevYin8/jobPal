@@ -1,0 +1,6 @@
+{
+  "source_revision": "5c2ec419cdb261ac4cf421cdcb5e7b5028d07ded",
+  "tracked_project_files": 296,
+  "all_current_bytes_equal_to_commit": true,
+  "scope": "All production assets, tests, plans and project configuration under JobPal-Ios. Ordinary full Regression on the existing dedicated SE device, no CLI case selection. Product bytes unchanged from 10bafb2; changed native file helper and added explicit independent fixture plans."
+}
