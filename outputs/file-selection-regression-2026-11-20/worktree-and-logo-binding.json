@@ -1,0 +1,18 @@
+{
+  "absolute_worktree": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3",
+  "source_revision": "a4f50eba6de43e4d82f1be34f3fb468c6796108d",
+  "authorized_start_revision": "0593a4cb127ec8d8634220e44672ab85b653878a",
+  "start_is_ancestor": true,
+  "frozen_project_file_count": 297,
+  "all_frozen_project_hashes_unchanged": true,
+  "protected_logo_files": {
+    "JobPal-Ios/JobPal/Assets.xcassets/JoJoBrand.imageset/JoJoBrand.png": "3ccc793a8449d4e4855b43be82635fee2b70cf35bcc9475249b87bcd799eb24f",
+    "JobPal-Ios/JobPal/Assets.xcassets/JoJoBrand.imageset/Contents.json": "b5680d0c6f376ec2ffe0f43f345ad3e18b603ca622e32cf131b21991a061cd46",
+    "JobPal-Ios/JobPal/Assets.xcassets/AppIcon.appiconset/AppIcon1024x1024 2.png": "3ccc793a8449d4e4855b43be82635fee2b70cf35bcc9475249b87bcd799eb24f",
+    "JobPal-Ios/JobPal/Assets.xcassets/AppIcon.appiconset/AppIcon1024x1024 1.png": "3ccc793a8449d4e4855b43be82635fee2b70cf35bcc9475249b87bcd799eb24f",
+    "JobPal-Ios/JobPal/Assets.xcassets/AppIcon.appiconset/AppIcon1024x1024.png": "3ccc793a8449d4e4855b43be82635fee2b70cf35bcc9475249b87bcd799eb24f",
+    "JobPal-Ios/JobPal/Assets.xcassets/AppIcon.appiconset/Contents.json": "dcd841ad77f4531cc0cb68f9fb1d0130f7c190b8da465de406ed2c765c4b2023"
+  },
+  "logo_files_also_equal_original_authorized_start_blobs": true,
+  "scope": "Only verified worktree used for project edits/build artifacts. Original checkout/backup untouched; no reset/stash/pull, worker/queue/app-server, merge or release initiated in this thread."
+}

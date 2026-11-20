@@ -1,0 +1,11 @@
+{
+  "source_revision": "a4f50eba6de43e4d82f1be34f3fb468c6796108d",
+  "tracked_project_files": 297,
+  "all_worktree_bytes_equal_commit_before_native_run": true,
+  "protected_logo_files_unchanged": 6,
+  "build": "build-v3 TEST BUILD SUCCEEDED",
+  "regular_full": "regular-full-v2 running, complete ordinary plan without CLI selection/skips",
+  "se_matrix": "se-matrix-v2 running, four actual native visual cases",
+  "separate_workflow_evidence": "Strict original-name/stage contract fails before fix; same contract passes after. Native existing-flow edit/cancel/reorder/delete plus free-gate 5/0/0 and bad-config recovery 1/0/0, same WorkflowManagementView bytes as final source.",
+  "scope": "Native focused evidence not mixed into 209-case ordinary totals; SDK/opposing permissions/historical destructive fixture plans remain explicit separate plans."
+}

@@ -1,5 +1,7 @@
 # JobPal · iOS JoJo 重构交接
 
+2026-11-21桌面线程最新工程验证：仅在任务4efa5d2305a3已核验worktree继续，冻结源码a4f50eba，沿用PR117 draft及批准信封Logo。Add Interview、原8项均在完整普通Regression **209/0/0（209个唯一用例）**中通过；同源常规/SE×浅深色×默认/最大字号 **8/8通过**。297份编译文件无变化，244张原始PNG/矩阵132张，实际人工查看50张矩阵图。已有流程编辑数据绑定、JD已保存多图预览和真实文件往返均已修复验证；危险恢复与历史流程专项另行记录，不混加普通包。最新总报告为`outputs/file-selection-regression-2026-11-20/REPORT.md`，旧失败与取消保留。StoreKit预交易门禁、通知设置开关页严格断言、真机及完整VoiceOver仍未验收，不能宣称全部功能100%或发布。下文11月17日说明保留为历史。无worker/queue/app-server、merge/release，原checkout和原始备份未改。
+
 交接日期：2026-11-17。用户要求将当前全部项目改动推送 GitHub，并由另一个 agent 接手。**这是开发中检查点，不是全量完成或上线声明。**
 
 ## 目标和 Git
