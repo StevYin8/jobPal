@@ -1,0 +1,27 @@
+{
+  "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+  "checked_native_frames": [
+    {
+      "file": "screenshots/se/se-matrix-v1/A54EB755-2A1D-473F-84CC-9698CF505EF4.png",
+      "name": "matrix-dark-default-three-saved-review_0_8BE7AA1F-A36E-45BA-A2A8-43EC84BD2E81.png",
+      "sha256": "e51993eeedb3fa5a090c81d32ff334677ca75130a32d3356dd5c5d405e33e1ea"
+    },
+    {
+      "file": "screenshots/se/se-matrix-v1/FF4CD4AB-16FE-4F32-A6E2-FDBCDC66BFA3.png",
+      "name": "matrix-dark-maximum-three-saved-review_0_2F1AFD65-FC0D-4047-8726-D2AA125E13C2.png",
+      "sha256": "474d20e27c797d12c1f54fbda81d0a5e2bc306c78fc27ee0e383af72407225b0"
+    },
+    {
+      "file": "screenshots/se/se-matrix-v1/29F498D9-C227-462A-B487-E4C48BD436C2.png",
+      "name": "matrix-light-default-three-saved-review_0_05EFC7C0-5B99-4AAB-B5E2-22D86E81F892.png",
+      "sha256": "53c160565796f805a11eaccdc4b117de4a2f6025c261c04f0a7a8ab1a4366688"
+    },
+    {
+      "file": "screenshots/se/se-matrix-v1/CBD44F19-63AF-4C1F-80F0-0EE3817FF54C.png",
+      "name": "matrix-light-maximum-three-saved-review_0_42057890-E485-41C9-B320-B4FC7A7DD291.png",
+      "sha256": "e7219934044d92ee5b7d9f544b5a49e35bb25f69d8367ef49f19d9043615ede6"
+    }
+  ],
+  "observation": "All four three-saved review images show truthful 3-saved hint and real period/date. Default-size distribution shows 3 saved, no invented activity/conversion. Large text wraps and lower sections require scrolling. Segmented period labels retain native control sizing.",
+  "limits": "Only the visible areas of these four unmodified PNGs were inspected; this is not all 66 frames, every state, VoiceOver or real-device approval."
+}

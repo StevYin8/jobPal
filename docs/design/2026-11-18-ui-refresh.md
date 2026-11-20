@@ -41,3 +41,15 @@
 证据位于 `outputs/4efa5d2305a3-visible-2026-11-19/`：verification-summary.json、完整及SE测试树/摘要、visual-matrix.md、screenshot-manifest.json、visual-review-notes.json、protected-logo-sha256.json、final-tested-source-sha256.json、TESTING.md。原始 xcresult/日志在同一 worktree 的 `.local/4efa-visible/evidence/`。失败/中断轮不计入最终通过数。提交后本地 REPORT.md 与 CANDIDATE.json 绑定实际新SHA。
 
 这是工程模拟器回归，未完成真机与完整VoiceOver手势认证；数据状态不是字号/主题的完整笛卡尔视觉组合。用户本轮禁止workers/queue，未新派独立QA，不沿用旧QA任务的中断状态冒充批准。PR117保持draft，未merge/release；不新增账号、AI、CloudKit容器或服务器能力。
+
+## 2026-11-20继续验证
+
+11月19日150/0/0为当时产品源码的工程回归；后续已继续完成真实本地邮件、工作流坏配置保护、会员真实SDK反馈、通知调度接受/竞态保护、复盘历史跳转和中英文设置等范围，因此旧绿色结果不能覆盖最新源码。
+
+最新已终态完整包full-v3绑定产品141179c：203通过/1失败/0跳过；原8项、常规4格视觉矩阵和真实历史复盘流程在结果树通过。唯一旧首页邮件定位失败已用真实导入待确认QA邮件、忽略及空态点击修正后在SE独立通过。SE4格跨轮次通过，不能把分轮结果说成一次全绿。相应摘要、完整结果树、截图哈希与有限人工检查清单见outputs/regression-2026-11-20。
+
+726d514增加复盘页36项本地化和应用语言日期格式；原生编译和真实设置切换/两次重启通过1/0/0，前后Documents哈希一致。当前修改后的完整回归与SE四格另行执行，仍等待终态。原8项新通过不会替代付费交易验证；Membership独立计划在StoreKit Code3/本地环境门禁处停止，未执行购买。当前Xcode CLI及官方公开索引未提供26.6模拟器包，未切换运行时。
+
+保持批准信封Logo、原任务worktree与PR117 draft，不编辑原checkout、不reset/stash/pull、不派worker/queue、不合并或发布。完整目标尚有系统权限/送达、危险恢复和附件特殊错误UI等未验收范围，当前不是完成或上线声明。
+
+后续终态：726d514的SE矩阵一次4/0/0，常规完整包尚在运行，原8项日志已全部通过，新增清理测试有一次确认框未找到。清理增加原生关闭/指定行消失等待，并以3条真实表单记录复测1/0/0；旧逻辑在SE预留4条记录上也通过，没有据此定论常规失败原因。日历真实系统拒绝/保留本地安排/重试1/0/0，允许路径只编译未运行；独立计划不计入普通绿色结果。iOS26.4 Apple Silicon备用包已实际开始下载到Extra，尚未安装或证明解决StoreKit。新增证据见outputs/regression-current-2026-11-20及outputs/system-permissions-2026-11-20。

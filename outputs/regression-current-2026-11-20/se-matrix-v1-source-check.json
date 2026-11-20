@@ -1,0 +1,14 @@
+{
+  "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+  "build_receipt": ".local/review-language-2026-11-20/build-v1-process.json",
+  "compiled_source_files_checked": 278,
+  "all_production_hashes_match": true,
+  "frozen_tests_match_immutable_compiled_revision": true,
+  "working_test_assets_changed_after_launch": [
+    "JobPal-Ios/JobPal.xcodeproj/xcshareddata/xcschemes/JobPal.xcscheme",
+    "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift",
+    "JobPal-Ios/Regression.xctestplan"
+  ],
+  "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+  "scope": "Compiled Regression plan excludes four StoreKit cases. Native calendar tests were added only after launch and use separate builds/plans; neither paid transactions nor native permissions are covered by this run."
+}
