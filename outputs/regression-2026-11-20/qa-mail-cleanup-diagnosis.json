@@ -1,0 +1,11 @@
+{
+  "run": "full-v3",
+  "test": "LocalTrackerFlowUITests/testEmptyHomePrimaryActionDefaultText()",
+  "result": "Failed",
+  "evidence": "Native diagnostics: Automation type mismatch computed Other from legacy attributes vs StaticText from modern attribute; parent-cell query for owned QA mail could not resolve",
+  "change": "Use existing subject accessibility identifier to obtain actual message immutable message ID, then use exact ignore/accept button ID. Preserve explicit QA prefix checks and all persistence assertions.",
+  "verification": "Real-import cleanup passed in se-query-retry-v4 (1/0/0). Mail preview/confirm/dedup/delete retaining the job passed in se-query-retry-v2 (1 pass / 1 fixture failure retained).",
+  "production_changed": false,
+  "retest_note": "se-query-retry-v1 exposed an incorrect new UUID assertion; source confirms button IDs use candidate.immutableMessageID. Corrected to validate a nonempty stable message ID. A new real-import cleanup test guarantees this branch is exercised.",
+  "navigation_findings": "After the last owned pending item is ignored, UIKit returns to inbox because the pending link disappears. Cleanup now verifies the pending page before action and recognizes inbox return or actual empty state as completion."
+}

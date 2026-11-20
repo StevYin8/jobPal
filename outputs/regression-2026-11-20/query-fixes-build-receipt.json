@@ -1,0 +1,7 @@
+{
+  "result": "TEST BUILD SUCCEEDED",
+  "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/tab-query-build-v2.xcresult",
+  "log_sha256": "5602fd7d99299fed12795a6d9dce93a3f97192af07af315c96b417b60da79d8f",
+  "product_base_commit": "141179c14b56414b605d0823d1e561b75adbf70a",
+  "ui_retest_status": "pending; both dedicated simulators are still running earlier test binaries"
+}

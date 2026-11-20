@@ -1,0 +1,50 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "unreachable-tracker.mail.local_0_4D1B2721-B026-4EC3-A2B8-16C191A85A51.save",
+    "device": "se",
+    "sha256": "7bd971f188d81491a6ef1723927638de5e8018d06273b92a400e8fea5bcd7a51",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2.xcresult",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2-attachments/CBF202C2-D6E2-469C-A074-272D4D71A639.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-deleted-confirmed-job-retained_0_6124AEF0-F0E7-4FE3-98B9-FA61CF4977A6.png",
+    "device": "se",
+    "sha256": "dc6d43c8e0aac9f07206414a3977c2b21a925a60b4c3a554fc189bb063f96b96",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2.xcresult",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2-attachments/E1583602-47C9-4B08-B3B0-9FEB93DB1B10.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-readable-after-relaunch_0_9F75607F-67FE-4E6B-B866-CE03E03E91A9.png",
+    "device": "se",
+    "sha256": "94576b4439103207fb95e0f58a54ca004f4cac3c4b00a77568508fa6854e36e7",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2.xcresult",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2-attachments/C5A018FF-18D1-4DD2-832A-A4153280E70C.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-confirm-real-job_0_9399D710-1207-48A1-855D-B60C47349C66.png",
+    "device": "se",
+    "sha256": "e47c558a916123315db94fc1203b830415e157a12b499ca3ff8acb7602d1fbe5",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2.xcresult",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2-attachments/BCC64C40-AEC2-49A4-BE49-7A20DFDB4D46.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-imported-review-required_0_43DEC4B0-D20F-4652-B779-CE91298217A7.png",
+    "device": "se",
+    "sha256": "7d48b45e59e32d5971453e2c330399596f3ad66d6bd97c0abb6906be5433dc02",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2.xcresult",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2-attachments/13777B47-F1AA-4BDE-8456-8C329EDB573F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-real-preview-before-cancel_0_D18482B5-D3B5-4234-BB58-2B623FB12C5E.png",
+    "device": "se",
+    "sha256": "ca4f9c13254202030fec4b101a518f61408277fae8a6974fca9a91f3789282b8",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2.xcresult",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v2-attachments/87B846D2-4F40-4A19-959B-93EC5A80ED21.png"
+  }
+]

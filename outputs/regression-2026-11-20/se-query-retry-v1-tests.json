@@ -1,0 +1,117 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+      "deviceName": "JobPal117-VisibleSE",
+      "modelName": "iPhone SE (3rd generation)",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "duration": "11秒",
+                  "durationInSeconds": 11.962930083274841,
+                  "name": "testAIStageSuggestionAndResumeActionSnapshots()",
+                  "nodeIdentifier": "AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "AIChatAgentFlowUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/AIChatAgentFlowUITests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            },
+            {
+              "children": [
+                {
+                  "duration": "18秒",
+                  "durationInSeconds": 18.758100986480713,
+                  "name": "testAIResumeOptimizationFlowSnapshots()",
+                  "nodeIdentifier": "AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "AIResumeOptimizationUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/AIResumeOptimizationUITests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            },
+            {
+              "children": [
+                {
+                  "duration": "1分钟41秒",
+                  "durationInSeconds": 101.59841907024384,
+                  "name": "testEmptyHomePrimaryActionDefaultText()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testEmptyHomePrimaryActionDefaultText()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testEmptyHomePrimaryActionDefaultText",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "LocalTrackerFlowUITests.swift:855: XCTAssertNotNil failed",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "1分钟1秒",
+                  "durationInSeconds": 61.24090898036957,
+                  "name": "testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "Invalid frame dimension (negative or non-finite).",
+                      "nodeType": "Runtime Warning"
+                    }
+                  ],
+                  "duration": "4分钟12秒",
+                  "durationInSeconds": 252.07445406913757,
+                  "name": "testVisualMatrixDarkDefault()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testVisualMatrixDarkDefault",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "LocalTrackerFlowUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            }
+          ],
+          "name": "JobPalUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed"
+        }
+      ],
+      "name": "Regression",
+      "nodeType": "Test Plan",
+      "result": "Failed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Default"
+    }
+  ]
+}

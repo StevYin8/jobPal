@@ -1,0 +1,9 @@
+{
+  "product_revision": "141179c14b56414b605d0823d1e561b75adbf70a",
+  "production_source_matches": true,
+  "test_source_manifest": "query-fix-source-v4-sha256.json",
+  "working_test_files_changed_after_build": [
+    "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift"
+  ],
+  "note": "Test-only retests use the manifest recorded at their own build and launch; later edits are not validated by this bundle."
+}

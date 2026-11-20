@@ -44,7 +44,7 @@ final class LocalReviewUITests: XCTestCase {
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         if app.buttons["onboarding.skip"].waitForExistence(timeout: 3) { app.buttons["onboarding.skip"].tap() }
-        app.tabBars.buttons["person.fill"].tap()
+        app.trackerTab("person.fill").tap()
         let about = app.staticTexts["关于我们"]
         for _ in 0..<12 where !about.isHittable { app.swipeUp() }
         XCTAssertTrue(about.isHittable); about.tap()

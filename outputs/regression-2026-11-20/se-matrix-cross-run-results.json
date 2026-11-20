@@ -1,0 +1,36 @@
+{
+  "product_revision": "141179c14b56414b605d0823d1e561b75adbf70a",
+  "unique_matrix_cells_with_pass": 4,
+  "single_clean_four_cell_run": false,
+  "results": {
+    "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()": [
+      {
+        "run": "se-matrix-v2",
+        "result": "Failed"
+      },
+      {
+        "run": "se-query-retry-v1",
+        "result": "Passed"
+      }
+    ],
+    "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()": [
+      {
+        "run": "se-matrix-v2",
+        "result": "Passed"
+      }
+    ],
+    "LocalTrackerFlowUITests/testVisualMatrixLightDefault()": [
+      {
+        "run": "se-matrix-v2",
+        "result": "Passed"
+      }
+    ],
+    "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()": [
+      {
+        "run": "se-matrix-v2",
+        "result": "Passed"
+      }
+    ]
+  },
+  "scope": "SE only; regular device matrix is still pending; old failures retained"
+}

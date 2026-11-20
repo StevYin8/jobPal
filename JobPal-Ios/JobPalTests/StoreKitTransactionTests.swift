@@ -14,6 +14,7 @@ final class StoreKitTransactionTests: XCTestCase {
         }
         session.disableDialogs = true
         session.storefront = "CHN"
+        session.locale = Locale(identifier: "zh_CN")
         defer {
             for transaction in session.allTransactions() { try? session.deleteTransaction(identifier: transaction.identifier) }
             session.resetToDefaultState()
@@ -24,17 +25,27 @@ final class StoreKitTransactionTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(100))
         }
         let product = try XCTUnwrap(manager.monthlyProProduct)
-        guard product.price == 28 else {
+        guard session.disableDialogs, session.storefront == "CHN",
+              product.price == 28, product.displayName == "JobPal Pro 月度订阅" else {
             XCTFail("The SDK must use the bundled local fixture before any transaction is exercised")
             return
         }
         try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
+        guard await session.simulatedError(forAPI: .purchase) == .generic(.userCancelled) else {
+            XCTFail("The local test server must confirm its purchase override before any purchase call")
+            return
+        }
         let cancelled = await manager.purchase(product)
         XCTAssertFalse(cancelled)
         XCTAssertEqual(manager.purchaseOutcome, .cancelled)
         XCTAssertFalse(manager.hasAnyProSubscription)
         try await session.setSimulatedError(nil, forAPI: .purchase)
         session.askToBuyEnabled = true
+        guard session.askToBuyEnabled,
+              await session.simulatedError(forAPI: .purchase) == nil else {
+            XCTFail("The local test server must confirm Ask to Buy before exercising it")
+            return
+        }
         let pending = await manager.purchase(product)
         XCTAssertFalse(pending)
         XCTAssertEqual(manager.purchaseOutcome, .pending)
