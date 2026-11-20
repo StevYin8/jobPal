@@ -2293,3 +2293,15 @@
 "about.link.copy" = "复制链接";
 
 "mail.connections.disconnect.working" = "正在断开…";
+
+// Workflow recovery and draft actions
+"workflow.error.read" = "本机流程配置暂时无法读取。原数据已保留，请重试读取，或到备份与恢复导出原始数据后恢复。";
+"workflow.error.changed" = "此流程已被其他操作修改或删除。草稿仍保留，请关闭后重新打开最新流程再编辑。";
+"workflow.error.invalid" = "请填写流程名称和至少一个阶段；阶段名称不能为空，阶段标识不能重复。";
+"workflow.error.save" = "未能保存流程，原配置和草稿已保留，请重试。";
+"workflow.retry" = "重试读取流程";
+"workflow.add" = "添加流程";
+"workflow.delete.title" = "删除这个流程？";
+"workflow.delete.message" = "关联职位将改用内置流程，当前阶段、面试、附件和历史记录会保留。";
+"workflow.discard.title" = "放弃未保存的流程修改？";
+"workflow.discard.action" = "放弃修改";

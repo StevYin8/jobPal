@@ -2295,3 +2295,15 @@
 "about.link.copy" = "Copy link";
 
 "mail.connections.disconnect.working" = "Disconnecting…";
+
+// Workflow recovery and draft actions
+"workflow.error.read" = "Local workflows could not be read. Original data is preserved. Retry, or export the original data in Backup and Restore before recovery.";
+"workflow.error.changed" = "This workflow was changed or deleted elsewhere. Your draft is preserved. Close and reopen the latest workflow before editing.";
+"workflow.error.invalid" = "Enter a workflow name and at least one named stage. Stage identifiers must be unique.";
+"workflow.error.save" = "The workflow could not be saved. Original settings and your draft are preserved. Try again.";
+"workflow.retry" = "Retry reading workflows";
+"workflow.add" = "Add workflow";
+"workflow.delete.title" = "Delete this workflow?";
+"workflow.delete.message" = "Linked jobs will use built-in workflows. Their current stages, interviews, attachments and history will be preserved.";
+"workflow.discard.title" = "Discard unsaved workflow changes?";
+"workflow.discard.action" = "Discard changes";

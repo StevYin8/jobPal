@@ -49,6 +49,7 @@ struct LocalJobEditor {
         if let id = draft.resumeID, manager.getResume(byId: id) == nil { throw LocalJobError.resume }
         let custom: CustomWorkflowStage?
         if let id = draft.customWorkflowID {
+            guard !workflows.hasReadFailure else { throw LocalJobError.workflow }
             guard manager.isSubscriptionActive || id == current?.customWorkflowID,
                   let workflow = workflows.workflow(id: id),
                   let stage = workflow.stages.first(where: { $0.id == draft.customStageID }) else { throw LocalJobError.workflow }

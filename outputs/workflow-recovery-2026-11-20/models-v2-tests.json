@@ -1,0 +1,1671 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+      "deviceName" : "JobPal117-VisibleQA",
+      "modelName" : "iPhone 17 Pro",
+      "osBuildNumber" : "23F77",
+      "osVersion" : "26.5",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0014129877090454102,
+                  "name" : "testBrowsableMessageRoundTripPreservesBody()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testBrowsableMessageRoundTripPreservesBody()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testBrowsableMessageRoundTripPreservesBody",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00067s",
+                  "durationInSeconds" : 0.0006719827651977539,
+                  "name" : "testCustomWorkflowReferencesRoundTrip()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testCustomWorkflowReferencesRoundTrip()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testCustomWorkflowReferencesRoundTrip",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.001s",
+                  "durationInSeconds" : 0.0010199546813964844,
+                  "name" : "testIMAPMailboxUsesModifiedUTF7()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testIMAPMailboxUsesModifiedUTF7()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testIMAPMailboxUsesModifiedUTF7",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00038s",
+                  "durationInSeconds" : 0.0003750324249267578,
+                  "name" : "testIMAPProviderRejectsMalformedAccount()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testIMAPProviderRejectsMalformedAccount()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testIMAPProviderRejectsMalformedAccount",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00071s",
+                  "durationInSeconds" : 0.0007089376449584961,
+                  "name" : "testIMAPSearchIncludesLastUIDBeforeCRLF()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testIMAPSearchIncludesLastUIDBeforeCRLF()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testIMAPSearchIncludesLastUIDBeforeCRLF",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0013s",
+                  "durationInSeconds" : 0.0013369321823120117,
+                  "name" : "testLegacyConnectionHasNoBrowsableSnapshot()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testLegacyConnectionHasNoBrowsableSnapshot()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testLegacyConnectionHasNoBrowsableSnapshot",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00052s",
+                  "durationInSeconds" : 0.0005159378051757812,
+                  "name" : "testLegacyJobDecodesWithoutChangingID()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testLegacyJobDecodesWithoutChangingID()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testLegacyJobDecodesWithoutChangingID",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.031s",
+                  "durationInSeconds" : 0.030900955200195312,
+                  "name" : "testLegacyStatusMigrationKeepsExpectedBaseStage()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testLegacyStatusMigrationKeepsExpectedBaseStage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testLegacyStatusMigrationKeepsExpectedBaseStage",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.065s",
+                  "durationInSeconds" : 0.06489801406860352,
+                  "name" : "testMailClassifierRecognizesEnglishAndChineseEvents()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testMailClassifierRecognizesEnglishAndChineseEvents()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testMailClassifierRecognizesEnglishAndChineseEvents",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00051s",
+                  "durationInSeconds" : 0.0005090236663818359,
+                  "name" : "testManualEventWinsAtSameEffectiveTime()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testManualEventWinsAtSameEffectiveTime()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testManualEventWinsAtSameEffectiveTime",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0048s",
+                  "durationInSeconds" : 0.0047910213470458984,
+                  "name" : "testProviderNativeImmutableIDIsUsedForOAuthDeduplication()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testProviderNativeImmutableIDIsUsedForOAuthDeduplication()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testProviderNativeImmutableIDIsUsedForOAuthDeduplication",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00063s",
+                  "durationInSeconds" : 0.0006339550018310547,
+                  "name" : "testReversalInvalidatesSupersedeChain()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testReversalInvalidatesSupersedeChain()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testReversalInvalidatesSupersedeChain",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0034s",
+                  "durationInSeconds" : 0.003434896469116211,
+                  "name" : "testRFCMessageIDIsPreferredForIMAPDeduplication()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testRFCMessageIDIsPreferredForIMAPDeduplication()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testRFCMessageIDIsPreferredForIMAPDeduplication",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00044s",
+                  "durationInSeconds" : 0.00043594837188720703,
+                  "name" : "testUnknownSavedTabFallsBackToHome()",
+                  "nodeIdentifier" : "ApplicationTrackingTests/testUnknownSavedTabFallsBackToHome()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests/testUnknownSavedTabFallsBackToHome",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ApplicationTrackingTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/ApplicationTrackingTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.033s",
+                  "durationInSeconds" : 0.032585978507995605,
+                  "name" : "testAddingInterviewKeepsOneCopyAndAdvancesDetailedStage()",
+                  "nodeIdentifier" : "InterviewScheduleTests/testAddingInterviewKeepsOneCopyAndAdvancesDetailedStage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/InterviewScheduleTests/testAddingInterviewKeepsOneCopyAndAdvancesDetailedStage",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.011s",
+                  "durationInSeconds" : 0.010663986206054688,
+                  "name" : "testArchiveRestoreAndDeletionPreserveThenRemoveRelatedData()",
+                  "nodeIdentifier" : "InterviewScheduleTests/testArchiveRestoreAndDeletionPreserveThenRemoveRelatedData()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/InterviewScheduleTests/testArchiveRestoreAndDeletionPreserveThenRemoveRelatedData",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.0017299652099609375,
+                  "name" : "testEqualAndReversedTimesAreRejected()",
+                  "nodeIdentifier" : "InterviewScheduleTests/testEqualAndReversedTimesAreRejected()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/InterviewScheduleTests/testEqualAndReversedTimesAreRejected",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00061s",
+                  "durationInSeconds" : 0.0006051063537597656,
+                  "name" : "testSelectedDayAndTimeAreCombinedForReminders()",
+                  "nodeIdentifier" : "InterviewScheduleTests/testSelectedDayAndTimeAreCombinedForReminders()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/InterviewScheduleTests/testSelectedDayAndTimeAreCombinedForReminders",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "InterviewScheduleTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/InterviewScheduleTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0013s",
+                  "durationInSeconds" : 0.0012869834899902344,
+                  "name" : "动作协议字段可正确编码（snake_case）",
+                  "nodeIdentifier" : "AIChatAgentCardTests/actionProtocolEncoding()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/actionProtocolEncoding()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00011s",
+                  "durationInSeconds" : 0.00011396408081054688,
+                  "name" : "动作协议兼容旧版 camelCase 解码",
+                  "nodeIdentifier" : "AIChatAgentCardTests/actionProtocolDecodingLegacyCamelCase()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/actionProtocolDecodingLegacyCamelCase()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00036s",
+                  "durationInSeconds" : 0.0003559589385986328,
+                  "name" : "聊天消息可携带并比较动作卡片",
+                  "nodeIdentifier" : "AIChatAgentCardTests/chatMessageSupportsActionCards()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/chatMessageSupportsActionCards()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00011s",
+                  "durationInSeconds" : 0.00010704994201660156,
+                  "name" : "SavedChatMessage 往返转换保留动作卡片",
+                  "nodeIdentifier" : "AIChatAgentCardTests/savedChatMessageRoundTripKeepsCards()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/savedChatMessageRoundTripKeepsCards()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00032s",
+                  "durationInSeconds" : 0.00032401084899902344,
+                  "name" : "消费后的卡片会折叠并禁用按钮",
+                  "nodeIdentifier" : "AIChatAgentCardTests/consumedCardCollapsesAndDisablesButtons()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/consumedCardCollapsesAndDisablesButtons()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00021s",
+                  "durationInSeconds" : 0.0002090930938720703,
+                  "name" : "职位卡片可只禁用已执行动作按钮",
+                  "nodeIdentifier" : "AIChatAgentCardTests/disablingSpecificActionsKeepsOtherButtonsAvailable()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/disablingSpecificActionsKeepsOtherButtonsAvailable()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0056s",
+                  "durationInSeconds" : 0.005555868148803711,
+                  "name" : "表单卡支持单选/多选/文本/滑块四种类型",
+                  "nodeIdentifier" : "AIChatAgentCardTests/formCardSupportsFourFieldTypes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/formCardSupportsFourFieldTypes()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0023s",
+                  "durationInSeconds" : 0.0023238658905029297,
+                  "name" : "Offer 对比卡可同时承载 2 个以上 Offer",
+                  "nodeIdentifier" : "AIChatAgentCardTests/offerComparisonCardSupportsMultipleOffers()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/offerComparisonCardSupportsMultipleOffers()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.37s",
+                  "durationInSeconds" : 0.3734760284423828,
+                  "name" : "查看职位详情打开后会回写卡片状态并追加反馈",
+                  "nodeIdentifier" : "AIChatAgentCardTests/openingJobDetailWritesBackStatus()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/openingJobDetailWritesBackStatus()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0028s",
+                  "durationInSeconds" : 0.0028069019317626953,
+                  "name" : "关闭职位详情后保留已查看状态",
+                  "nodeIdentifier" : "AIChatAgentCardTests/closingJobDetailKeepsViewedState()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/closingJobDetailKeepsViewedState()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.49s",
+                  "durationInSeconds" : 0.4902009963989258,
+                  "name" : "简历优化完成后会回写来源卡片并追加保存结果卡",
+                  "nodeIdentifier" : "AIChatAgentCardTests/resumeBuilderCompletionWritesBackResumeResultCard()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/resumeBuilderCompletionWritesBackResumeResultCard()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.58s",
+                  "durationInSeconds" : 0.5827901363372803,
+                  "name" : "职业档案解析完成后会回写来源卡片并追加结果卡",
+                  "nodeIdentifier" : "AIChatAgentCardTests/resumeProfileParseCompletionWritesBackResultCard()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/resumeProfileParseCompletionWritesBackResultCard()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0043s",
+                  "durationInSeconds" : 0.004336833953857422,
+                  "name" : "空会话进入 AI 页时不会自动追加旧阶段建议卡",
+                  "nodeIdentifier" : "AIChatAgentCardTests/emptySessionKeepsHomepageEntryLightweight()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/emptySessionKeepsHomepageEntryLightweight()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0029s",
+                  "durationInSeconds" : 0.002928018569946289,
+                  "name" : "首页轻入口提供固定模式快捷入口",
+                  "nodeIdentifier" : "AIChatAgentCardTests/homepageEntryExposesFixedModeQuickActions()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/homepageEntryExposesFixedModeQuickActions()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0025s",
+                  "durationInSeconds" : 0.0025179386138916016,
+                  "name" : "有用户消息时进入 AI 页不会重复追加建议卡",
+                  "nodeIdentifier" : "AIChatAgentCardTests/existingSessionDoesNotDuplicateSuggestionCards()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/existingSessionDoesNotDuplicateSuggestionCards()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0023s",
+                  "durationInSeconds" : 0.0023338794708251953,
+                  "name" : "建议卡按钮可点击执行动作",
+                  "nodeIdentifier" : "AIChatAgentCardTests/suggestionCardButtonIsExecutable()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests/suggestionCardButtonIsExecutable()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AIChatAgentCardTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentCardTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.089s",
+                  "durationInSeconds" : 0.08932602405548096,
+                  "name" : "testAttachmentWriteFailureRollsBackNewFilesAndKeepsExistingRecords()",
+                  "nodeIdentifier" : "LocalBackupTests/testAttachmentWriteFailureRollsBackNewFilesAndKeepsExistingRecords()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalBackupTests/testAttachmentWriteFailureRollsBackNewFilesAndKeepsExistingRecords",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.017s",
+                  "durationInSeconds" : 0.017422080039978027,
+                  "name" : "testCorruptLocalDataIsNotOverwrittenAndReplacementPreservesRawCopy()",
+                  "nodeIdentifier" : "LocalBackupTests/testCorruptLocalDataIsNotOverwrittenAndReplacementPreservesRawCopy()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalBackupTests/testCorruptLocalDataIsNotOverwrittenAndReplacementPreservesRawCopy",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.012s",
+                  "durationInSeconds" : 0.012025952339172363,
+                  "name" : "testDeletingResumeClearsBothJobReferences()",
+                  "nodeIdentifier" : "LocalBackupTests/testDeletingResumeClearsBothJobReferences()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalBackupTests/testDeletingResumeClearsBothJobReferences",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.024s",
+                  "durationInSeconds" : 0.024017930030822754,
+                  "name" : "testFullBackupRestoresAttachmentsProfileWorkflowAndHistoryAfterReload()",
+                  "nodeIdentifier" : "LocalBackupTests/testFullBackupRestoresAttachmentsProfileWorkflowAndHistoryAfterReload()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalBackupTests/testFullBackupRestoresAttachmentsProfileWorkflowAndHistoryAfterReload",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.02s",
+                  "durationInSeconds" : 0.02047598361968994,
+                  "name" : "testInvalidArchivesAreRejectedBeforeRecordsOrFilesChange()",
+                  "nodeIdentifier" : "LocalBackupTests/testInvalidArchivesAreRejectedBeforeRecordsOrFilesChange()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalBackupTests/testInvalidArchivesAreRejectedBeforeRecordsOrFilesChange",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0085s",
+                  "durationInSeconds" : 0.008503913879394531,
+                  "name" : "testLegacyArrayAndVersion21WithoutMBTIKeepEmbeddedInterview()",
+                  "nodeIdentifier" : "LocalBackupTests/testLegacyArrayAndVersion21WithoutMBTIKeepEmbeddedInterview()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalBackupTests/testLegacyArrayAndVersion21WithoutMBTIKeepEmbeddedInterview",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.022s",
+                  "durationInSeconds" : 0.021875977516174316,
+                  "name" : "testMergeIsIdempotentAndKeepsLocalEditsAndFilePaths()",
+                  "nodeIdentifier" : "LocalBackupTests/testMergeIsIdempotentAndKeepsLocalEditsAndFilePaths()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalBackupTests/testMergeIsIdempotentAndKeepsLocalEditsAndFilePaths",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.027s",
+                  "durationInSeconds" : 0.02713799476623535,
+                  "name" : "testMergeKeepsLocalDefaultResumeAndExistingProfile()",
+                  "nodeIdentifier" : "LocalBackupTests/testMergeKeepsLocalDefaultResumeAndExistingProfile()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalBackupTests/testMergeKeepsLocalDefaultResumeAndExistingProfile",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.004s",
+                  "durationInSeconds" : 0.004041075706481934,
+                  "name" : "testMissingSourceAttachmentPreventsFalseSuccessfulExport()",
+                  "nodeIdentifier" : "LocalBackupTests/testMissingSourceAttachmentPreventsFalseSuccessfulExport()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalBackupTests/testMissingSourceAttachmentPreventsFalseSuccessfulExport",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LocalBackupTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalBackupTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0069s",
+                  "durationInSeconds" : 0.00694584846496582,
+                  "name" : "阶段任务文案会随求职阶段切换",
+                  "nodeIdentifier" : "AIChatAgentTaskFlowTests/stageTaskSummaryChangesWithStage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentTaskFlowTests/stageTaskSummaryChangesWithStage()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.008s",
+                  "durationInSeconds" : 0.008002996444702148,
+                  "name" : "工作状态优先显示最近搜索结果",
+                  "nodeIdentifier" : "AIChatAgentTaskFlowTests/workingStatusUsesRecentSearchWhenAvailable()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentTaskFlowTests/workingStatusUsesRecentSearchWhenAvailable()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0036s",
+                  "durationInSeconds" : 0.003567934036254883,
+                  "name" : "继续上次任务优先恢复最近搜索",
+                  "nodeIdentifier" : "AIChatAgentTaskFlowTests/resumableTaskPrefersRecentSearch()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentTaskFlowTests/resumableTaskPrefersRecentSearch()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AIChatAgentTaskFlowTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatAgentTaskFlowTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.011s",
+                  "durationInSeconds" : 0.011223912239074707,
+                  "name" : "testArchivedDeletedAndCorruptRecordsCannotBeOverwritten()",
+                  "nodeIdentifier" : "LocalJobEditorTests/testArchivedDeletedAndCorruptRecordsCannotBeOverwritten()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalJobEditorTests/testArchivedDeletedAndCorruptRecordsCannotBeOverwritten",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0093s",
+                  "durationInSeconds" : 0.009328961372375488,
+                  "name" : "testAttachmentFailureRollsBackEveryNewFileAndLeavesOldRecordAndImageUntouched()",
+                  "nodeIdentifier" : "LocalJobEditorTests/testAttachmentFailureRollsBackEveryNewFileAndLeavesOldRecordAndImageUntouched()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalJobEditorTests/testAttachmentFailureRollsBackEveryNewFileAndLeavesOldRecordAndImageUntouched",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0069s",
+                  "durationInSeconds" : 0.00693202018737793,
+                  "name" : "testCustomStageValidationExpiredMembershipAndSwitchBackToBuiltin()",
+                  "nodeIdentifier" : "LocalJobEditorTests/testCustomStageValidationExpiredMembershipAndSwitchBackToBuiltin()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalJobEditorTests/testCustomStageValidationExpiredMembershipAndSwitchBackToBuiltin",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0049s",
+                  "durationInSeconds" : 0.004912018775939941,
+                  "name" : "testDeletingSnapshotIsRespectedByNoteAndDescriptionEdits()",
+                  "nodeIdentifier" : "LocalJobEditorTests/testDeletingSnapshotIsRespectedByNoteAndDescriptionEdits()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalJobEditorTests/testDeletingSnapshotIsRespectedByNoteAndDescriptionEdits",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0083s",
+                  "durationInSeconds" : 0.00825202465057373,
+                  "name" : "testEditingOldDraftPreservesConcurrentStageNotesInterviewsNextActionAndOriginURL()",
+                  "nodeIdentifier" : "LocalJobEditorTests/testEditingOldDraftPreservesConcurrentStageNotesInterviewsNextActionAndOriginURL()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalJobEditorTests/testEditingOldDraftPreservesConcurrentStageNotesInterviewsNextActionAndOriginURL",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0099s",
+                  "durationInSeconds" : 0.009946942329406738,
+                  "name" : "testInvalidInputsAreRejectedBeforeAnyFilesOrRecordsAreWritten()",
+                  "nodeIdentifier" : "LocalJobEditorTests/testInvalidInputsAreRejectedBeforeAnyFilesOrRecordsAreWritten()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalJobEditorTests/testInvalidInputsAreRejectedBeforeAnyFilesOrRecordsAreWritten",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.012s",
+                  "durationInSeconds" : 0.012036919593811035,
+                  "name" : "testQuotaStillAllowsEditsAndArchivingReleasesCapacity()",
+                  "nodeIdentifier" : "LocalJobEditorTests/testQuotaStillAllowsEditsAndArchivingReleasesCapacity()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalJobEditorTests/testQuotaStillAllowsEditsAndArchivingReleasesCapacity",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.017s",
+                  "durationInSeconds" : 0.017217040061950684,
+                  "name" : "testRealImagesTextLinksResumeAndMetadataPersistAfterReloadWithoutInventingDate()",
+                  "nodeIdentifier" : "LocalJobEditorTests/testRealImagesTextLinksResumeAndMetadataPersistAfterReloadWithoutInventingDate()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalJobEditorTests/testRealImagesTextLinksResumeAndMetadataPersistAfterReloadWithoutInventingDate",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.01s",
+                  "durationInSeconds" : 0.010244011878967285,
+                  "name" : "testReorderRemoveAndTextPriorityPreserveOtherContentAndSharedAttachments()",
+                  "nodeIdentifier" : "LocalJobEditorTests/testReorderRemoveAndTextPriorityPreserveOtherContentAndSharedAttachments()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalJobEditorTests/testReorderRemoveAndTextPriorityPreserveOtherContentAndSharedAttachments",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LocalJobEditorTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalJobEditorTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0027s",
+                  "durationInSeconds" : 0.0027039051055908203,
+                  "name" : "冷启动时进入 emptyColdStart，展示完整快捷入口",
+                  "nodeIdentifier" : "AIChatPageStateTests/emptyColdStartShowsFullQuickActions()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatPageStateTests/emptyColdStartShowsFullQuickActions()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0032s",
+                  "durationInSeconds" : 0.003231048583984375,
+                  "name" : "72 小时内有强 continuation 时优先进入 continuationReady",
+                  "nodeIdentifier" : "AIChatPageStateTests/freshContinuationWinsOverGenericRecommendation()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatPageStateTests/freshContinuationWinsOverGenericRecommendation()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0032s",
+                  "durationInSeconds" : 0.0031919479370117188,
+                  "name" : "旧 continuation 不应强推，回落到 readyToAdvance",
+                  "nodeIdentifier" : "AIChatPageStateTests/staleContinuationFallsBackToReadyToAdvance()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatPageStateTests/staleContinuationFallsBackToReadyToAdvance()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.002s",
+                  "durationInSeconds" : 0.0019519329071044922,
+                  "name" : "进入会话后收起完整快捷入口，仅保留折叠入口",
+                  "nodeIdentifier" : "AIChatPageStateTests/activeConversationUsesCollapsedQuickEntry()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatPageStateTests/activeConversationUsesCollapsedQuickEntry()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0022s",
+                  "durationInSeconds" : 0.0022170543670654297,
+                  "name" : "失败态优先进入 errorRecovery，并给出恢复入口",
+                  "nodeIdentifier" : "AIChatPageStateTests/errorRecoveryStateHasRecoveryCTA()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatPageStateTests/errorRecoveryStateHasRecoveryCTA()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00013s",
+                  "durationInSeconds" : 0.00012803077697753906,
+                  "name" : "AI 慢模型 54 秒首包不应被本地 watchdog 误判超时",
+                  "nodeIdentifier" : "AIChatPageStateTests/streamWatchdogAllowsSlowFirstModelChunk()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatPageStateTests/streamWatchdogAllowsSlowFirstModelChunk()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0002s",
+                  "durationInSeconds" : 0.00019788742065429688,
+                  "name" : "AI 流式 watchdog 只在长时间无活动后超时，并会被新事件刷新",
+                  "nodeIdentifier" : "AIChatPageStateTests/streamWatchdogUsesLatestActivity()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatPageStateTests/streamWatchdogUsesLatestActivity()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00042s",
+                  "durationInSeconds" : 0.0004208087921142578,
+                  "name" : "SSE 解析支持没有空行分隔的连续事件",
+                  "nodeIdentifier" : "AIChatPageStateTests/sseParserHandlesCoalescedEventsWithoutBlankLines()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatPageStateTests/sseParserHandlesCoalescedEventsWithoutBlankLines()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0024s",
+                  "durationInSeconds" : 0.002393960952758789,
+                  "name" : "SSE done 事件解析 agent_trace 记忆更新",
+                  "nodeIdentifier" : "AIChatPageStateTests/sseParserDecodesAgentTraceMemoryUpdates()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatPageStateTests/sseParserDecodesAgentTraceMemoryUpdates()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.002s",
+                  "durationInSeconds" : 0.002042055130004883,
+                  "name" : "额度耗尽时进入 limitedState，并展示受限文案",
+                  "nodeIdentifier" : "AIChatPageStateTests/limitedStateOverridesConversationState()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatPageStateTests/limitedStateOverridesConversationState()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AIChatPageStateTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatPageStateTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.0016810894012451172,
+                  "name" : "testDecodesEncodedHeadersAndUsesActualDateWithoutRemoteHTML()",
+                  "nodeIdentifier" : "LocalMailImportTests/testDecodesEncodedHeadersAndUsesActualDateWithoutRemoteHTML()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testDecodesEncodedHeadersAndUsesActualDateWithoutRemoteHTML",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.019s",
+                  "durationInSeconds" : 0.019176959991455078,
+                  "name" : "testDeleteFailureKeepsRawMailVisibleAndRetryCompletes()",
+                  "nodeIdentifier" : "LocalMailImportTests/testDeleteFailureKeepsRawMailVisibleAndRetryCompletes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testDeleteFailureKeepsRawMailVisibleAndRetryCompletes",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0072s",
+                  "durationInSeconds" : 0.007209062576293945,
+                  "name" : "testExplicitCreateNewOverridesSuggestedMatchWithoutChangingExistingJob()",
+                  "nodeIdentifier" : "LocalMailImportTests/testExplicitCreateNewOverridesSuggestedMatchWithoutChangingExistingJob()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testExplicitCreateNewOverridesSuggestedMatchWithoutChangingExistingJob",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0011s",
+                  "durationInSeconds" : 0.0011049509048461914,
+                  "name" : "testHTMLOnlyImportProducesReadableTextAndNoActiveContent()",
+                  "nodeIdentifier" : "LocalMailImportTests/testHTMLOnlyImportProducesReadableTextAndNoActiveContent()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testHTMLOnlyImportProducesReadableTextAndNoActiveContent",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0013570785522460938,
+                  "name" : "testIdentitySurvivesLineEndingAndBodyExportChangesButSeparatesSenders()",
+                  "nodeIdentifier" : "LocalMailImportTests/testIdentitySurvivesLineEndingAndBodyExportChangesButSeparatesSenders()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testIdentitySurvivesLineEndingAndBodyExportChangesButSeparatesSenders",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.015s",
+                  "durationInSeconds" : 0.014901995658874512,
+                  "name" : "testIgnoreAndNotJobReviewRemainHandledAfterRestart()",
+                  "nodeIdentifier" : "LocalMailImportTests/testIgnoreAndNotJobReviewRemainHandledAfterRestart()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testIgnoreAndNotJobReviewRemainHandledAfterRestart",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0082s",
+                  "durationInSeconds" : 0.008244991302490234,
+                  "name" : "testImportWriteFailuresPreserveReadableMailAndCanRetryAfterRestart()",
+                  "nodeIdentifier" : "LocalMailImportTests/testImportWriteFailuresPreserveReadableMailAndCanRetryAfterRestart()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testImportWriteFailuresPreserveReadableMailAndCanRetryAfterRestart",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00072s",
+                  "durationInSeconds" : 0.0007200241088867188,
+                  "name" : "testLiteralUTF8SenderSubjectAndBodyRemainReadable()",
+                  "nodeIdentifier" : "LocalMailImportTests/testLiteralUTF8SenderSubjectAndBodyRemainReadable()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testLiteralUTF8SenderSubjectAndBodyRemainReadable",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00093s",
+                  "durationInSeconds" : 0.0009310245513916016,
+                  "name" : "testMultipartUsesPlainAlternativeAndSkipsAttachments()",
+                  "nodeIdentifier" : "LocalMailImportTests/testMultipartUsesPlainAlternativeAndSkipsAttachments()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testMultipartUsesPlainAlternativeAndSkipsAttachments",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0025s",
+                  "durationInSeconds" : 0.0025179386138916016,
+                  "name" : "testReadsRealFileWithoutChangingItAndRejectsWrongFileType()",
+                  "nodeIdentifier" : "LocalMailImportTests/testReadsRealFileWithoutChangingItAndRejectsWrongFileType()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testReadsRealFileWithoutChangingItAndRejectsWrongFileType",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.011s",
+                  "durationInSeconds" : 0.01144397258758545,
+                  "name" : "testRealLocalImportRequiresReviewAndSurvivesRestartWithoutAccount()",
+                  "nodeIdentifier" : "LocalMailImportTests/testRealLocalImportRequiresReviewAndSurvivesRestartWithoutAccount()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testRealLocalImportRequiresReviewAndSurvivesRestartWithoutAccount",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.001497030258178711,
+                  "name" : "testRejectsInvalidOrUndatedDataInsteadOfInventingTime()",
+                  "nodeIdentifier" : "LocalMailImportTests/testRejectsInvalidOrUndatedDataInsteadOfInventingTime()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testRejectsInvalidOrUndatedDataInsteadOfInventingTime",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.031s",
+                  "durationInSeconds" : 0.030830025672912598,
+                  "name" : "testSyncCursorNeverAdvancesAheadOfDurableMessagesAndCandidates()",
+                  "nodeIdentifier" : "LocalMailImportTests/testSyncCursorNeverAdvancesAheadOfDurableMessagesAndCandidates()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testSyncCursorNeverAdvancesAheadOfDurableMessagesAndCandidates",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0067s",
+                  "durationInSeconds" : 0.006661057472229004,
+                  "name" : "testSyncKeepsPauseAndArchiveSettingsChangedWhileFetchWasRunning()",
+                  "nodeIdentifier" : "LocalMailImportTests/testSyncKeepsPauseAndArchiveSettingsChangedWhileFetchWasRunning()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testSyncKeepsPauseAndArchiveSettingsChangedWhileFetchWasRunning",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LocalMailImportTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.000082s",
+                  "durationInSeconds" : 8.20159912109375e-05,
+                  "name" : "reset 会清空确认态、简历流态，并按需保留职位详情",
+                  "nodeIdentifier" : "AIChatViewCardActionStateTests/resetClearsTransientStateAndOptionallyKeepsJobDetail()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatViewCardActionStateTests/resetClearsTransientStateAndOptionallyKeepsJobDetail()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.000054s",
+                  "durationInSeconds" : 5.3882598876953125e-05,
+                  "name" : "prepareResumeFlow 在有简历时直接进 builder，无简历时拉上传 sheet",
+                  "nodeIdentifier" : "AIChatViewCardActionStateTests/prepareResumeFlowRoutesToExpectedSheet()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatViewCardActionStateTests/prepareResumeFlowRoutesToExpectedSheet()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.000042s",
+                  "durationInSeconds" : 4.1961669921875e-05,
+                  "name" : "presentJobDetail 会同步记录当前详情展示态",
+                  "nodeIdentifier" : "AIChatViewCardActionStateTests/presentJobDetailStoresPresentationState()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatViewCardActionStateTests/presentJobDetailStoresPresentationState()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AIChatViewCardActionStateTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIChatViewCardActionStateTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0027s",
+                  "durationInSeconds" : 0.0026510953903198242,
+                  "name" : "testInitializingProfileDoesNotClearSavedIntention()",
+                  "nodeIdentifier" : "LocalProfilePersistenceTests/testInitializingProfileDoesNotClearSavedIntention()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalProfilePersistenceTests/testInitializingProfileDoesNotClearSavedIntention",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.031s",
+                  "durationInSeconds" : 0.031327009201049805,
+                  "name" : "testRapidNextActionUpdatesDoNotOverwriteCompletedOrDeletedState()",
+                  "nodeIdentifier" : "LocalProfilePersistenceTests/testRapidNextActionUpdatesDoNotOverwriteCompletedOrDeletedState()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalProfilePersistenceTests/testRapidNextActionUpdatesDoNotOverwriteCompletedOrDeletedState",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LocalProfilePersistenceTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalProfilePersistenceTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0099s",
+                  "durationInSeconds" : 0.009905099868774414,
+                  "name" : "最近搜索结果可按会话恢复",
+                  "nodeIdentifier" : "AIMemoryManagerTests/recordSearchStoresRestorableResultsForSession()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIMemoryManagerTests/recordSearchStoresRestorableResultsForSession()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.012s",
+                  "durationInSeconds" : 0.012238025665283203,
+                  "name" : "恢复历史会话时会同步恢复最近职位卡片",
+                  "nodeIdentifier" : "AIMemoryManagerTests/loadingSessionRestoresLatestJobCards()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIMemoryManagerTests/loadingSessionRestoresLatestJobCards()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.85s",
+                  "durationInSeconds" : 0.8500311374664307,
+                  "name" : "职位搜索追问会承接用户下一句并继续收集缺失参数",
+                  "nodeIdentifier" : "AIMemoryManagerTests/pendingSearchInquiryConsumesNextReply()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIMemoryManagerTests/pendingSearchInquiryConsumesNextReply()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.02s",
+                  "durationInSeconds" : 0.019957780838012695,
+                  "name" : "长期画像会基于投递与面试状态计算用户阶段",
+                  "nodeIdentifier" : "AIMemoryManagerTests/updateUserProfileComputesStage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIMemoryManagerTests/updateUserProfileComputesStage()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0077s",
+                  "durationInSeconds" : 0.0077211856842041016,
+                  "name" : "后端权威画像仅保留运行期镜像，不写入本地持久化",
+                  "nodeIdentifier" : "AIMemoryManagerTests/backendAuthoritativeProfileUsesVolatileMirror()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIMemoryManagerTests/backendAuthoritativeProfileUsesVolatileMirror()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.013s",
+                  "durationInSeconds" : 0.013320207595825195,
+                  "name" : "空会话进入 AI 页时展示轻量首页入口",
+                  "nodeIdentifier" : "AIMemoryManagerTests/onTabAppearKeepsFreshSessionEmpty()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIMemoryManagerTests/onTabAppearKeepsFreshSessionEmpty()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AIMemoryManagerTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIMemoryManagerTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0071s",
+                  "durationInSeconds" : 0.0071489810943603516,
+                  "name" : "testFailedReplacementCleansOnlyNewPartialFileAndKeepsOldBytesAndRecord()",
+                  "nodeIdentifier" : "LocalResumeFileStoreTests/testFailedReplacementCleansOnlyNewPartialFileAndKeepsOldBytesAndRecord()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalResumeFileStoreTests/testFailedReplacementCleansOnlyNewPartialFileAndKeepsOldBytesAndRecord",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.006s",
+                  "durationInSeconds" : 0.005997061729431152,
+                  "name" : "testOnlyUnreferencedAppOwnedFilesAreDeletedAndExternalSourceIsKept()",
+                  "nodeIdentifier" : "LocalResumeFileStoreTests/testOnlyUnreferencedAppOwnedFilesAreDeletedAndExternalSourceIsKept()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalResumeFileStoreTests/testOnlyUnreferencedAppOwnedFilesAreDeletedAndExternalSourceIsKept",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.013s",
+                  "durationInSeconds" : 0.013195037841796875,
+                  "name" : "testRealPDFAndUnicodeTextValidationRejectsEmptyEncryptedOrMislabeledFiles()",
+                  "nodeIdentifier" : "LocalResumeFileStoreTests/testRealPDFAndUnicodeTextValidationRejectsEmptyEncryptedOrMislabeledFiles()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalResumeFileStoreTests/testRealPDFAndUnicodeTextValidationRejectsEmptyEncryptedOrMislabeledFiles",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0043s",
+                  "durationInSeconds" : 0.0043179988861083984,
+                  "name" : "testRejectedInputsQuotaAndDeletedRecordCannotMutateStore()",
+                  "nodeIdentifier" : "LocalResumeFileStoreTests/testRejectedInputsQuotaAndDeletedRecordCannotMutateStore()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalResumeFileStoreTests/testRejectedInputsQuotaAndDeletedRecordCannotMutateStore",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0046s",
+                  "durationInSeconds" : 0.0046269893646240234,
+                  "name" : "testRenameUsesExistingFileAndMissingAttachmentCanBeRecoveredWithReplacement()",
+                  "nodeIdentifier" : "LocalResumeFileStoreTests/testRenameUsesExistingFileAndMissingAttachmentCanBeRecoveredWithReplacement()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalResumeFileStoreTests/testRenameUsesExistingFileAndMissingAttachmentCanBeRecoveredWithReplacement",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0061s",
+                  "durationInSeconds" : 0.006098031997680664,
+                  "name" : "testReplacementPreservesIdentityMetadataAndBothJobLinksAndRemovesOldOwnedCopy()",
+                  "nodeIdentifier" : "LocalResumeFileStoreTests/testReplacementPreservesIdentityMetadataAndBothJobLinksAndRemovesOldOwnedCopy()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalResumeFileStoreTests/testReplacementPreservesIdentityMetadataAndBothJobLinksAndRemovesOldOwnedCopy",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0045s",
+                  "durationInSeconds" : 0.004549980163574219,
+                  "name" : "testSelectionIsOnlyDraftAndSavingCreatesIndependentCopyThatSurvivesReload()",
+                  "nodeIdentifier" : "LocalResumeFileStoreTests/testSelectionIsOnlyDraftAndSavingCreatesIndependentCopyThatSurvivesReload()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalResumeFileStoreTests/testSelectionIsOnlyDraftAndSavingCreatesIndependentCopyThatSurvivesReload",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0046s",
+                  "durationInSeconds" : 0.004638075828552246,
+                  "name" : "testUnreadableLocalStoreCannotBeOverwrittenByResumeImport()",
+                  "nodeIdentifier" : "LocalResumeFileStoreTests/testUnreadableLocalStoreCannotBeOverwrittenByResumeImport()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalResumeFileStoreTests/testUnreadableLocalStoreCannotBeOverwrittenByResumeImport",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LocalResumeFileStoreTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalResumeFileStoreTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.000095s",
+                  "durationInSeconds" : 9.489059448242188e-05,
+                  "name" : "文件类型策略：仅 PDF/TXT 支持 AI 解析",
+                  "nodeIdentifier" : "AIResumePolicyTests/supportedFileTypeStrategy()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/supportedFileTypeStrategy()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00024s",
+                  "durationInSeconds" : 0.0002429485321044922,
+                  "name" : "错误码映射：RATE_LIMIT_EXCEEDED",
+                  "nodeIdentifier" : "AIResumePolicyTests/errorCodeMappingRateLimit()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/errorCodeMappingRateLimit()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00005s",
+                  "durationInSeconds" : 5.0067901611328125e-05,
+                  "name" : "错误码映射：PERMISSION_DENIED",
+                  "nodeIdentifier" : "AIResumePolicyTests/errorCodeMappingPermissionDenied()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/errorCodeMappingPermissionDenied()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.000043s",
+                  "durationInSeconds" : 4.291534423828125e-05,
+                  "name" : "错误码映射：MODEL_ERROR",
+                  "nodeIdentifier" : "AIResumePolicyTests/errorCodeMappingModelError()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/errorCodeMappingModelError()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.000045s",
+                  "durationInSeconds" : 4.482269287109375e-05,
+                  "name" : "错误码映射：OUTPUT_SCHEMA_INVALID",
+                  "nodeIdentifier" : "AIResumePolicyTests/errorCodeMappingOutputSchemaInvalid()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/errorCodeMappingOutputSchemaInvalid()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.000057s",
+                  "durationInSeconds" : 5.698204040527344e-05,
+                  "name" : "错误码映射：OUTPUT_EMPTY",
+                  "nodeIdentifier" : "AIResumePolicyTests/errorCodeMappingOutputEmpty()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/errorCodeMappingOutputEmpty()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.000066s",
+                  "durationInSeconds" : 6.580352783203125e-05,
+                  "name" : "错误码映射：OUTPUT_PARSE_FAILED",
+                  "nodeIdentifier" : "AIResumePolicyTests/errorCodeMappingOutputParseFailed()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/errorCodeMappingOutputParseFailed()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00033s",
+                  "durationInSeconds" : 0.0003330707550048828,
+                  "name" : "输入分段策略：超长文本可切分为多个 chunk",
+                  "nodeIdentifier" : "AIResumePolicyTests/inputChunkPolicySplitText()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/inputChunkPolicySplitText()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00027s",
+                  "durationInSeconds" : 0.00026702880859375,
+                  "name" : "输入安全策略：注入文本风险分更高",
+                  "nodeIdentifier" : "AIResumePolicyTests/inputSecurityRiskScore()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/inputSecurityRiskScore()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00017s",
+                  "durationInSeconds" : 0.00016999244689941406,
+                  "name" : "保存格式策略：Markdown/TXT/PDF 均可用",
+                  "nodeIdentifier" : "AIResumePolicyTests/saveFormatPolicy()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/saveFormatPolicy()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00045s",
+                  "durationInSeconds" : 0.0004508495330810547,
+                  "name" : "隐式模式策略：选中简历=优化，未选=新建",
+                  "nodeIdentifier" : "AIResumePolicyTests/modePolicyFromResumeSelection()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/modePolicyFromResumeSelection()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.002s",
+                  "durationInSeconds" : 0.0019860267639160156,
+                  "name" : "模式文案策略：优化与新建动作标题稳定",
+                  "nodeIdentifier" : "AIResumePolicyTests/modePolicyActionTitles()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/modePolicyActionTitles()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.004s",
+                  "durationInSeconds" : 0.004025936126708984,
+                  "name" : "简历解析：可识别中英文关键词并抽取技能",
+                  "nodeIdentifier" : "AIResumePolicyTests/resumeProfileParserExtractSkillsAndLanguage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/resumeProfileParserExtractSkillsAndLanguage()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.003s",
+                  "durationInSeconds" : 0.0030410289764404297,
+                  "name" : "双语解析：中文完整简历可稳定抽取关键字段",
+                  "nodeIdentifier" : "AIResumePolicyTests/resumeProfileParserChineseFullCoverage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/resumeProfileParserChineseFullCoverage()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0028s",
+                  "durationInSeconds" : 0.0028181076049804688,
+                  "name" : "双语解析：英文完整简历可稳定抽取关键字段",
+                  "nodeIdentifier" : "AIResumePolicyTests/resumeProfileParserEnglishFullCoverage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/resumeProfileParserEnglishFullCoverage()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0021s",
+                  "durationInSeconds" : 0.0021469593048095703,
+                  "name" : "双语解析：中英混合简历可覆盖 headline/skills/education/experience/project",
+                  "nodeIdentifier" : "AIResumePolicyTests/resumeProfileParserMixedFullCoverage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/resumeProfileParserMixedFullCoverage()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.2s",
+                  "durationInSeconds" : 0.20187616348266602,
+                  "name" : "PDF 模板：可生成中英混合样张并输出到 artifacts",
+                  "nodeIdentifier" : "AIResumePolicyTests/aiResumePDFTemplateSamples()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/aiResumePDFTemplateSamples()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00053s",
+                  "durationInSeconds" : 0.0005309581756591797,
+                  "name" : "解析合并：默认追加，不覆盖已有基础信息",
+                  "nodeIdentifier" : "AIResumePolicyTests/resumeProfileMergeAppendsWithoutOverwrite()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests/resumeProfileMergeAppendsWithoutOverwrite()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AIResumePolicyTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIResumePolicyTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0008s",
+                  "durationInSeconds" : 0.0007979869842529297,
+                  "name" : "testApplicationDayDoesNotDropActivityInLastMillisecond()",
+                  "nodeIdentifier" : "LocalReviewMetricsTests/testApplicationDayDoesNotDropActivityInLastMillisecond()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalReviewMetricsTests/testApplicationDayDoesNotDropActivityInLastMillisecond",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00039s",
+                  "durationInSeconds" : 0.0003859996795654297,
+                  "name" : "testBoundariesDeduplicationAndArchivedHistory()",
+                  "nodeIdentifier" : "LocalReviewMetricsTests/testBoundariesDeduplicationAndArchivedHistory()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalReviewMetricsTests/testBoundariesDeduplicationAndArchivedHistory",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00036s",
+                  "durationInSeconds" : 0.0003629922866821289,
+                  "name" : "testDailyActivityUsesRealDatesAndSameRecords()",
+                  "nodeIdentifier" : "LocalReviewMetricsTests/testDailyActivityUsesRealDatesAndSameRecords()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalReviewMetricsTests/testDailyActivityUsesRealDatesAndSameRecords",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00039s",
+                  "durationInSeconds" : 0.0003889799118041992,
+                  "name" : "testInterviewDaysDeduplicateRoundsKeepDistinctJobsAndArchivedHistory()",
+                  "nodeIdentifier" : "LocalReviewMetricsTests/testInterviewDaysDeduplicateRoundsKeepDistinctJobsAndArchivedHistory()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalReviewMetricsTests/testInterviewDaysDeduplicateRoundsKeepDistinctJobsAndArchivedHistory",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0003s",
+                  "durationInSeconds" : 0.0003039836883544922,
+                  "name" : "testNoInventedActivityFromCurrentStatusOrCreatedDate()",
+                  "nodeIdentifier" : "LocalReviewMetricsTests/testNoInventedActivityFromCurrentStatusOrCreatedDate()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalReviewMetricsTests/testNoInventedActivityFromCurrentStatusOrCreatedDate",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0003s",
+                  "durationInSeconds" : 0.0003039836883544922,
+                  "name" : "testPendingJobsIncludeRescheduledAndOverdueButNotCanceledArchivedOrDistant()",
+                  "nodeIdentifier" : "LocalReviewMetricsTests/testPendingJobsIncludeRescheduledAndOverdueButNotCanceledArchivedOrDistant()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalReviewMetricsTests/testPendingJobsIncludeRescheduledAndOverdueButNotCanceledArchivedOrDistant",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00033s",
+                  "durationInSeconds" : 0.0003319978713989258,
+                  "name" : "testReschedulingIsNotEnteringInterview()",
+                  "nodeIdentifier" : "LocalReviewMetricsTests/testReschedulingIsNotEnteringInterview()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalReviewMetricsTests/testReschedulingIsNotEnteringInterview",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00031s",
+                  "durationInSeconds" : 0.0003110170364379883,
+                  "name" : "testReversalMigrationAndWrongJobAreNotActivity()",
+                  "nodeIdentifier" : "LocalReviewMetricsTests/testReversalMigrationAndWrongJobAreNotActivity()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalReviewMetricsTests/testReversalMigrationAndWrongJobAreNotActivity",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00046s",
+                  "durationInSeconds" : 0.0004639625549316406,
+                  "name" : "testSavedOnlyAndTerminalStatusesNeverInventApplications()",
+                  "nodeIdentifier" : "LocalReviewMetricsTests/testSavedOnlyAndTerminalStatusesNeverInventApplications()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalReviewMetricsTests/testSavedOnlyAndTerminalStatusesNeverInventApplications",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LocalReviewMetricsTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalReviewMetricsTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0028s",
+                  "durationInSeconds" : 0.002794981002807617,
+                  "name" : "ResumeOptimizeRequest 编码为 snake_case",
+                  "nodeIdentifier" : "AIServiceModelTests/resumeOptimizeRequestEncodesSnakeCaseKeys()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIServiceModelTests/resumeOptimizeRequestEncodesSnakeCaseKeys()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.0014989376068115234,
+                  "name" : "JDMatchResponse 将决策建议映射为数组",
+                  "nodeIdentifier" : "AIServiceModelTests/jdMatchResponseDecisionSuggestionArray()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIServiceModelTests/jdMatchResponseDecisionSuggestionArray()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.0014510154724121094,
+                  "name" : "ResumeSectionTuneRequest 编码为 snake_case",
+                  "nodeIdentifier" : "AIServiceModelTests/resumeSectionTuneRequestEncodesSnakeCaseKeys()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIServiceModelTests/resumeSectionTuneRequestEncodesSnakeCaseKeys()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.0016980171203613281,
+                  "name" : "ResumeSectionTuneResponse 可解码",
+                  "nodeIdentifier" : "AIServiceModelTests/resumeSectionTuneResponseDecoding()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIServiceModelTests/resumeSectionTuneResponseDecoding()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0043s",
+                  "durationInSeconds" : 0.004308938980102539,
+                  "name" : "聊天上下文摘要可编码阶段画像与最近搜索",
+                  "nodeIdentifier" : "AIServiceModelTests/chatContextSummaryEncodesProfileAndRecentSearch()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIServiceModelTests/chatContextSummaryEncodesProfileAndRecentSearch()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.003s",
+                  "durationInSeconds" : 0.0030198097229003906,
+                  "name" : "APIResponse 成功体可解码",
+                  "nodeIdentifier" : "AIServiceModelTests/apiResponseSuccessDecoding()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIServiceModelTests/apiResponseSuccessDecoding()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0011s",
+                  "durationInSeconds" : 0.0011410713195800781,
+                  "name" : "APIResponse 错误体可解码",
+                  "nodeIdentifier" : "AIServiceModelTests/apiResponseErrorDecoding()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIServiceModelTests/apiResponseErrorDecoding()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AIServiceModelTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/AIServiceModelTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0073s",
+                  "durationInSeconds" : 0.007295966148376465,
+                  "name" : "testAppliedMailUpdatesExistingJobWithRealDateAndCannotBeConfirmedTwice()",
+                  "nodeIdentifier" : "MailCandidatePersistenceTests/testAppliedMailUpdatesExistingJobWithRealDateAndCannotBeConfirmedTwice()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailCandidatePersistenceTests/testAppliedMailUpdatesExistingJobWithRealDateAndCannotBeConfirmedTwice",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0063s",
+                  "durationInSeconds" : 0.006303071975708008,
+                  "name" : "testBatchStopsAtFailureAndKeepsErrorUntilRetry()",
+                  "nodeIdentifier" : "MailCandidatePersistenceTests/testBatchStopsAtFailureAndKeepsErrorUntilRetry()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailCandidatePersistenceTests/testBatchStopsAtFailureAndKeepsErrorUntilRetry",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.01s",
+                  "durationInSeconds" : 0.010329961776733398,
+                  "name" : "testCapacityBlocksNewJobButAllowsLinkingToExistingJob()",
+                  "nodeIdentifier" : "MailCandidatePersistenceTests/testCapacityBlocksNewJobButAllowsLinkingToExistingJob()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailCandidatePersistenceTests/testCapacityBlocksNewJobButAllowsLinkingToExistingJob",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.014s",
+                  "durationInSeconds" : 0.01437997817993164,
+                  "name" : "testConfirmCleanupFailureCanRetryAfterReloadWithoutDuplicateJobOrEvent()",
+                  "nodeIdentifier" : "MailCandidatePersistenceTests/testConfirmCleanupFailureCanRetryAfterReloadWithoutDuplicateJobOrEvent()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailCandidatePersistenceTests/testConfirmCleanupFailureCanRetryAfterReloadWithoutDuplicateJobOrEvent",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0045s",
+                  "durationInSeconds" : 0.0044699907302856445,
+                  "name" : "testExistingArchivedOrMissingTargetIsNeverRecreated()",
+                  "nodeIdentifier" : "MailCandidatePersistenceTests/testExistingArchivedOrMissingTargetIsNeverRecreated()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailCandidatePersistenceTests/testExistingArchivedOrMissingTargetIsNeverRecreated",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0028s",
+                  "durationInSeconds" : 0.0027500391006469727,
+                  "name" : "testIgnoreAndNotJobMailPublishOnlyAfterSaveAndPersistOnReload()",
+                  "nodeIdentifier" : "MailCandidatePersistenceTests/testIgnoreAndNotJobMailPublishOnlyAfterSaveAndPersistOnReload()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailCandidatePersistenceTests/testIgnoreAndNotJobMailPublishOnlyAfterSaveAndPersistOnReload",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0039s",
+                  "durationInSeconds" : 0.003854036331176758,
+                  "name" : "testInvalidEventEncodingKeepsJobAndCandidateAndReportsFailure()",
+                  "nodeIdentifier" : "MailCandidatePersistenceTests/testInvalidEventEncodingKeepsJobAndCandidateAndReportsFailure()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailCandidatePersistenceTests/testInvalidEventEncodingKeepsJobAndCandidateAndReportsFailure",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.005s",
+                  "durationInSeconds" : 0.004976987838745117,
+                  "name" : "testOlderConfirmedMailDoesNotOverrideNewerManualWithdrawal()",
+                  "nodeIdentifier" : "MailCandidatePersistenceTests/testOlderConfirmedMailDoesNotOverrideNewerManualWithdrawal()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailCandidatePersistenceTests/testOlderConfirmedMailDoesNotOverrideNewerManualWithdrawal",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.003s",
+                  "durationInSeconds" : 0.002980947494506836,
+                  "name" : "testRemoveAndScopedClearKeepBothDiskAndUIOnFailure()",
+                  "nodeIdentifier" : "MailCandidatePersistenceTests/testRemoveAndScopedClearKeepBothDiskAndUIOnFailure()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailCandidatePersistenceTests/testRemoveAndScopedClearKeepBothDiskAndUIOnFailure",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "MailCandidatePersistenceTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailCandidatePersistenceTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.00026s",
+                  "durationInSeconds" : 0.0002639293670654297,
+                  "name" : "发现页发布时间超过一周后统一显示一周前",
+                  "nodeIdentifier" : "JobListingItemTests/formattedPubDateCapsOlderJobsAtOneWeek()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/JobListingItemTests/formattedPubDateCapsOlderJobsAtOneWeek()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.000083s",
+                  "durationInSeconds" : 8.296966552734375e-05,
+                  "name" : "发现页发布时间一周内保持按天展示",
+                  "nodeIdentifier" : "JobListingItemTests/formattedPubDateKeepsRecentDayGranularity()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/JobListingItemTests/formattedPubDateKeepsRecentDayGranularity()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.000094s",
+                  "durationInSeconds" : 9.393692016601562e-05,
+                  "name" : "发现页发布时间不足一天时保持细粒度展示",
+                  "nodeIdentifier" : "JobListingItemTests/formattedPubDateKeepsHourGranularity()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/JobListingItemTests/formattedPubDateKeepsHourGranularity()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "JobListingItemTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/JobListingItemTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0066s",
+                  "durationInSeconds" : 0.006595015525817871,
+                  "name" : "testCredentialFailureLeavesDurablePausedDisconnectThatCanRetryAfterRestart()",
+                  "nodeIdentifier" : "MailConnectionDurabilityTests/testCredentialFailureLeavesDurablePausedDisconnectThatCanRetryAfterRestart()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailConnectionDurabilityTests/testCredentialFailureLeavesDurablePausedDisconnectThatCanRetryAfterRestart",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0078s",
+                  "durationInSeconds" : 0.007799029350280762,
+                  "name" : "testDisconnectPreservesOtherAccountsAndTheirCachedMail()",
+                  "nodeIdentifier" : "MailConnectionDurabilityTests/testDisconnectPreservesOtherAccountsAndTheirCachedMail()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailConnectionDurabilityTests/testDisconnectPreservesOtherAccountsAndTheirCachedMail",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.018s",
+                  "durationInSeconds" : 0.018188953399658203,
+                  "name" : "testEachPartialCleanupFailureRemainsVisibleAndRetriesIdempotentlyAfterReload()",
+                  "nodeIdentifier" : "MailConnectionDurabilityTests/testEachPartialCleanupFailureRemainsVisibleAndRetriesIdempotentlyAfterReload()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailConnectionDurabilityTests/testEachPartialCleanupFailureRemainsVisibleAndRetriesIdempotentlyAfterReload",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0036s",
+                  "durationInSeconds" : 0.003608107566833496,
+                  "name" : "testFailedDisconnectMarkerDoesNotTouchCredentialsOrCache()",
+                  "nodeIdentifier" : "MailConnectionDurabilityTests/testFailedDisconnectMarkerDoesNotTouchCredentialsOrCache()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailConnectionDurabilityTests/testFailedDisconnectMarkerDoesNotTouchCredentialsOrCache",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0042s",
+                  "durationInSeconds" : 0.004163026809692383,
+                  "name" : "testFailedReloadKeepsLastKnownStateAndNeverTurnsItIntoAnEmptyAccountList()",
+                  "nodeIdentifier" : "MailConnectionDurabilityTests/testFailedReloadKeepsLastKnownStateAndNeverTurnsItIntoAnEmptyAccountList()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailConnectionDurabilityTests/testFailedReloadKeepsLastKnownStateAndNeverTurnsItIntoAnEmptyAccountList",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0045s",
+                  "durationInSeconds" : 0.004521965980529785,
+                  "name" : "testLateSyncOutputCannotResurrectDisconnectingAccountOrAdvanceItsCursor()",
+                  "nodeIdentifier" : "MailConnectionDurabilityTests/testLateSyncOutputCannotResurrectDisconnectingAccountOrAdvanceItsCursor()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailConnectionDurabilityTests/testLateSyncOutputCannotResurrectDisconnectingAccountOrAdvanceItsCursor",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0065s",
+                  "durationInSeconds" : 0.006454110145568848,
+                  "name" : "testPauseAndArchivePublishOnlyAfterDurableSaveAndSurviveReload()",
+                  "nodeIdentifier" : "MailConnectionDurabilityTests/testPauseAndArchivePublishOnlyAfterDurableSaveAndSurviveReload()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailConnectionDurabilityTests/testPauseAndArchivePublishOnlyAfterDurableSaveAndSurviveReload",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0073s",
+                  "durationInSeconds" : 0.007270932197570801,
+                  "name" : "testUnreadableMailCannotCreateAJobBeforeCandidateCleanupFails()",
+                  "nodeIdentifier" : "MailConnectionDurabilityTests/testUnreadableMailCannotCreateAJobBeforeCandidateCleanupFails()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailConnectionDurabilityTests/testUnreadableMailCannotCreateAJobBeforeCandidateCleanupFails",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.014s",
+                  "durationInSeconds" : 0.014288067817687988,
+                  "name" : "testUnreadablePartPreservesReadableDataAndBlocksAllWritesUntilRetry()",
+                  "nodeIdentifier" : "MailConnectionDurabilityTests/testUnreadablePartPreservesReadableDataAndBlocksAllWritesUntilRetry()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailConnectionDurabilityTests/testUnreadablePartPreservesReadableDataAndBlocksAllWritesUntilRetry",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "MailConnectionDurabilityTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MailConnectionDurabilityTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.000052s",
+                  "durationInSeconds" : 5.1975250244140625e-05,
+                  "name" : "example()",
+                  "nodeIdentifier" : "JobPalTests/example()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/JobPalTests/example()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "JobPalTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/JobPalTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.004s",
+                  "durationInSeconds" : 0.00400698184967041,
+                  "name" : "testCorruptBytesCannotBeOverwrittenAndRetryRestoresReadableState()",
+                  "nodeIdentifier" : "WorkflowRecoveryTests/testCorruptBytesCannotBeOverwrittenAndRetryRestoresReadableState()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/WorkflowRecoveryTests/testCorruptBytesCannotBeOverwrittenAndRetryRestoresReadableState",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0027s",
+                  "durationInSeconds" : 0.0027309656143188477,
+                  "name" : "testFailedEncodingRetainsOriginalBytesAndPublishedConfiguration()",
+                  "nodeIdentifier" : "WorkflowRecoveryTests/testFailedEncodingRetainsOriginalBytesAndPublishedConfiguration()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/WorkflowRecoveryTests/testFailedEncodingRetainsOriginalBytesAndPublishedConfiguration",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0036s",
+                  "durationInSeconds" : 0.0035589933395385742,
+                  "name" : "testMalformedIdentityAndWrongStorageTypeAreNotAnEmptyWritableStore()",
+                  "nodeIdentifier" : "WorkflowRecoveryTests/testMalformedIdentityAndWrongStorageTypeAreNotAnEmptyWritableStore()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/WorkflowRecoveryTests/testMalformedIdentityAndWrongStorageTypeAreNotAnEmptyWritableStore",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0039s",
+                  "durationInSeconds" : 0.003946065902709961,
+                  "name" : "testNormalizeReorderRestartAndDeletePreserveUnrelatedWorkflows()",
+                  "nodeIdentifier" : "WorkflowRecoveryTests/testNormalizeReorderRestartAndDeletePreserveUnrelatedWorkflows()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/WorkflowRecoveryTests/testNormalizeReorderRestartAndDeletePreserveUnrelatedWorkflows",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0037s",
+                  "durationInSeconds" : 0.0037270784378051758,
+                  "name" : "testStaleEditorAndDeleteCannotReplaceAnotherSavedVersion()",
+                  "nodeIdentifier" : "WorkflowRecoveryTests/testStaleEditorAndDeleteCannotReplaceAnotherSavedVersion()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/WorkflowRecoveryTests/testStaleEditorAndDeleteCannotReplaceAnotherSavedVersion",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "WorkflowRecoveryTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/WorkflowRecoveryTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.000081s",
+                  "durationInSeconds" : 8.106231689453125e-05,
+                  "name" : "免费版额度与后端会员策略保持一致",
+                  "nodeIdentifier" : "MembershipPolicyTests/freeLimitConstantsMatchBackendPolicy()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MembershipPolicyTests/freeLimitConstantsMatchBackendPolicy()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00027s",
+                  "durationInSeconds" : 0.00026607513427734375,
+                  "name" : "归档职位不占免费版活跃职位额度",
+                  "nodeIdentifier" : "MembershipPolicyTests/archivedJobsDoNotCountTowardFreeJobLimit()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MembershipPolicyTests/archivedJobsDoNotCountTowardFreeJobLimit()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00012s",
+                  "durationInSeconds" : 0.00012087821960449219,
+                  "name" : "免费版面试额度按职位单独计算",
+                  "nodeIdentifier" : "MembershipPolicyTests/freeInterviewLimitIsPerJob()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MembershipPolicyTests/freeInterviewLimitIsPerJob()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0001s",
+                  "durationInSeconds" : 0.00010395050048828125,
+                  "name" : "Pro 状态解除职位和简历免费版限制",
+                  "nodeIdentifier" : "MembershipPolicyTests/proStatusUnlocksFreeLimits()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MembershipPolicyTests/proStatusUnlocksFreeLimits()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "MembershipPolicyTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/MembershipPolicyTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "JobPalTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "JobPal",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}
