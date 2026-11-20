@@ -22,11 +22,11 @@ struct AboutUsView: View {
                         .padding(.bottom, 8)
                     
                     Text("JobPal")
-                        .font(.system(size: 24, weight: .bold))
+                        .font(.title2.bold())
                         .foregroundColor(Color.primaryText)
                     
                     Text("about.version".localized(with: appVersion, buildNumber))
-                        .font(.system(size: 14))
+                        .font(.subheadline)
                         .foregroundColor(Color.secondaryText)
                 }
                 .frame(maxWidth: .infinity)
@@ -35,6 +35,7 @@ struct AboutUsView: View {
                 // 关于我们信息
                 VStack(alignment: .leading, spacing: 16) {
                     Text("about.description.1".localized)
+                        .accessibilityIdentifier("tracker.about.local.description")
                         .foregroundColor(Color.primaryText)
                         .lineSpacing(6)
                     
@@ -54,28 +55,10 @@ struct AboutUsView: View {
                 // 功能亮点
                 VStack(alignment: .leading, spacing: 16) {
                     Text("about.features.title".localized)
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.headline)
                         .padding(.horizontal, 16)
                     
                     VStack(alignment: .leading, spacing: 0) {
-                        compactFeatureRow(
-                            icon: "sparkles",
-                            color: Color(hex: "5856D6"),
-                            title: "about.feature.ai".localized,
-                            description: "about.feature.ai.desc".localized
-                        )
-                        
-                        Divider()
-                        
-                        compactFeatureRow(
-                            icon: "target",
-                            color: Color(hex: "007AFF"),
-                            title: "about.feature.jd.match".localized,
-                            description: "about.feature.jd.match.desc".localized
-                        )
-                        
-                        Divider()
-                        
                         compactFeatureRow(
                             icon: "list.bullet.clipboard",
                             color: Color(hex: "007AFF"),
@@ -113,10 +96,10 @@ struct AboutUsView: View {
                         Divider()
                         
                         compactFeatureRow(
-                            icon: "arrow.triangle.2.circlepath",
+                            icon: "externaldrive",
                             color: Color(hex: "FF6B35"),
-                            title: "about.feature.cross.platform".localized,
-                            description: "about.feature.cross.platform.desc".localized
+                            title: "about.feature.local.backup".localized,
+                            description: "about.feature.local.backup.desc".localized
                         )
                     }
                     .background(Color.secondaryBackground)
@@ -127,7 +110,7 @@ struct AboutUsView: View {
                 // 联系我们
                 VStack(alignment: .leading, spacing: 16) {
                     Text("about.contact.title".localized)
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.headline)
                         .padding(.horizontal, 16)
                     
                     VStack(alignment: .leading, spacing: 0) {
@@ -202,7 +185,7 @@ struct AboutUsView: View {
                 .padding(.bottom, 32)
                 
                 Text("about.copyright".localized)
-                    .font(.system(size: 14))
+                    .font(.subheadline)
                     .foregroundColor(Color.secondaryText)
                     .padding(.bottom, 24)
             }
@@ -273,11 +256,11 @@ struct AboutUsView: View {
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.body.weight(.medium))
                     .foregroundColor(Color.primaryText)
                 
                 Text(description)
-                    .font(.system(size: 14))
+                    .font(.subheadline)
                     .foregroundColor(Color.secondaryText)
             }
         }
@@ -298,16 +281,18 @@ struct AboutUsView: View {
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.body.weight(.medium))
                     .foregroundColor(Color.primaryText)
                 
                 Text(description)
-                    .font(.system(size: 14))
+                    .font(.subheadline)
                     .foregroundColor(Color.secondaryText)
             }
             
             Spacer()
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("tracker.about.feature." + icon)
         .padding(.vertical, 16)
         .padding(.horizontal, 16)
     }
@@ -326,11 +311,11 @@ struct AboutUsView: View {
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.body.weight(.medium))
                     .foregroundColor(Color.primaryText)
                 
                 Text(value)
-                    .font(.system(size: 14))
+                    .font(.subheadline)
                     .foregroundColor(Color.secondaryText)
             }
         }
@@ -358,11 +343,11 @@ struct AboutUsView: View {
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.body.weight(.medium))
                     .foregroundColor(Color.primaryText)
                 
                 Text(value)
-                    .font(.system(size: 14))
+                    .font(.subheadline)
                     .foregroundColor(Color.secondaryText)
             }
             
@@ -386,7 +371,7 @@ struct LicensesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("JobPal 使用了以下开源软件：")
-                        .font(.system(size: 14))
+                        .font(.subheadline)
                         .foregroundColor(Color.secondaryText)
                         .padding(.horizontal, 16)
                         .padding(.top, 16)
@@ -398,7 +383,7 @@ struct LicensesView: View {
                                 .foregroundColor(Color.primaryText)
                             
                             Text(license.1)
-                                .font(.system(size: 14))
+                                .font(.subheadline)
                                 .foregroundColor(Color.secondaryText)
                                 .lineSpacing(4)
                         }

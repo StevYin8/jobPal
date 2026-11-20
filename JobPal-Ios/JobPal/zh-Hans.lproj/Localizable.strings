@@ -600,22 +600,22 @@
 /* About Us */
 "about.title" = "关于我们";
 "about.version" = "版本 %@ (%@)";
-"about.description.1" = "JobPal 求职记是一款 AI 驱动的一体化职业道路规划平台。我们不仅帮助您管理求职流程，更通过智能 AI 技术为您的职业发展提供全方位支持。";
-"about.description.2" = "从职位匹配、简历优化、面试准备到 offer 谈判，AI 助手全程陪伴，让求职不再迷茫。";
-"about.description.3" = "我们的使命是用 AI 简化求职过程，让每一位求职者都能高效找到理想的工作机会，开启精彩的职业旅程。";
+"about.description.1" = "JobPal 是你的本地求职记录伙伴。无需登录，即可整理机会、更新阶段和准备面试。";
+"about.description.2" = "把职位资料、下一步行动、面试反馈和简历附件放在一起，随时回顾真实进展。";
+"about.description.3" = "当前版本不提供 AI 建议、智能匹配或跨平台自动同步。请通过「备份与恢复」保存副本。";
 "about.features.title" = "功能亮点";
 "about.feature.ai" = "AI 智能助手";
 "about.feature.ai.desc" = "多角色 AI 顾问，提供专业求职建议";
 "about.feature.jd.match" = "JD 智能匹配";
 "about.feature.jd.match.desc" = "AI 解析职位要求，精准匹配度分析";
 "about.feature.job.tracking" = "职位跟踪";
-"about.feature.job.tracking.desc" = "轻松管理申请过的所有职位";
+"about.feature.job.tracking.desc" = "点选阶段轨道，保存进度并保留历史";
 "about.feature.interview" = "面试管理";
-"about.feature.interview.desc" = "记录面试安排并设置提醒";
+"about.feature.interview.desc" = "记录安排、改期、结果与复盘反馈";
 "about.feature.analytics" = "数据可视化";
-"about.feature.analytics.desc" = "直观展示求职进度和趋势";
+"about.feature.analytics.desc" = "回顾真实活动、近期待办与阶段分布";
 "about.feature.resume" = "简历管理";
-"about.feature.resume.desc" = "多版本简历轻松切换";
+"about.feature.resume.desc" = "导入、预览、替换、关联与导出本地文件";
 "about.feature.cross.platform" = "跨平台数据互联";
 "about.feature.cross.platform.desc" = "iOS与网页版数据完全互通";
 "about.contact.title" = "联系我们";
@@ -2229,3 +2229,7 @@
 "jojo.form.workflow.select.stage" = "请选择阶段";
 "jojo.form.date.include" = "填写投递日期";
 "jojo.form.date.help" = "未填写时保留为空，不使用今天的日期代替未知投递时间。";
+
+"about.feature.local.backup" = "本地备份与恢复";
+
+"about.feature.local.backup.desc" = "导出备份文件；确认后从文件恢复本机记录";

@@ -599,22 +599,22 @@
 /* About Us */
 "about.title" = "About Us";
 "about.version" = "Version %@ (%@)";
-"about.description.1" = "JobPal is an AI-powered all-in-one career path planning platform. We not only help you manage your job search process, but also provide comprehensive support for your career development through intelligent AI technology.";
-"about.description.2" = "From job matching, resume optimization, interview preparation to offer negotiation, AI assistant accompanies you throughout the journey, making job hunting no longer confusing.";
-"about.description.3" = "Our mission is to simplify the job search process with AI, so that every job seeker can efficiently find their ideal job opportunity and start an exciting career journey.";
+"about.description.1" = "JobPal is your local job search companion. Organize opportunities, update stages and prepare for interviews without signing in.";
+"about.description.2" = "Keep job details, next actions, interview feedback and resume attachments together to review your actual progress.";
+"about.description.3" = "This version does not provide AI advice, smart matching or automatic cross-platform sync. Keep a copy with Backup & Restore.";
 "about.features.title" = "Key Features";
 "about.feature.ai" = "AI Smart Assistant";
 "about.feature.ai.desc" = "Multi-role AI advisor, providing professional job search advice";
 "about.feature.jd.match" = "JD Smart Matching";
 "about.feature.jd.match.desc" = "AI parses job requirements, precise matching analysis";
 "about.feature.job.tracking" = "Job Tracking";
-"about.feature.job.tracking.desc" = "Easily manage all applied positions";
+"about.feature.job.tracking.desc" = "Select a stage, save progress and keep its history";
 "about.feature.interview" = "Interview Management";
-"about.feature.interview.desc" = "Record interview schedules and set reminders";
+"about.feature.interview.desc" = "Record schedules, reschedules, results and feedback";
 "about.feature.analytics" = "Data Visualization";
-"about.feature.analytics.desc" = "Intuitively display job search progress and trends";
+"about.feature.analytics.desc" = "Review recorded activity, upcoming actions and stage distribution";
 "about.feature.resume" = "Resume Management";
-"about.feature.resume.desc" = "Easily switch between multiple resume versions";
+"about.feature.resume.desc" = "Import, preview, replace, link and export local files";
 "about.feature.cross.platform" = "Cross-Platform Data Sync";
 "about.feature.cross.platform.desc" = "iOS and HarmonyOS data fully interoperable";
 "about.contact.title" = "Contact Us";
@@ -2231,3 +2231,7 @@
 "jojo.form.workflow.select.stage" = "Select a stage";
 "jojo.form.date.include" = "Add an application date";
 "jojo.form.date.help" = "Leave this off when the application date is unknown. It will not be replaced with today.";
+
+"about.feature.local.backup" = "Local Backup & Restore";
+
+"about.feature.local.backup.desc" = "Export a backup file and confirm before restoring local records";

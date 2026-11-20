@@ -1,0 +1,12 @@
+[
+  {
+    "file": "se-about-local-maximum-backup.png",
+    "test": "LocalReviewUITests/testAboutLocalCapabilitiesAtMaximumText()",
+    "sha256": "8bbea327bd11cd8f8a32526e0f0b4564afa53cdb2aeff80176996649885974f5"
+  },
+  {
+    "file": "se-about-local-maximum-top.png",
+    "test": "LocalReviewUITests/testAboutLocalCapabilitiesAtMaximumText()",
+    "sha256": "4a3e058e8bb929cd94266b9ec95e6d9e608f92fc49f02bec2c3149b5cb1381e7"
+  }
+]
