@@ -895,6 +895,9 @@ class DataManager: ObservableObject {
         mailManager injectedMailManager: MailTrackingManager? = nil
     ) -> Bool {
         let mailManager = injectedMailManager ?? .shared
+        guard !mailManager.hasStorageReadFailure else {
+            mailManager.reportCandidateFailure("mail.storage.read.failed"); return false
+        }
         guard localReadErrors.isEmpty else { mailManager.reportCandidateFailure(); return false }
         guard let candidate = mailManager.candidate(id: candidateID), candidate.state == .pending else { return false }
         // Jobs commit before candidate cleanup. A failed cleanup must be safely

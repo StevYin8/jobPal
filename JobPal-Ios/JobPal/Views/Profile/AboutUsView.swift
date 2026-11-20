@@ -8,6 +8,7 @@ struct AboutUsView: View {
     @State private var showingLicenses = false
     @State private var showingEmailAlert = false
     @State private var emailAlertMessage = ""
+    @State private var failedLink: URL?
     
     var body: some View {
         ScrollView {
@@ -124,6 +125,7 @@ struct AboutUsView: View {
                         )
                         }
                         .buttonStyle(PlainButtonStyle())
+                        .accessibilityIdentifier("tracker.about.contact.email")
                         
                         Divider()
                         
@@ -145,6 +147,7 @@ struct AboutUsView: View {
                         )
                         }
                         .buttonStyle(PlainButtonStyle())
+                        .accessibilityIdentifier("tracker.about.contact.web")
                     }
                     .background(Color.secondaryBackground)
                     .cornerRadius(12)
@@ -200,13 +203,23 @@ struct AboutUsView: View {
         } message: {
             Text(emailAlertMessage)
         }
+        .alert("about.link.failed.title".localized, isPresented: Binding(
+            get: { failedLink != nil }, set: { if !$0 { failedLink = nil } }
+        ), presenting: failedLink) { link in
+            Button("about.link.copy".localized) {
+                UIPasteboard.general.url = link
+                failedLink = nil
+            }.accessibilityIdentifier("tracker.about.link.copy")
+            Button("common.cancel".localized, role: .cancel) { failedLink = nil }
+        } message: { _ in Text("about.link.failed.message".localized) }
     }
     
     // 打开外部链接的方法
     private func openURL(_ urlString: String) {
         guard let url = URL(string: urlString) else { return }
-        if UIApplication.shared.canOpenURL(url) {
-            UIApplication.shared.open(url)
+        guard UIApplication.shared.canOpenURL(url) else { failedLink = url; return }
+        UIApplication.shared.open(url) { success in
+            if !success { DispatchQueue.main.async { failedLink = url } }
         }
     }
     

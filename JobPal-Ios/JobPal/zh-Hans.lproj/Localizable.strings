@@ -1836,8 +1836,8 @@
 "mail.connections.free.preview" = "免费版可任选一个邮箱预览最近 30 天、最多 10 条候选；Pro 支持持续增量同步，最多连接 3 个邮箱。";
 "mail.connections.disconnect.title" = "断开邮箱？";
 "mail.connections.disconnect" = "断开";
-"mail.connections.disconnect.oauth.message" = "本机凭据、同步游标和未确认候选会立即删除，并尽力撤销服务商授权。已确认事件会保留。";
-"mail.connections.disconnect.imap.message" = "本机授权码、同步游标和未确认候选会立即删除。之后请到邮箱后台撤销为 JobPal 生成的授权码。";
+"mail.connections.disconnect.oauth.message" = "本机凭据、同步游标和未确认候选将被移除。服务商授权可能仍有效，请到邮箱后台撤销；已确认事件会保留。";
+"mail.connections.disconnect.imap.message" = "本机授权码、同步游标和未确认候选将被移除。之后请到邮箱后台撤销为 JobPal 生成的授权码。";
 "mail.connections.resume" = "继续";
 "mail.connections.pause" = "暂停";
 "mail.connections.sync.now" = "立即同步";
@@ -2279,3 +2279,17 @@
 "mail.local.delete.detail" = "仅移除本机保存的邮件正文与待确认项，保留已确认的职位和历史；不删除邮箱里的原件。";
 
 "mail.local.delete.failed" = "邮件正文未能移除，已确认的职位与历史保留。待确认项可能已清理，请重试移除。";
+
+/* Local storage and external link recovery */
+"mail.storage.unavailable" = "本机邮件数据暂时不可用，请重试；现有文件保留。";
+"mail.storage.read.failed" = "部分本机邮件数据未能读取。导入、同步和修改已暂停，原文件不会被覆盖。解锁设备或恢复文件后，请重试读取。";
+"mail.storage.retry" = "重试读取本机邮件";
+"mail.connections.save.failed" = "设置未能保存，仍使用之前的设置。请检查本机存储后重试。";
+"mail.connections.disconnect.incomplete" = "断开尚未完成，账号已暂停。部分本地邮件缓存可能已清理，已确认职位和历史保留；请点击“继续断开”完成清理。";
+"mail.connections.disconnect.pending" = "断开尚未完成 · 已暂停";
+"mail.connections.disconnect.retry" = "继续断开";
+"about.link.failed.title" = "暂时无法打开链接";
+"about.link.failed.message" = "可复制链接后在浏览器中打开，或稍后重试。";
+"about.link.copy" = "复制链接";
+
+"mail.connections.disconnect.working" = "正在断开…";

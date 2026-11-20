@@ -1010,6 +1010,109 @@ final class LocalTrackerFlowUITests: XCTestCase {
     func testVisualMatrixDarkMaximumText() { visualMatrix(style: "dark", large: true) }
 
     @MainActor
+    func testEmptyHomePrimaryActionDefaultText() { emptyHomePrimaryAction(large: false) }
+
+    @MainActor
+    func testEmptyHomePrimaryActionMaximumText() { emptyHomePrimaryAction(large: true) }
+
+    @MainActor
+    func testAboutEmailUsesSystemHandlerOrShowsActionableFallback() {
+        let app = launchLocalApp()
+        selectTab(app, identifier: "person.fill")
+        let about = app.buttons["tracker.profile.about"].exists ? app.buttons["tracker.profile.about"] : app.staticTexts["关于我们"]
+        scrollTo(app, element: about); about.tap()
+        let email = app.buttons["tracker.about.contact.email"]
+        scrollTo(app, element: email); email.tap()
+        if app.alerts.firstMatch.waitForExistence(timeout: 3) {
+            XCTAssertTrue(app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "contact@stevyin.com")).firstMatch.exists)
+            capture(app, name: "about-email-native-unavailable-fallback")
+            app.alerts.buttons.firstMatch.tap()
+            XCTAssertTrue(email.exists)
+        } else {
+            XCTAssertNotEqual(app.state, .runningForeground, "The real system email handler must have opened")
+            app.activate()
+            XCTAssertTrue(email.waitForExistence(timeout: 5))
+            capture(app, name: "about-email-return-from-system-handler")
+        }
+    }
+
+    @MainActor
+    private func emptyHomePrimaryAction(large: Bool) {
+        let app = launchLocalApp(contentSize: large ? "UICTContentSizeCategoryAccessibilityXXXL" : nil)
+        clearOwnedQARecords(app)
+        // Ignore only synthetic QA mail already left by these tests. Preserve
+        // all real mailbox data and refuse to remove an unrecognized record.
+        selectTab(app, identifier: "envelope.fill")
+        let pending = app.buttons["tracker.mail.pending"]
+        if pending.waitForExistence(timeout: 2) {
+            scrollTo(app, element: pending); pending.tap()
+            for _ in 0..<20 {
+                if app.staticTexts["没有待确认更新"].exists { break }
+                let owned = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "JoJoQA-")).firstMatch
+                scrollTo(app, element: owned)
+                let row = app.cells.containing(.staticText, identifier: owned.label)
+                let ignore = row.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tracker.mail.candidate.ignore.")).firstMatch
+                scrollTo(app, element: ignore)
+                let ignoreID = ignore.identifier
+                ignore.tap()
+                XCTAssertTrue(app.buttons[ignoreID].waitForNonExistence(timeout: 5))
+                if app.staticTexts["没有待确认更新"].waitForExistence(timeout: 1) { break }
+            }
+        }
+        for style in ["light", "dark"] {
+            selectTab(app, identifier: "person.fill")
+            let appearance = app.buttons["tracker.profile.appearance"]
+            scrollTo(app, element: appearance); appearance.tap()
+            app.buttons["tracker.appearance." + style].tap()
+            XCTAssertTrue(app.buttons["tracker.appearance." + style].isSelected)
+            app.navigationBars.buttons["BackButton"].tap()
+            app.terminate(); app.launch()
+            goHome(app)
+            let button = app.buttons["tracker.empty.add"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            if large { scrollTo(app, element: button, fullyVisible: true) }
+            let tab = app.tabBars.firstMatch
+            XCTAssertGreaterThanOrEqual(button.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+            XCTAssertLessThanOrEqual(button.frame.maxY, tab.frame.minY - 4,
+                                     "The empty-state action must be fully above the floating Tab")
+            XCTAssertTrue(button.isHittable)
+            capture(app, name: "empty-action-" + style + (large ? "-maximum" : "-default"))
+            button.tap()
+            XCTAssertTrue(app.textFields["tracker.form.company"].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["tracker.form.save"].isEnabled)
+            app.buttons["tracker.form.cancel"].tap()
+            if app.buttons["tracker.form.discard"].waitForExistence(timeout: 1) {
+                tapInnermostButton(app, identifier: "tracker.form.discard")
+            }
+            XCTAssertTrue(app.buttons["tracker.form.save"].waitForNonExistence(timeout: 5))
+        }
+        selectTab(app, identifier: "person.fill")
+        let appearance = app.buttons["tracker.profile.appearance"]
+        scrollTo(app, element: appearance); appearance.tap()
+        app.buttons["tracker.appearance.system"].tap()
+    }
+
+    @MainActor
+    private func clearOwnedQARecords(_ app: XCUIApplication) {
+        goHome(app)
+        let prefixes = ["MatrixQA-", "本地闭环验证-", "面试流程-", "归档闭环-", "备份往返-", "JD闭环-", "JoJoQA-"]
+        let search = app.textFields["tracker.search"]
+        scrollTo(app, element: search, fromTop: true); replaceInput(search, with: ""); search.typeText("\n")
+        for _ in 0..<20 {
+            if app.buttons["tracker.empty.add"].exists { return }
+            let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "更多操作，")).firstMatch
+            scrollTo(app, element: more, fromTop: true)
+            let name = String(more.label.dropFirst("更多操作，".count))
+            guard prefixes.contains(where: { name.hasPrefix($0) }) else {
+                XCTFail("Refusing to delete a row not owned by QA: " + name); return
+            }
+            more.tap(); app.buttons["删除"].tap(); tapAlertButton(app, identifier: "tracker.record.confirm")
+        }
+        XCTFail("Owned QA cleanup did not reach the empty state")
+    }
+
+    @MainActor
     private func visualMatrix(style: String, large: Bool) {
         let app = launchLocalApp(contentSize: large ? "UICTContentSizeCategoryAccessibilityXXXL" : nil)
         let key = "matrix-" + style + (large ? "-maximum" : "-default")

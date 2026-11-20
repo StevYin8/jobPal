@@ -1838,8 +1838,8 @@
 "mail.connections.free.preview" = "Free includes one 30-day preview with up to 10 candidates. Pro adds continuous incremental sync and up to three accounts.";
 "mail.connections.disconnect.title" = "Disconnect mailbox?";
 "mail.connections.disconnect" = "Disconnect";
-"mail.connections.disconnect.oauth.message" = "Local credentials, cursors, and pending candidates are deleted immediately. JobPal will also attempt provider revocation. Confirmed events remain.";
-"mail.connections.disconnect.imap.message" = "The local authorization code, cursors, and pending candidates are deleted immediately. Revoke the JobPal code in your provider settings as well.";
+"mail.connections.disconnect.oauth.message" = "Local credentials, cursors, and pending candidates will be removed. Provider authorization may remain active; revoke it in your mailbox account settings. Confirmed events remain.";
+"mail.connections.disconnect.imap.message" = "The local authorization code, cursors, and pending candidates will be removed. Revoke the JobPal code in your provider settings as well.";
 "mail.connections.resume" = "Resume";
 "mail.connections.pause" = "Pause";
 "mail.connections.sync.now" = "Sync now";
@@ -2281,3 +2281,17 @@
 "mail.local.delete.detail" = "Removes the local message and pending item. Confirmed jobs and history are kept. Nothing is deleted from your mailbox.";
 
 "mail.local.delete.failed" = "The message could not be removed. Confirmed jobs and history are kept. The pending item may already be cleared; retry removal.";
+
+/* Local storage and external link recovery */
+"mail.storage.unavailable" = "Local mail data is temporarily unavailable. Retry; existing files are retained.";
+"mail.storage.read.failed" = "Some local mail data could not be read. Import, sync and changes are paused to preserve the original files. Unlock the device or restore the files, then retry reading.";
+"mail.storage.retry" = "Retry reading local mail";
+"mail.connections.save.failed" = "The setting was not saved. The previous setting remains in use. Check local storage and retry.";
+"mail.connections.disconnect.incomplete" = "Disconnection is incomplete and this account is paused. Some local cache may already be removed; confirmed jobs and history are retained. Choose Continue disconnecting to finish cleanup.";
+"mail.connections.disconnect.pending" = "Disconnection incomplete · paused";
+"mail.connections.disconnect.retry" = "Continue disconnecting";
+"about.link.failed.title" = "Unable to open link";
+"about.link.failed.message" = "Copy the link to open it in a browser, or try again later.";
+"about.link.copy" = "Copy link";
+
+"mail.connections.disconnect.working" = "Disconnecting…";
