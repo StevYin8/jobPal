@@ -13,7 +13,8 @@ struct PendingMailCandidatesView: View {
 
     var body: some View {
         List {
-            if manager.pendingCandidates.isEmpty {
+            MailStorageRecoverySection()
+            if manager.pendingCandidates.isEmpty && !manager.hasStorageReadFailure {
                 VStack(spacing: 12) {
                     Image(systemName: "tray").font(.largeTitle).foregroundColor(.secondary)
                     Text("mail.pending.empty".localized).font(.headline)
@@ -29,6 +30,7 @@ struct PendingMailCandidatesView: View {
                         Button("mail.pending.accept.safe".localized) {
                             _ = dataManager.acceptSafeMailCandidates(safeHighConfidence.map(\.id))
                         }
+                        .disabled(manager.hasStorageReadFailure)
                     }
                 }
                 ForEach(manager.pendingCandidates) { candidate in
@@ -54,6 +56,7 @@ struct PendingMailCandidatesView: View {
                                     Button("mail.pending.not.job".localized, role: .destructive) { manager.ignoreCandidate(id: candidate.id, notJobMail: true) }
                                 } label: { Image(systemName: "ellipsis.circle") }
                             }
+                            .disabled(manager.hasStorageReadFailure)
                         }
                         .padding(.vertical, 4)
                     }
@@ -148,7 +151,7 @@ private struct CandidateConfirmationView: View {
                     Button("mail.pending.accept".localized) {
                         if dataManager.acceptMailCandidate(candidate.id, selectedJobID: selectedJobID, useSuggestedJob: false, company: company, position: position, eventType: eventType) { dismiss() }
                     }
-                    .disabled(selectedJobID == nil && (company.trimmingCharacters(in: .whitespaces).isEmpty || position.trimmingCharacters(in: .whitespaces).isEmpty))
+                    .disabled(manager.hasStorageReadFailure || (selectedJobID == nil && (company.trimmingCharacters(in: .whitespaces).isEmpty || position.trimmingCharacters(in: .whitespaces).isEmpty)))
                     .accessibilityIdentifier("tracker.mail.confirm.save")
                 }
             }
@@ -187,6 +190,7 @@ struct MailInboxView: View {
 
     var body: some View {
         List {
+            MailStorageRecoverySection()
             Section {
                 Button("mail.local.import".localized) { importingLocalMail = true }
                     .accessibilityIdentifier("tracker.mail.local.import")
@@ -235,7 +239,7 @@ struct MailInboxView: View {
                 }
             }
 
-            if visibleMessages.isEmpty {
+            if visibleMessages.isEmpty && !manager.hasStorageReadFailure {
                 VStack(spacing: 12) {
                     Image(systemName: "tray").font(.largeTitle).foregroundColor(.secondary)
                     Text(manager.isSyncing ? "mail.sync.syncing".localized : (showsJobMailOnly ? "mail.filter.job.empty" : "mail.inbox.empty").localized)
@@ -348,6 +352,7 @@ private struct MailMessageDetailView: View {
                 ToolbarItem(placement: .destructiveAction) {
                     Button("common.delete".localized, role: .destructive) { deleting = true }
                         .accessibilityIdentifier("tracker.mail.local.delete")
+                        .disabled(manager.hasStorageReadFailure)
                 }
             }
         }

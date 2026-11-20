@@ -1,0 +1,7 @@
+{
+  "result": "TEST BUILD SUCCEEDED",
+  "log": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-usability-2026-11-20/final-build-v5.log",
+  "log_sha256": "987c1b2d141a2205d388bd95ef96c858f8dea462f7984dec65fb7dca7a5b6d37",
+  "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-usability-2026-11-20/final-build-v5.xcresult",
+  "scope": "build-for-testing only; no final full scheme rerun"
+}

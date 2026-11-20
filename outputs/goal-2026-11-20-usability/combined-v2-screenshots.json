@@ -1,0 +1,38 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomePrimaryActionDefaultText()",
+    "name": "empty-action-dark-default",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-usability-2026-11-20/combined-v2-attachments/2BC598D1-8C98-442E-9393-51F8308D879B.png",
+    "sha256": "67bdb08d659df0a53028a6d58bc57e9f9498fcabe32e6100da4c778658d11b2c",
+    "device": "se",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-usability-2026-11-20/combined-v2.xcresult",
+    "file": "screenshots/se/empty-action-dark-default.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomePrimaryActionDefaultText()",
+    "name": "empty-action-light-default",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-usability-2026-11-20/combined-v2-attachments/29B3D07F-BB33-42F6-9D09-90A99A636EEE.png",
+    "sha256": "8d5a623038443d21bf65d3c7beaab92a4b5831aecbff94b0dbd19af604a9ca7a",
+    "device": "se",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-usability-2026-11-20/combined-v2.xcresult",
+    "file": "screenshots/se/empty-action-light-default.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomePrimaryActionMaximumText()",
+    "name": "empty-action-dark-maximum",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-usability-2026-11-20/combined-v2-attachments/D56980BC-CD28-455F-92C5-780EBE4785A9.png",
+    "sha256": "8d31e3f8799db8e46ee9a85df38a88ded1977d1451632104542ddf3acad9973d",
+    "device": "se",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-usability-2026-11-20/combined-v2.xcresult",
+    "file": "screenshots/se/empty-action-dark-maximum.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomePrimaryActionMaximumText()",
+    "name": "empty-action-light-maximum",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-usability-2026-11-20/combined-v2-attachments/432968FE-7694-4E7B-8D37-2C39E679E539.png",
+    "sha256": "f543d53fd527175e99e919139869e43c171f48d54a92a41ac36a0cc7d337e93b",
+    "device": "se",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-usability-2026-11-20/combined-v2.xcresult",
+    "file": "screenshots/se/empty-action-light-maximum.png"
+  }
+]

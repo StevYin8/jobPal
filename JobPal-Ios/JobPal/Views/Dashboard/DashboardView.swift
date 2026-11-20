@@ -107,6 +107,7 @@ struct DashboardView: View {
             Color.background
                 .ignoresSafeArea(.all, edges: .bottom)
             
+            GeometryReader { viewport in
             ScrollView {
             VStack(spacing: 0) {
                 if dataManager.migrationRecoveryError != nil {
@@ -214,7 +215,8 @@ struct DashboardView: View {
                 // 职位列表或空状态
                 if dataManager.jobs.isEmpty {
                     // 空状态视图
-                    EmptyStateView(showingUpgradePrompt: $showingUpgradePrompt, showingAddJobView: $showingAddJobView)
+                    EmptyStateView(showingUpgradePrompt: $showingUpgradePrompt, showingAddJobView: $showingAddJobView,
+                                   compactLayout: viewport.size.height < 560)
                         .transition(.opacity)
                         .animation(.easeInOut(duration: 0.3), value: dataManager.jobs.isEmpty)
                 } else if filteredJobs.isEmpty {
@@ -240,6 +242,7 @@ struct DashboardView: View {
                         .padding(.bottom, 24)
                         .animation(.easeInOut(duration: 0.2), value: filteredJobs.count)
                 }
+            }
             }
             }
         }
@@ -360,10 +363,11 @@ struct EmptyStateView: View {
     @EnvironmentObject var dataManager: DataManager
     @Binding var showingUpgradePrompt: Bool
     @Binding var showingAddJobView: Bool
+    var compactLayout = false
 
     var body: some View {
-            VStack(spacing: 20) {
-                JoJoIllustration(pose: .welcome, size: 144)
+            VStack(spacing: compactLayout ? 16 : 20) {
+                JoJoIllustration(pose: .welcome, size: compactLayout ? 104 : 144)
                 Text("jojo.empty.title".localized)
                     .font(.title2.bold())
                     .foregroundStyle(Color.primaryText)
@@ -387,7 +391,7 @@ struct EmptyStateView: View {
                 .tint(.primaryAccent)
                 .accessibilityIdentifier("tracker.empty.add")
             }
-            .padding(24)
+            .padding(compactLayout ? 20 : 24)
     }
 }
 

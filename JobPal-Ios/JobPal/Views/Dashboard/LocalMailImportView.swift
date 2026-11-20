@@ -15,6 +15,7 @@ struct LocalMailImportView: View {
     var body: some View {
         NavigationStack {
             Form {
+                MailStorageRecoverySection()
                 Section {
                     Text("mail.local.explanation".localized).foregroundStyle(Color.secondaryText)
                     Button("mail.local.file".localized) { selectingFile = true }
@@ -62,7 +63,7 @@ struct LocalMailImportView: View {
                             onSaved(added); dismiss()
                         } catch { self.error = "mail.local.error.save".localized }
                     }
-                    .disabled(message == nil)
+                    .disabled(message == nil || manager.hasStorageReadFailure)
                     .accessibilityIdentifier("tracker.mail.local.save")
                 }
             }
