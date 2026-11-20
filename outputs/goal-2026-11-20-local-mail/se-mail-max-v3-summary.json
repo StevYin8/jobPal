@@ -1,0 +1,16 @@
+{
+  "devicesAndConfigurations": [],
+  "environmentDescription": "JobPal · Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 0,
+  "finishTime": 1795147234.663,
+  "passedTests": 0,
+  "result": "unknown",
+  "skippedTests": 0,
+  "startTime": 1795147224.061,
+  "statistics": [],
+  "testFailures": [],
+  "title": "Test - JobPal",
+  "topInsights": [],
+  "totalTestCount": 0
+}

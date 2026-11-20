@@ -804,7 +804,9 @@ final class LocalTrackerFlowUITests: XCTestCase {
             let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["打开", "Open"])).firstMatch
             if open.waitForExistence(timeout: 3) { open.tap() }
         }
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", selectedPrefix)).firstMatch.waitForExistence(timeout: 5))
+        let selected = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", selectedPrefix)).firstMatch
+        if selectedPrefix == "tracker.mail.local.subject" { scrollTo(app, element: selected) }
+        XCTAssertTrue(selected.waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -818,9 +820,11 @@ final class LocalTrackerFlowUITests: XCTestCase {
             let entry = app.buttons["tracker.mail.local.import"]
             scrollTo(app, element: entry, fromTop: true); entry.tap()
             let input = app.textViews["tracker.mail.local.raw"]
+            scrollTo(app, element: input, fullyVisible: true)
             XCTAssertTrue(input.waitForExistence(timeout: 5)); input.tap(); input.typeText(raw)
             let button = app.buttons["tracker.mail.local.preview"]
             scrollTo(app, element: button); button.tap()
+            scrollTo(app, element: app.staticTexts["tracker.mail.local.subject"])
             XCTAssertTrue(app.staticTexts["tracker.mail.local.subject"].waitForExistence(timeout: 5))
         }
         preview()
@@ -828,17 +832,20 @@ final class LocalTrackerFlowUITests: XCTestCase {
         app.buttons["tracker.mail.local.cancel"].tap()
         let discard = app.buttons["tracker.mail.local.discard"].firstMatch
         XCTAssertTrue(discard.waitForExistence(timeout: 5)); discard.tap()
-        XCTAssertTrue(app.buttons["tracker.mail.local.import"].waitForExistence(timeout: 5))
+        assertMailInboxVisible(app)
         XCTAssertFalse(app.staticTexts[subject].exists, "取消不能导入邮件")
         preview()
         app.buttons["tracker.mail.local.save"].tap()
         XCTAssertTrue(app.staticTexts["tracker.mail.local.result"].waitForExistence(timeout: 5))
         capture(app, name: "mail-imported-review-required")
-        app.buttons["tracker.mail.pending"].tap()
-        let accept = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tracker.mail.candidate.accept.")).firstMatch
+        let pending = app.buttons["tracker.mail.pending"]
+        scrollTo(app, element: pending); pending.tap()
+        let accept = app.cells.containing(.staticText, identifier: subject).buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tracker.mail.candidate.accept.")).firstMatch
         scrollTo(app, element: accept); accept.tap()
         let company = app.textFields["tracker.mail.confirm.company"]
+        scrollTo(app, element: company, fullyVisible: true)
         XCTAssertTrue(company.waitForExistence(timeout: 5)); replaceInput(company, with: name)
+        scrollTo(app, element: app.textFields["tracker.mail.confirm.position"], fullyVisible: true)
         replaceInput(app.textFields["tracker.mail.confirm.position"], with: "iOS Engineer")
         capture(app, name: "mail-confirm-real-job")
         app.buttons["tracker.mail.confirm.save"].tap()
@@ -847,22 +854,33 @@ final class LocalTrackerFlowUITests: XCTestCase {
         searchForRecord(app, name: name)
         XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 5))
         selectTab(app, identifier: "envelope.fill")
+        let pendingBefore = app.buttons["tracker.mail.pending"]
+        let pendingLabelBefore: String? = pendingBefore.exists ? pendingBefore.label : nil
         preview(); app.buttons["tracker.mail.local.save"].tap()
         let result = app.staticTexts["tracker.mail.local.result"]
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertTrue(result.label.contains("没有重复"))
-        XCTAssertFalse(app.buttons["tracker.mail.pending"].exists)
+        // Reimport must preserve the real pending count, including any other
+        // messages already on this device.
+        let pendingAfter = app.buttons["tracker.mail.pending"]
+        if let pendingLabelBefore {
+            scrollTo(app, element: pendingAfter)
+            XCTAssertEqual(pendingAfter.label, pendingLabelBefore)
+        } else {
+            XCTAssertFalse(pendingAfter.exists)
+        }
         let mail = app.staticTexts[subject].firstMatch
         scrollTo(app, element: mail); mail.tap()
         XCTAssertTrue(app.buttons["tracker.mail.local.delete"].waitForExistence(timeout: 5))
         capture(app, name: "mail-readable-after-relaunch")
         app.buttons["tracker.mail.local.delete"].tap()
         tapAlertButton(app, identifier: "tracker.mail.local.delete.confirm")
-        XCTAssertTrue(app.buttons["tracker.mail.local.import"].waitForExistence(timeout: 5))
+        assertMailInboxVisible(app)
         XCTAssertFalse(app.staticTexts[subject].exists)
         app.terminate(); app.launch()
         searchForRecord(app, name: name)
         XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts.matching(identifier: name).count, 1)
         capture(app, name: "mail-deleted-confirmed-job-retained")
     }
 
@@ -871,14 +889,15 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let app = launchLocalApp()
         selectTab(app, identifier: "envelope.fill")
         app.buttons["tracker.mail.local.import"].tap()
-        app.buttons["tracker.mail.local.file"].tap()
+        let fileButton = app.buttons["tracker.mail.local.file"]
+        scrollTo(app, element: fileButton); fileButton.tap()
         XCTAssertTrue(app.tabBars["DOC.browsingModeTabBar"].waitForExistence(timeout: 10))
         let cancel = app.navigationBars["FullDocumentManagerViewControllerNavigationBar"].buttons.matching(NSPredicate(format: "label IN %@", ["取消", "Cancel"])).firstMatch
         XCTAssertTrue(cancel.exists); cancel.tap()
         let input = app.textViews["tracker.mail.local.raw"]
-        XCTAssertTrue(input.waitForExistence(timeout: 5))
         XCTAssertTrue(app.tabBars["DOC.browsingModeTabBar"].waitForNonExistence(timeout: 5))
         scrollTo(app, element: input, fullyVisible: true)
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
         let raw = "From: Person <person@example.test>\nSubject: Missing date\n\nA note."
         input.tap(); input.typeText(raw)
         let preview = app.buttons["tracker.mail.local.preview"]
@@ -890,7 +909,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         XCTAssertFalse(app.buttons["tracker.mail.local.save"].isEnabled)
         app.buttons["tracker.mail.local.cancel"].tap()
         app.buttons["tracker.mail.local.discard"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["tracker.mail.local.import"].waitForExistence(timeout: 5))
+        assertMailInboxVisible(app)
     }
 
     @MainActor
@@ -898,16 +917,32 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let app = launchLocalApp()
         selectTab(app, identifier: "envelope.fill")
         app.buttons["tracker.mail.local.import"].tap()
-        app.buttons["tracker.mail.local.file"].tap()
+        let fileButton = app.buttons["tracker.mail.local.file"]
+        scrollTo(app, element: fileButton); fileButton.tap()
         chooseLocalFile(app, filename: "JoJoQA-LocalMail.eml", selectedPrefix: "tracker.mail.local.subject")
         XCTAssertEqual(app.staticTexts["tracker.mail.local.subject"].label, "JoJoQA-LocalMail interview invitation")
         capture(app, name: "mail-native-file-preview")
         app.buttons["tracker.mail.local.save"].tap()
         let mail = app.staticTexts["JoJoQA-LocalMail interview invitation"].firstMatch
+        scrollTo(app, element: mail)
         XCTAssertTrue(mail.waitForExistence(timeout: 5)); mail.tap()
         app.buttons["tracker.mail.local.delete"].tap()
         tapAlertButton(app, identifier: "tracker.mail.local.delete.confirm")
-        XCTAssertTrue(app.buttons["tracker.mail.local.import"].waitForExistence(timeout: 5))
+        assertMailInboxVisible(app)
+    }
+
+    @MainActor
+    private func assertMailInboxVisible(_ app: XCUIApplication) {
+        let entry = app.buttons["tracker.mail.local.import"]
+        for _ in 0..<20 {
+            if entry.exists && entry.isHittable { break }
+            app.swipeDown()
+        }
+        // Plain List starts its first row at the navigation boundary. It is
+        // fully tappable there; a synthetic 4pt inset can never be satisfied.
+        scrollTo(app, element: entry)
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        XCTAssertTrue(entry.isHittable)
     }
 
     @MainActor

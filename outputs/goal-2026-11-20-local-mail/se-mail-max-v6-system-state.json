@@ -1,0 +1,10 @@
+{
+  "before": {
+    "content_size": "large",
+    "appearance": "light"
+  },
+  "test": {
+    "content_size": "accessibility-extra-extra-extra-large",
+    "appearance": "light"
+  }
+}

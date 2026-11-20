@@ -1,0 +1,106 @@
+{
+  "production_commit": "e74734b753b4801aa897616e7da0b66e6f5738a3",
+  "full_summary": "full-v2-summary.json",
+  "original_eight": [
+    {
+      "test": "AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots()",
+      "result": "Passed"
+    },
+    {
+      "test": "AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testIntentionSavesLocallyAndDiscardKeepsSavedVersion()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testInterviewStatusArchiveRestoreAndDelete()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+      "result": "Passed"
+    }
+  ],
+  "visual_matrix_automated": [
+    {
+      "device": "regular",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "result": "Passed",
+      "duration_seconds": 276.6434280872345
+    },
+    {
+      "device": "regular",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "result": "Passed",
+      "duration_seconds": 373.52342998981476
+    },
+    {
+      "device": "regular",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "result": "Passed",
+      "duration_seconds": 231.4246290922165
+    },
+    {
+      "device": "regular",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "result": "Passed",
+      "duration_seconds": 428.3867681026459
+    },
+    {
+      "device": "se",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "result": "Passed",
+      "duration_seconds": 237.7163130044937
+    },
+    {
+      "device": "se",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "result": "Passed",
+      "duration_seconds": 446.2000459432602
+    },
+    {
+      "device": "se",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "result": "Passed",
+      "duration_seconds": 268.5222759246826
+    },
+    {
+      "device": "se",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "result": "Passed",
+      "duration_seconds": 422.5446640253067
+    }
+  ],
+  "manual_visual_accepted": false,
+  "manual_finding": "SE default empty-state primary button lower edge overlaps floating Tab; needs layout correction.",
+  "independent_qa_approval": false,
+  "goal_complete": false,
+  "additional_mail_ui": {
+    "default": {
+      "summary": "mail-default-v6-summary.json",
+      "passed": 3,
+      "failed": 0
+    },
+    "se_maximum": {
+      "summary": "se-mail-max-v6-summary.json",
+      "passed": 3,
+      "failed": 0
+    },
+    "test_source_manifest": "targeted-test-source-sha256.json",
+    "production_source_changed": false
+  }
+}

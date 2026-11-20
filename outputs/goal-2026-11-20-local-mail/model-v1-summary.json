@@ -1,0 +1,56 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+        "deviceName": "JobPal117-VisibleQA",
+        "modelName": "iPhone 17 Pro",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 144,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription": "JobPal · Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1795143717.323,
+  "passedTests": 144,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1795143688.903,
+  "statistics": [],
+  "testFailures": [
+    {
+      "failureText": "XCTAssertEqual failed: (\"Optional(JobPal.ApplicationEventType.interview)\") is not equal to (\"Optional(JobPal.ApplicationEventType.note)\")",
+      "targetName": "JobPalTests",
+      "testIdentifier": 41,
+      "testIdentifierString": "LocalMailImportTests/testIgnoreAndNotJobReviewRemainHandledAfterRestart()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalTests/LocalMailImportTests/testIgnoreAndNotJobReviewRemainHandledAfterRestart",
+      "testName": "testIgnoreAndNotJobReviewRemainHandledAfterRestart()"
+    }
+  ],
+  "title": "Test - JobPal",
+  "topInsights": [
+    {
+      "category": "Common Failures",
+      "impact": "100% of failures",
+      "text": "2 runs of 1 test failed with XCTAssertEqual failed: (\"Optional(JobPal.ApplicationEventType.interview)\") is not equal to (\"Optional(JobPal.ApplicationEventType.note)\")"
+    },
+    {
+      "category": "Longest Test Runs",
+      "impact": "69% of duration",
+      "text": "4 longest test runs with outlier durations exceeding 0.32s (three standard deviations)"
+    }
+  ],
+  "totalTestCount": 145
+}
