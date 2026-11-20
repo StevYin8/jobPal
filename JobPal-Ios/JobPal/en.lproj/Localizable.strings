@@ -2241,3 +2241,43 @@
 "mail.pending.job.unavailable" = "The linked job was archived or removed. Cancel and select an active job.";
 
 "mail.pending.capacity" = "The active job limit has been reached. Archive an old job or link this email to an existing job.";
+
+"mail.local.source" = "Local email";
+
+"mail.local.import" = "Import email";
+
+"mail.local.explanation" = "Choose an .eml file or paste raw email including From, Date and Subject headers. Parsing stays on this device. Saving queues it for your confirmation; it does not send email or update jobs.";
+
+"mail.local.file" = "Choose email file (.eml)";
+
+"mail.local.paste" = "Paste raw email";
+
+"mail.local.preview" = "Preview email";
+
+"mail.local.preview.shortened" = "Preview shows the first 40,000 characters. The message body remains available in email details after saving.";
+
+"mail.local.save" = "Save for review";
+
+"mail.local.discard" = "Discard this import";
+
+"mail.local.saved" = "Email saved on this device. Review any pending item to update a job.";
+
+"mail.local.duplicate" = "This email is already saved or handled. No duplicate pending item was added.";
+
+"mail.local.empty" = "Import a local email or connect a mailbox in settings.";
+
+"mail.local.error.tooLarge" = "Email exceeds 5 MB. Choose a smaller .eml file.";
+
+"mail.local.error.invalid" = "Unrecognized raw email. Choose an .eml file with a From header and a blank line between headers and body.";
+
+"mail.local.error.missingDate" = "The email has no valid Date header and was not imported. Restore the original email date and retry; the current time will not be substituted.";
+
+"mail.local.error.unreadable" = "Cannot read this file. Download it in Files or select it again.";
+
+"mail.local.error.save" = "Import did not finish. Any saved email remains readable; retry this import to finish adding it for review.";
+
+"mail.local.delete.title" = "Remove local email?";
+
+"mail.local.delete.detail" = "Removes the local message and pending item. Confirmed jobs and history are kept. Nothing is deleted from your mailbox.";
+
+"mail.local.delete.failed" = "The message could not be removed. Confirmed jobs and history are kept. The pending item may already be cleared; retry removal.";

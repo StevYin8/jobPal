@@ -33,7 +33,7 @@ struct MailConnectionsView: View {
             }
 
             Section("mail.connections.providers".localized) {
-                ForEach(MailProvider.allCases) { provider in
+                ForEach(MailProvider.allCases.filter { $0 != .localFile }) { provider in
                     providerRow(provider)
                 }
             }
@@ -171,7 +171,7 @@ struct MailConnectionsView: View {
     }
 
     private func providerIcon(_ provider: MailProvider) -> String {
-        switch provider { case .gmail: return "envelope.badge"; case .microsoft: return "envelope"; case .qq: return "q.circle"; case .netease163: return "number.circle" }
+        switch provider { case .gmail: return "envelope.badge"; case .microsoft: return "envelope"; case .qq: return "q.circle"; case .netease163: return "number.circle"; case .localFile: return "doc.text" }
     }
 }
 

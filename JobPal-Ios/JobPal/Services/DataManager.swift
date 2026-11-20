@@ -888,6 +888,7 @@ class DataManager: ObservableObject {
     func acceptMailCandidate(
         _ candidateID: UUID,
         selectedJobID: UUID? = nil,
+        useSuggestedJob: Bool = true,
         company: String? = nil,
         position: String? = nil,
         eventType overrideEventType: ApplicationEventType? = nil,
@@ -903,7 +904,7 @@ class DataManager: ObservableObject {
         }
         let eventType = overrideEventType ?? candidate.suggestedEventType ?? .note
         let stage = eventType.projectedStage
-        let targetID = selectedJobID ?? candidate.suggestedApplicationID
+        let targetID = selectedJobID ?? (useSuggestedJob ? candidate.suggestedApplicationID : nil)
         let acceptedAt = Date()
         var job: Job
         if let targetID {
