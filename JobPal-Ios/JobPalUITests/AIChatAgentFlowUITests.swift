@@ -14,11 +14,11 @@ final class AIChatAgentFlowUITests: XCTestCase {
         // rather than bootstrap a fake Pro account to reach a removed screen.
         XCTAssertEqual(app.tabBars.buttons.count, 4)
         for id in ["house.fill", "envelope.fill", "chart.pie.fill", "person.fill"] {
-            XCTAssertTrue(app.tabBars.buttons[id].exists)
+            XCTAssertTrue(app.trackerTab(id).exists)
         }
         XCTAssertFalse(app.tabBars.buttons["AI"].exists)
         XCTAssertFalse(app.tabBars.buttons["求职助手"].exists)
-        app.tabBars.buttons["chart.pie.fill"].tap()
+        app.trackerTab("chart.pie.fill").tap()
         XCTAssertTrue(app.staticTexts["求职复盘"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["优化当前简历"].exists)
         let image = XCTAttachment(screenshot: app.screenshot())

@@ -1,0 +1,78 @@
+{
+  "head": "141179c14b56414b605d0823d1e561b75adbf70a",
+  "checked_at": "2026-11-20T09:31:27.831917+00:00",
+  "goal_complete": false,
+  "gates": [
+    {
+      "requirement": "保留可调整的求职进度条",
+      "state": "implemented; current UI regression pending",
+      "sources": [
+        "JobPal-Ios/JobPal/Components/StageTrack.swift",
+        "JobPal-Ios/JobPal/Views/Dashboard/JobStageEditor.swift"
+      ],
+      "proof_required": "真实点选、取消、保存与重启；默认/最大字号、浅深色、两设备当前结果"
+    },
+    {
+      "requirement": "统计提供真实且有用的复盘与跳转",
+      "state": "implemented; final regression pending; language incomplete",
+      "sources": [
+        "JobPal-Ios/JobPal/Views/Analytics/LocalReviewView.swift",
+        "JobPal-Ios/JobPal/Models/LocalReviewMetrics.swift"
+      ],
+      "gap": "LocalReviewView 仍包含中文硬编码标题、周期及空态，英文设置下未形成完整翻译；需要实现并验证"
+    },
+    {
+      "requirement": "使用批准的信封 JoJo Logo",
+      "state": "six protected assets match approved manifest",
+      "sources": [
+        "outputs/reminder-transactions-2026-11-20/protected-logo-sha256.json"
+      ],
+      "proof_required": "当前视觉矩阵原图仍需查看"
+    },
+    {
+      "requirement": "旧8项失败关闭、当前全套回归及8格矩阵",
+      "state": "historical passes retained; current runs not terminal",
+      "sources": [
+        "outputs/goal-2026-11-20-review/baseline-verification.json",
+        ".local/regression-2026-11-20/full-v3.log",
+        ".local/regression-2026-11-20/se-matrix-v2.log"
+      ],
+      "gap": "full-v1/full-v2/se-matrix-v1 均被会话中断，没有完成结果包，不能算通过"
+    },
+    {
+      "requirement": "提醒错误、取消与实际送达",
+      "state": "scheduling failure and race models passed; system UI/delivery incomplete",
+      "sources": [
+        "JobPal-Ios/JobPal/Services/NextActionNotificationManager.swift",
+        "outputs/reminder-transactions-2026-11-20/host-v4-tests.json"
+      ],
+      "gap": "六项模型不证明系统授权与实际提醒送达；还需实际验证"
+    },
+    {
+      "requirement": "系统日历、恢复、简历特殊错误分支",
+      "state": "not fully verified",
+      "sources": [
+        "docs/design/2026-11-15-ios-jojo/HANDOFF.md",
+        "docs/design/2026-11-15-ios-jojo/acceptance.md"
+      ],
+      "gap": "按交接说明逐项核对授权、保存/取消、重复、改期/删除、损坏存档原文导出、替换取消、缺失/损坏附件"
+    },
+    {
+      "requirement": "订阅与付费流程真实闭环",
+      "state": "environment failed; no transaction attempted",
+      "sources": [
+        "outputs/reminder-transactions-2026-11-20/host-v4-summary.json",
+        "JobPal-Ios/Membership.xctestplan"
+      ],
+      "gap": "本地 StoreKit 配置 Code=3，四项交易专项独立保留；常规 Regression 计划排除这四项，不能宣称全功能验收通过"
+    },
+    {
+      "requirement": "只在任务 worktree、保留 PR117；无 workers/queue/merge/release",
+      "state": "preserved",
+      "sources": [
+        "outputs/reminder-transactions-2026-11-20/REPORT.md"
+      ],
+      "note": "当前后台进程仅为直接启动的原生测试命令，用于避免会话断开终止测试；没有任务派发、守护 worker、外部队列或 app-server"
+    }
+  ]
+}

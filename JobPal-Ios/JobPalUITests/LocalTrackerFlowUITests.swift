@@ -847,7 +847,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
         capture(app, name: "mail-imported-review-required")
         let pending = app.buttons["tracker.mail.pending"]
         scrollTo(app, element: pending); pending.tap()
-        let accept = app.cells.containing(.staticText, identifier: subject).buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tracker.mail.candidate.accept.")).firstMatch
+        let subjectPrefix = "tracker.mail.candidate.subject."
+        let summary = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", subjectPrefix, subject)).firstMatch
+        scrollTo(app, element: summary)
+        XCTAssertTrue(summary.exists)
+        let messageID = String(summary.identifier.dropFirst(subjectPrefix.count))
+        XCTAssertFalse(messageID.isEmpty, "The actual immutable message ID must be present")
+        let accept = app.buttons["tracker.mail.candidate.accept." + messageID]
         scrollTo(app, element: accept); accept.tap()
         let company = app.textFields["tracker.mail.confirm.company"]
         scrollTo(app, element: company, fullyVisible: true)
@@ -984,7 +990,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
 
     @MainActor
     private func selectTab(_ app: XCUIApplication, identifier: String) {
-        let tab = app.tabBars.buttons[identifier]
+        let tab = app.trackerTab(identifier)
         XCTAssertTrue(tab.waitForExistence(timeout: 5))
         tab.tap()
         if !NSPredicate(format: "selected == true").evaluate(with: tab) {
@@ -1463,6 +1469,38 @@ final class LocalTrackerFlowUITests: XCTestCase {
     func testEmptyHomePrimaryActionMaximumText() { emptyHomePrimaryAction(large: true) }
 
     @MainActor
+    func testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail() {
+        let app = launchLocalApp()
+        selectTab(app, identifier: "envelope.fill")
+        assertMailInboxVisible(app)
+        let entry = app.buttons["tracker.mail.local.import"]
+        scrollTo(app, element: entry, fromTop: true); entry.tap()
+        let subject = "JoJoQA-Cleanup-" + String(UUID().uuidString.prefix(8)) + " interview invitation"
+        let raw = "From: Recruiter <cleanup@example.test>\nDate: Fri, 20 Nov 2026 09:30:00 +0800\nSubject: \(subject)\nMessage-ID: <\(UUID().uuidString)@example.test>\nContent-Type: text/plain; charset=utf-8\n\nPlease attend the interview. This is a local QA message."
+        let input = app.textViews["tracker.mail.local.raw"]
+        scrollTo(app, element: input, fullyVisible: true); replaceInput(input, with: raw)
+        let preview = app.buttons["tracker.mail.local.preview"]
+        scrollTo(app, element: preview); preview.tap()
+        let summary = app.staticTexts["tracker.mail.local.subject"]
+        scrollTo(app, element: summary)
+        XCTAssertEqual(summary.label, subject)
+        let save = app.buttons["tracker.mail.local.save"]
+        XCTAssertTrue(save.isHittable); save.tap()
+        XCTAssertTrue(app.staticTexts["tracker.mail.local.result"].waitForExistence(timeout: 5))
+        let pending = app.buttons["tracker.mail.pending"]
+        scrollTo(app, element: pending); pending.tap()
+        let owned = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "tracker.mail.candidate.subject.", subject)).firstMatch
+        scrollTo(app, element: owned)
+        XCTAssertTrue(owned.waitForExistence(timeout: 5), "The cleanup regression must create a real pending message")
+        capture(app, name: "mail-owned-cleanup-before")
+        emptyHomePrimaryAction(large: false)
+        selectTab(app, identifier: "envelope.fill")
+        if pending.waitForExistence(timeout: 2) { scrollTo(app, element: pending); pending.tap() }
+        XCTAssertFalse(owned.exists, "The owned pending update should disappear after ignoring it")
+        capture(app, name: "mail-owned-cleanup-after")
+    }
+
+    @MainActor
     func testAboutEmailUsesSystemHandlerOrShowsActionableFallback() {
         let app = launchLocalApp()
         selectTab(app, identifier: "person.fill")
@@ -1493,17 +1531,24 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let pending = app.buttons["tracker.mail.pending"]
         if pending.waitForExistence(timeout: 2) {
             scrollTo(app, element: pending); pending.tap()
+            XCTAssertTrue(app.navigationBars["待确认更新"].waitForExistence(timeout: 5))
+            let empty = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "没有待确认更新")).firstMatch
             for _ in 0..<20 {
-                if app.staticTexts["没有待确认更新"].exists { break }
-                let owned = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "JoJoQA-")).firstMatch
+                // The conditional pending-updates link disappears after its
+                // last item is ignored, and UIKit may return to the inbox.
+                if empty.exists || app.navigationBars["邮件"].isHittable { break }
+                let subjectPrefix = "tracker.mail.candidate.subject."
+                let owned = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@", subjectPrefix, "JoJoQA-")).firstMatch
                 scrollTo(app, element: owned)
-                let row = app.cells.containing(.staticText, identifier: owned.label)
-                let ignore = row.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tracker.mail.candidate.ignore.")).firstMatch
+                XCTAssertTrue(owned.label.hasPrefix("JoJoQA-"), "Only explicitly owned QA mail may be ignored")
+                let messageID = String(owned.identifier.dropFirst(subjectPrefix.count))
+                XCTAssertFalse(messageID.isEmpty, "The actual immutable message ID must be present")
+                let ignore = app.buttons["tracker.mail.candidate.ignore." + messageID]
                 scrollTo(app, element: ignore)
                 let ignoreID = ignore.identifier
                 ignore.tap()
                 XCTAssertTrue(app.buttons[ignoreID].waitForNonExistence(timeout: 5))
-                if app.staticTexts["没有待确认更新"].waitForExistence(timeout: 1) { break }
+                if empty.waitForExistence(timeout: 1) || app.navigationBars["邮件"].isHittable { break }
             }
         }
         for style in ["light", "dark"] {

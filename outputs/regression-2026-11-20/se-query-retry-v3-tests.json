@@ -1,0 +1,59 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+      "deviceName": "JobPal117-VisibleSE",
+      "modelName": "iPhone SE (3rd generation)",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type Any` -> `Elements matching predicate 'identifier BEGINSWITH \"tracker.mail.candidate.subject.\" AND label BEGINSWITH \"JoJoQA-\"'`, given input App element pid: 38129",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "4分钟",
+                  "durationInSeconds": 240.66697204113007,
+                  "name": "testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+                  "nodeIdentifier": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ],
+              "name": "LocalTrackerFlowUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            }
+          ],
+          "name": "JobPalUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed"
+        }
+      ],
+      "name": "Regression",
+      "nodeType": "Test Plan",
+      "result": "Failed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Default"
+    }
+  ]
+}

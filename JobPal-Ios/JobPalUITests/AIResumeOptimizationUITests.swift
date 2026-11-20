@@ -10,7 +10,7 @@ final class AIResumeOptimizationUITests: XCTestCase {
         let skip = app.buttons["onboarding.skip"]
         if skip.waitForExistence(timeout: 3) { skip.tap() }
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 8))
-        let profile = app.tabBars.buttons["person.fill"]
+        let profile = app.trackerTab("person.fill")
         XCTAssertTrue(profile.waitForExistence(timeout: 5)); profile.tap()
         if !profile.isSelected {
             profile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()

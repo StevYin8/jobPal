@@ -1,0 +1,17 @@
+{
+  "JobPal-Ios/JobPal.xcodeproj/project.pbxproj": "32837ba31876a7df78adbdf53fddfd8d6b415a118f92f3cd7232636c1ec8bbe2",
+  "JobPal-Ios/JobPal.xcodeproj/xcshareddata/xcschemes/JobPal.xcscheme": "7e7dbd5f9bd3f171a5c2376c8f9d454440addbd92d627cf2b03f12894d62dba6",
+  "JobPal-Ios/JobPal/Configuration.storekit": "4f4c30dae1eda8dd7221bdc5d9b16cf81bbba3cebd831d6cb16bd24471d2f908",
+  "JobPal-Ios/JobPal/Services/DataManager.swift": "02fc931d40250843a5ad3d728b04cf1ac147e6d022f9ae840e367eb843222ff5",
+  "JobPal-Ios/JobPal/Services/NextActionNotificationManager.swift": "bec7e9be6d7f5349d2737706f76ffe571ff83ef7aaed9f003a82790972bc1c41",
+  "JobPal-Ios/JobPal/Services/StoreKitManager.swift": "26a79df556f601f6591bfa5758db16c55c9837f2d0396490605931547d5312b0",
+  "JobPal-Ios/JobPal/Views/Dashboard/JobDetailView.swift": "a805367a03280b846e828645355c250d439ed1a8c6ad830fa427e25a2cb3f685",
+  "JobPal-Ios/JobPal/Views/Profile/WorkflowManagementView.swift": "52e69e383db4efb589328e9ff9bab666c3eff601fb0dc34a0721035b7e2108a1",
+  "JobPal-Ios/JobPal/en.lproj/Localizable.strings": "627f85cebeb0cacb4fd766fbb8fab79ec1d6f37bc93bb1df1f4f79c666bfdeae",
+  "JobPal-Ios/JobPal/zh-Hans.lproj/Localizable.strings": "60099cd3c5d7861c27df82fbf313e5a9bc283458bd63be6ceadd17b31cb80fd4",
+  "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift": "925af58f43103a683b248db4b7bfe125f94975ca8713d16d559cc44a1d5db1a3",
+  "JobPal-Ios/JobPalTests/NextActionReminderTests.swift": "ef60062fe933178bce52db669fde1cf0646c6e7f554f1848fb52eedf9be4364c",
+  "JobPal-Ios/JobPalTests/StoreKitTransactionTests.swift": "bb560812ca3ecd28d9613254a85a30afac1d7865a89aa4205e10c09af89595d2",
+  "JobPal-Ios/Regression.xctestplan": "b19b2569335fe9f1740ff909aae9ba7a07552da1766c5c8916cdd61a88240135",
+  "JobPal-Ios/Membership.xctestplan": "73c83bc502b8579a686f57dcf92872c711dc94a9070400b052bf32dadf5ba51e"
+}

@@ -1,0 +1,17 @@
+{
+  "product_revision": "141179c14b56414b605d0823d1e561b75adbf70a",
+  "build_result": "TEST BUILD SUCCEEDED",
+  "build_parameters": [
+    "CODE_SIGNING_ALLOWED=YES",
+    "CODE_SIGN_STYLE=Manual",
+    "CODE_SIGN_IDENTITY=-"
+  ],
+  "project_settings_edited": false,
+  "local_store_config_activated": false,
+  "observed_code_3": true,
+  "result": "Failed at pre-transaction local fixture guard",
+  "purchase_calls_attempted": false,
+  "purchase_call_evidence": "Guard failure returns before purchase; no transaction paths exercised",
+  "app_data_container_unchanged": false,
+  "scope": "Signing alone did not resolve this local SDK environment failure. Paid transaction and workflow UI gates remain incomplete."
+}

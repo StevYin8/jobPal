@@ -1,0 +1,10 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "mail-owned-cleanup-before_0_A0CD2BA4-C772-425A-8199-DFADD5D3B79A.png",
+    "device": "se",
+    "sha256": "01dedfced65815ff7aa783c9e255bec86172657466a08d4f006f4bbf21eaee8a",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v3.xcresult",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-query-retry-v3-attachments/4C9F1A98-AA95-406F-B83D-F06B3A4E3A6D.png"
+  }
+]
