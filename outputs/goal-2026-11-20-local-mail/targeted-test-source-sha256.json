@@ -1,0 +1,17 @@
+{
+  "JobPal-Ios/JobPal/Models/MailTracking.swift": "7b848efeed90747c4baf5a27826c37a775f8d51f091c60cb28e1755f14657729",
+  "JobPal-Ios/JobPal/Services/DataManager.swift": "a1bd706bb6b9e2a50c87f3829f43db36516ec4d0bcd3c682b737adf0c9116a5a",
+  "JobPal-Ios/JobPal/Services/LocalMailImport.swift": "621d93ae2c78b9360c94b3b32e2eb198b0d384838e7117b4cd069543d7b3529a",
+  "JobPal-Ios/JobPal/Services/MailMIME.swift": "54720a1acf0c768b417c60da0ba7af56ee4bc6ed85b2701f01a24031b9e8ac11",
+  "JobPal-Ios/JobPal/Services/MailProviderSync.swift": "d8dbd968040cfdc827f65faa5e0175263cff8a1566966342e5ebbfe4061ace57",
+  "JobPal-Ios/JobPal/Services/MailTrackingManager.swift": "b31a3c27a29e67f8a25d81ad8df7b948835b532a9a99f6048e4b68ea8025cf3a",
+  "JobPal-Ios/JobPal/Views/Dashboard/LocalMailImportView.swift": "f274037a7308b044b082542d3826cbab4a0703bee645971115ff7a12ad8a1feb",
+  "JobPal-Ios/JobPal/Views/Dashboard/PendingMailCandidatesView.swift": "4943cd34ac1afe36bacdc3aa89e294b37e595992953f3863bcc9bdd3ec210489",
+  "JobPal-Ios/JobPal/Views/Profile/MailConnectionsView.swift": "cd64e16648cb6de77043ec22f5ec830a400e847584fc4eb9fed008cbc3fdb632",
+  "JobPal-Ios/JobPal/en.lproj/Localizable.strings": "f6621b3b62a94d040f34dd7a6d5224f5a7ddf3e8884660487408d183762fd3e3",
+  "JobPal-Ios/JobPal/zh-Hans.lproj/Localizable.strings": "fd35e112fca13577b232fa612177111db57bb8e6a8c215a66c979b33f4674039",
+  "JobPal-Ios/JobPalTests/LocalMailImportTests.swift": "d9e5802337e16fbf11b5c62d5add3a19981fcc6760812797453dd2bc8b96f016",
+  "JobPal-Ios/JobPalUITests/AIResumeOptimizationUITests.swift": "3198038e9ec00200c80b3b2dec875ba6bca214b7673ac0bd04393a664857372c",
+  "JobPal-Ios/JobPalUITests/Fixtures/JoJoQA-LocalMail.eml": "586e86fbd05ffff055217928f1faf7ecdbad672e2d7023ed8c8a6090e809836f",
+  "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift": "05a69ff5df48ee6f73a5ff2636b3770f75a14a1547bde6729b977bbf664cdbf1"
+}
