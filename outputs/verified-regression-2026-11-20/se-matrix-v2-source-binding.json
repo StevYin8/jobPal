@@ -1,0 +1,10 @@
+{
+  "production_matches_revision": "c2764128f33569b6f322c8e90405acc82a00b907",
+  "production_input_count": 198,
+  "all_production_inputs_match": true,
+  "frozen_test_source_sha256": "392b4f90bc43d3f85863bae6a3fda6dbd7e5dfededf5fa6a7a0d22a3d525ed98",
+  "all_ordinary_test_methods_and_shared_helpers_identical": true,
+  "only_changes_inside_unselected_calendar_case_and_its_private_helpers": true,
+  "frozen_full_test_source_preserved_privately": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/verified-regression-2026-11-20/compiled-source-v1/LocalTrackerFlowUITests.swift",
+  "scope": "Four selected matrix cases in source-v1 binaries; test file changed after launch only in the unselected native Calendar block. Not a full all-input c276412 build claim."
+}

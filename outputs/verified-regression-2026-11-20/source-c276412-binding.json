@@ -1,0 +1,14 @@
+{
+  "source_revision": "c2764128f33569b6f322c8e90405acc82a00b907",
+  "compiled_input_files": 240,
+  "all_compiled_input_hashes_match_revision": true,
+  "build_receipt": ".local/notification-permissions-2026-11-20/build-final-regression-v1-process.json",
+  "source_manifest": ".local/notification-permissions-2026-11-20/source-v11-sha256.json",
+  "exact_source_native_cases": [
+    "calendar-allowed-v6",
+    "notification-allowed-v4"
+  ],
+  "scope": "Build preceded the source commit; all compiled source/configuration file contents exactly match this immutable revision.",
+  "verified_utc": "2026-11-20T13:29:21.178699+00:00",
+  "ordinary_full_status_at_binding": "Not started; selected regular cleanup verification running first. No full-green claim."
+}
