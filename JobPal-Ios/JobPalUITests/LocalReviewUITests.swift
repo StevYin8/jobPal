@@ -25,10 +25,37 @@ final class LocalReviewUITests: XCTestCase {
         XCTAssertTrue(about.waitForExistence(timeout: 3))
         about.tap()
         XCTAssertTrue(app.images["JobPal · JoJo信笺伙伴"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["tracker.about.local.description"].label.contains("无需登录"))
+        XCTAssertFalse(app.staticTexts["AI 智能助手"].exists)
+        XCTAssertFalse(app.staticTexts["JD 智能匹配"].exists)
+        XCTAssertFalse(app.staticTexts["跨平台数据互联"].exists)
         let brand = XCTAttachment(screenshot: app.screenshot())
         brand.name = "approved-brand-about"; brand.lifetime = .keepAlways; add(brand)
         app.terminate(); app.launch()
         app.tabBars.buttons.element(boundBy: 2).tap()
         XCTAssertTrue(app.staticTexts["求职复盘"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAboutLocalCapabilitiesAtMaximumText() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        if app.buttons["onboarding.skip"].waitForExistence(timeout: 3) { app.buttons["onboarding.skip"].tap() }
+        app.tabBars.buttons["person.fill"].tap()
+        let about = app.staticTexts["关于我们"]
+        for _ in 0..<12 where !about.isHittable { app.swipeUp() }
+        XCTAssertTrue(about.isHittable); about.tap()
+        XCTAssertTrue(app.images["JobPal · JoJo信笺伙伴"].waitForExistence(timeout: 5))
+        let top = XCTAttachment(screenshot: app.screenshot())
+        top.name = "about-local-maximum-top"; top.lifetime = .keepAlways; add(top)
+        let backup = app.descendants(matching: .any).matching(identifier: "tracker.about.feature.externaldrive").firstMatch
+        for _ in 0..<20 where !backup.isHittable { app.swipeUp() }
+        XCTAssertTrue(backup.isHittable, "本地备份说明在最大字号下仍可滚动到达")
+        XCTAssertTrue(backup.label.contains("本地备份与恢复"))
+        let features = XCTAttachment(screenshot: app.screenshot())
+        features.name = "about-local-maximum-backup"; features.lifetime = .keepAlways; add(features)
     }
 }
