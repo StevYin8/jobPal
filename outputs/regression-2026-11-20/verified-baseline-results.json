@@ -1,0 +1,103 @@
+{
+  "product_revision": "141179c14b56414b605d0823d1e561b75adbf70a",
+  "original_eight": [
+    {
+      "test": "AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots()",
+      "result": "Passed",
+      "run": "full-v3"
+    },
+    {
+      "test": "AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots()",
+      "result": "Passed",
+      "run": "full-v3"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()",
+      "result": "Passed",
+      "run": "full-v3"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testIntentionSavesLocallyAndDiscardKeepsSavedVersion()",
+      "result": "Passed",
+      "run": "full-v3"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testInterviewStatusArchiveRestoreAndDelete()",
+      "result": "Passed",
+      "run": "full-v3"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()",
+      "result": "Passed",
+      "run": "full-v3"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+      "result": "Passed",
+      "run": "full-v3"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+      "result": "Passed",
+      "run": "full-v3"
+    }
+  ],
+  "visual_matrix": [
+    {
+      "device": "regular",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "result": "Passed",
+      "run": "full-v3"
+    },
+    {
+      "device": "regular",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "result": "Passed",
+      "run": "full-v3"
+    },
+    {
+      "device": "regular",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "result": "Passed",
+      "run": "full-v3"
+    },
+    {
+      "device": "regular",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "result": "Passed",
+      "run": "full-v3"
+    },
+    {
+      "device": "se",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "run": "se-query-retry-v1",
+      "result": "Passed"
+    },
+    {
+      "device": "se",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "run": "se-matrix-v2",
+      "result": "Passed"
+    },
+    {
+      "device": "se",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "run": "se-matrix-v2",
+      "result": "Passed"
+    },
+    {
+      "device": "se",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "run": "se-matrix-v2",
+      "result": "Passed"
+    }
+  ],
+  "single_clean_full_run": false,
+  "full_result": {
+    "passed": 203,
+    "failed": 1,
+    "skipped": 0
+  },
+  "failure_retest": "se-query-retry-v4: real pending QA mail import/ignore and light/dark empty-home actions passed (1/0/0), distinct from initial failure test version",
+  "excluded_sdk_tests": "Membership test plan is separate; paid transaction gates remain failed/unverified"
+}
