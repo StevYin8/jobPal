@@ -1,0 +1,9 @@
+{
+  "method": "public HTTPS GET, followed redirects, 15-second limit",
+  "statuses": {
+    "https://stevyin.com/jobpal/subscription": 200,
+    "https://stevyin.com/jobpal/terms": 200,
+    "https://stevyin.com/jobpal/privacy": 200
+  },
+  "content_reviewed": false
+}
