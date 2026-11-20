@@ -1,0 +1,10 @@
+{
+  "observed_utc": "2026-11-20T15:17:31.787000+00:00",
+  "source_revision": "10bafb2bd6d404e99ed973b974202aa8298ef0b1",
+  "terminal": false,
+  "failed_native_cases_so_far": [
+    "Test Case '-[JobPalUITests.LocalTrackerFlowUITests testBackupFileRoundTripRestoresDeletedRecord]' failed (80.119 seconds)."
+  ],
+  "source_files_still_exact": 293,
+  "scope": "Intermediate observation only. This full run cannot be called green; retain its eventual terminal result and diagnose backup preview."
+}

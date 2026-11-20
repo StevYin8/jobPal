@@ -1,0 +1,10 @@
+[
+  {
+    "test": "LocalRecoveryUITests/testRestoredResumeDarkMaximumTextPreview()",
+    "name": "recovery-restored-resume-dark-maximum-text-preview_0_BF018528-94FA-419D-9ABE-0CD173002306.png",
+    "sha256": "6e95f5c0f0cdc7c34d51969d9ca6c4b1a69ec69d416a67b28b9512abf767e5a5",
+    "file": "screenshots/resume-visual-v1/626DAA43-5574-478F-8BFE-A89655F77426.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/integrated-validation-2026-11-20/resume-visual-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/integrated-validation-2026-11-20/resume-visual-v1-attachments/626DAA43-5574-478F-8BFE-A89655F77426.png"
+  }
+]
