@@ -2332,3 +2332,5 @@
 "billing.verification.failed" = "Store entitlements could not be verified. Previously verified records were retained. Try restoring purchases again.";
 "billing.lifetime.active" = "Lifetime membership is active. No additional purchase is needed.";
 "billing.expiration" = "Current entitlement expires";
+
+"jojo.next.reminder.failed" = "Your action is saved, but one or more reminders could not be scheduled. Check notification permissions and edit the action to retry.";

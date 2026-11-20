@@ -21,6 +21,7 @@ class DataManager: ObservableObject {
     @Published var isSyncingFromServer: Bool = false
     @Published var pendingShareImports: [ShareImportItem] = []
     @Published var migrationRecoveryError: String?
+    @Published private(set) var nextActionReminderWarnings: [UUID: String] = [:]
     
     // StoreKit管理器
     @Published var storeKitManager: StoreKitManager!
@@ -201,12 +202,13 @@ class DataManager: ObservableObject {
         guard localReadErrors.isEmpty else { return }
         for job in jobs {
             guard var action = job.nextAction, action.dueAt != nil, !action.isCompleted else { continue }
-            NextActionNotificationManager.schedule(action, company: job.companyName, position: job.position) { [weak self] identifiers in
+            NextActionNotificationManager.schedule(action, company: job.companyName, position: job.position) { [weak self] result in
                 DispatchQueue.main.async {
                     guard let self,
                           let index = self.jobs.firstIndex(where: { $0.id == job.id }),
                           self.jobs[index].nextAction == action else { return }
-                    action.notificationIDs = identifiers
+                    action.notificationIDs = result.identifiers
+                    self.nextActionReminderWarnings[job.id] = result.warningKey
                     self.jobs[index].nextAction = action
                     self.saveJobs()
                 }
@@ -952,10 +954,11 @@ class DataManager: ObservableObject {
         catch { mailManager.reportCandidateFailure(); return false }
         if let action = job.nextAction, externalServicesEnabled {
             let jobID = job.id
-            NextActionNotificationManager.schedule(action, company: job.companyName, position: job.position) { [weak self] identifiers in
+            NextActionNotificationManager.schedule(action, company: job.companyName, position: job.position) { [weak self] result in
                 DispatchQueue.main.async {
-                    guard let self, let index = self.jobs.firstIndex(where: { $0.id == jobID }), self.jobs[index].nextAction?.id == action.id else { return }
-                    self.jobs[index].nextAction?.notificationIDs = identifiers
+                    guard let self, let index = self.jobs.firstIndex(where: { $0.id == jobID }), self.jobs[index].nextAction == action else { return }
+                    self.jobs[index].nextAction?.notificationIDs = result.identifiers
+                    self.nextActionReminderWarnings[jobID] = result.warningKey
                     self.saveJobs()
                 }
             }
@@ -1008,7 +1011,7 @@ class DataManager: ObservableObject {
         guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
         guard jobs[index].nextAction != action else { return }
         let previous = jobs[index].nextAction
-        if let old = previous { NextActionNotificationManager.cancel(old.notificationIDs) }
+        if let old = previous { NextActionNotificationManager.cancel(old) }
         jobs[index].nextAction = action
         jobs[index].nextActionID = action?.id
         let now = Date()
@@ -1021,13 +1024,15 @@ class DataManager: ObservableObject {
         ))
         touchJob(at: index)
         saveJobs()
-        guard var action else { return }
+        nextActionReminderWarnings.removeValue(forKey: jobID)
+        guard var action, externalServicesEnabled else { return }
         let company = jobs[index].companyName
         let position = jobs[index].position
-        NextActionNotificationManager.schedule(action, company: company, position: position) { [weak self] identifiers in
+        NextActionNotificationManager.schedule(action, company: company, position: position) { [weak self] result in
             DispatchQueue.main.async {
                 guard let self, let jobIndex = self.jobs.firstIndex(where: { $0.id == jobID }), self.jobs[jobIndex].nextAction == action else { return }
-                action.notificationIDs = identifiers
+                action.notificationIDs = result.identifiers
+                self.nextActionReminderWarnings[jobID] = result.warningKey
                 self.jobs[jobIndex].nextAction = action
                 self.saveJobs()
             }
@@ -1077,7 +1082,8 @@ class DataManager: ObservableObject {
         guard localReadErrors.isEmpty else { return }
         // 获取要删除的职位用于同步
         let jobToDelete = jobs.first { $0.id == id }
-        NextActionNotificationManager.cancel(jobToDelete?.nextAction?.notificationIDs ?? [])
+        if let action = jobToDelete?.nextAction { NextActionNotificationManager.cancel(action) }
+        nextActionReminderWarnings.removeValue(forKey: id)
         
         // 删除相关面试
         let interviewsToDelete = interviews.filter { $0.jobId == id }
@@ -2386,7 +2392,7 @@ class DataManager: ObservableObject {
         }
         for job in jobs {
             if let action = job.nextAction, restoredJobs.first(where: { $0.id == job.id })?.nextAction != action {
-                NextActionNotificationManager.cancel(action.notificationIDs)
+                NextActionNotificationManager.cancel(action)
             }
         }
         for (key, value) in values { defaults.set(value, forKey: key) }

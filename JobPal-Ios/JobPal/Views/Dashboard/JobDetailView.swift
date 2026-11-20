@@ -103,6 +103,10 @@ struct JobDetailView: View {
                             }
                         }
                     }
+                    if let warning = dataManager.nextActionReminderWarnings[job.id] {
+                        Text(warning.localized).font(.footnote).foregroundStyle(Color.secondaryText)
+                            .accessibilityIdentifier("tracker.next.reminder.warning")
+                    }
                     if !job.isArchived {
                         Button((job.nextAction == nil ? "jojo.detail.next.add" : "jojo.detail.next.edit").localized) { showingNextAction = true }
                             .accessibilityIdentifier("tracker.detail.nextAction")

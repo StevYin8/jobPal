@@ -887,19 +887,10 @@ class StoreKitManager: NSObject, ObservableObject {
     
     // MARK: - 状态刷新和验证方法
     
-    /// 强制刷新订阅状态（清除缓存并重新获取）
+    /// 重新读取系统权益；校验失败时保留最近一次已验证结果。
     func forceRefreshSubscriptionStatus() async {
         print("🔄 开始强制刷新订阅状态")
         
-        // 清除本地缓存
-        await MainActor.run {
-            self.purchasedProductIDs.removeAll()
-        }
-        
-        // 等待短暂时间让StoreKit状态稳定
-        try? await Task.sleep(nanoseconds: 500_000_000) // 0.5秒
-        
-        // 重新获取最新状态
         await updatePurchasedProducts(forceRefresh: true)
         
         print("✅ 强制刷新订阅状态完成")

@@ -35,6 +35,7 @@ struct WorkflowManagementView: View {
                                 .font(.caption).foregroundColor(.secondary).lineLimit(2)
                         }
                     }
+                    .accessibilityIdentifier("tracker.workflow.row." + workflow.id.uuidString)
                     .swipeActions {
                         Button(role: .destructive) { deleting = workflow } label: {
                             Label("common.delete".localized, systemImage: "trash")
@@ -123,11 +124,13 @@ private struct WorkflowEditorView: View {
             }
             Section("workflow.name".localized) {
                 TextField("workflow.name.placeholder".localized, text: $draft.name)
+                    .accessibilityIdentifier("tracker.workflow.name")
             }
             Section("workflow.stages".localized) {
                 ForEach($draft.stages) { $stage in
                     VStack(alignment: .leading, spacing: 8) {
                         TextField("workflow.stage.name".localized, text: $stage.name)
+                            .accessibilityIdentifier("tracker.workflow.stage.name." + stage.id.uuidString)
                         Picker("workflow.stage.status".localized, selection: $stage.legacyStatus) {
                             ForEach(JobStatus.allCases, id: \.self) { status in
                                 Text(status.displayName).tag(status)
@@ -144,6 +147,7 @@ private struct WorkflowEditorView: View {
                         order: draft.stages.count
                     ))
                 } label: { Label("workflow.stage.add".localized, systemImage: "plus.circle") }
+                .accessibilityIdentifier("tracker.workflow.stage.add")
             }
         }
         .navigationTitle("workflow.editor.title".localized)

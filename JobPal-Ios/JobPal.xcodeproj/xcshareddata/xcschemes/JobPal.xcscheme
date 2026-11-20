@@ -29,30 +29,12 @@
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES"
       shouldAutocreateTestPlan = "YES">
-      <Testables>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "EA276E572DACEF15008A8EF2"
-               BuildableName = "JobPalTests.xctest"
-               BlueprintName = "JobPalTests"
-               ReferencedContainer = "container:JobPal.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "EA276E612DACEF15008A8EF2"
-               BuildableName = "JobPalUITests.xctest"
-               BlueprintName = "JobPalUITests"
-               ReferencedContainer = "container:JobPal.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-      </Testables>
+      <TestPlans>
+         <TestPlanReference reference="container:Regression.xctestplan" default="YES">
+         </TestPlanReference>
+         <TestPlanReference reference="container:Membership.xctestplan" default="NO">
+         </TestPlanReference>
+      </TestPlans>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"

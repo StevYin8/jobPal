@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B20A20261120000100000001 /* Configuration.storekit in Resources */ = {isa = PBXBuildFile; fileRef = B20A20261120000100000002 /* Configuration.storekit */; };
 		EA276E762DACEF29008A8EF2 /* dev.md in Resources */ = {isa = PBXBuildFile; fileRef = EA276E752DACEF22008A8EF2 /* dev.md */; };
 		F10000102F00000100000001 /* JobPalShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F10000112F00000100000001 /* JobPalShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -50,6 +51,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B20A20261120000100000002 /* Configuration.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = JobPal/Configuration.storekit; sourceTree = SOURCE_ROOT; };
 		EA276E4B2DACEF13008A8EF2 /* JobPal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JobPal.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EA276E582DACEF15008A8EF2 /* JobPalTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JobPalTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EA276E622DACEF15008A8EF2 /* JobPalUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JobPalUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -349,6 +351,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B20A20261120000100000001 /* Configuration.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

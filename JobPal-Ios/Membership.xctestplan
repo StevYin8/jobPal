@@ -1,0 +1,46 @@
+{
+  "configurations": [
+    {
+      "id": "A79F1AC7-31F6-43CA-A329-C874148DC8DD",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "storeKitConfiguration": {
+      "identifier": "JobPal/Configuration.storekit"
+    },
+    "targetForVariableExpansion": {
+      "containerPath": "container:JobPal.xcodeproj",
+      "identifier": "EA276E4A2DACEF13008A8EF2",
+      "name": "JobPal"
+    }
+  },
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E572DACEF15008A8EF2",
+        "name": "JobPalTests"
+      },
+      "selectedTests": [
+        "StoreKitTransactionTests/testLocalSDKPurchaseCancellationPendingApprovalRestoreAndRevocation()"
+      ]
+    },
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "LocalTrackerFlowUITests/testLocalStoreKitCatalogFailureRetryPurchaseFailureAndPending()",
+        "LocalTrackerFlowUITests/testLocalStoreKitNativePurchaseCanBeCancelled()",
+        "LocalTrackerFlowUITests/testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft()"
+      ]
+    }
+  ],
+  "version": 1
+}

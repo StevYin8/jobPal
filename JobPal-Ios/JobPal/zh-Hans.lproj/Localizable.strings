@@ -2330,3 +2330,5 @@
 "billing.verification.failed" = "无法验证商店权益，未替换上次已验证记录。请重试恢复购买。";
 "billing.lifetime.active" = "已拥有终身权益，无需再次购买。";
 "billing.expiration" = "当前权益到期时间";
+
+"jojo.next.reminder.failed" = "行动已保存，但部分提醒未能安排。请检查通知权限，编辑行动后重试。";
