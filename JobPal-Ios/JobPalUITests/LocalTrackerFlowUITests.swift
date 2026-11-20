@@ -1019,6 +1019,62 @@ final class LocalTrackerFlowUITests: XCTestCase {
     }
 
     @MainActor
+    func testMembershipCatalogDefaultTextCanRetryAndCloseWithoutPurchase() {
+        membershipCatalog(large: false)
+    }
+
+    @MainActor
+    func testMembershipCatalogMaximumTextCanRetryAndCloseWithoutPurchase() {
+        membershipCatalog(large: true)
+    }
+
+    @MainActor
+    private func membershipCatalog(large: Bool) {
+        let app = launchLocalApp(contentSize: large ? "UICTContentSizeCategoryAccessibilityXXXL" : nil)
+        selectTab(app, identifier: "person.fill")
+        let workflow = app.buttons["自定义求职流程"]
+        scrollTo(app, element: workflow, fromTop: true); workflow.tap()
+        let add = app.buttons["tracker.workflow.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5)); add.tap()
+        let close = app.buttons["tracker.billing.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "Use the actual free-account upgrade entry; do not inject membership")
+        let loading = app.descendants(matching: .any).matching(identifier: "tracker.billing.loading").firstMatch
+        let end = Date().addingTimeInterval(30)
+        while loading.exists && Date() < end { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertFalse(loading.exists, "Product loading needs a bounded failure state")
+        let ids = ["monthly", "quarterly", "yearly", "lifetime"].map { "com.jobpal." + $0 + ".pro" }
+        var available = 0
+        for id in ids {
+            let row = app.buttons["tracker.billing.plan." + id]
+            scrollTo(app, element: row)
+            let price = app.staticTexts["tracker.billing.price." + id]
+            XCTAssertFalse(price.label.isEmpty)
+            if price.label == "暂不可购买" { XCTAssertFalse(row.isEnabled) }
+            else {
+                XCTAssertTrue(row.isEnabled)
+                available += 1
+                row.tap()
+            }
+        }
+        let purchase = app.buttons["tracker.billing.purchase"]
+        scrollTo(app, element: purchase)
+        if available == 0 { XCTAssertFalse(purchase.isEnabled) }
+        capture(app, name: "membership-" + (large ? "maximum" : "default") + "-catalog")
+        let retry = app.buttons["tracker.billing.retry"]
+        if retry.exists {
+            scrollTo(app, element: retry); retry.tap()
+            let deadline = Date().addingTimeInterval(30)
+            while loading.exists && Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
+            XCTAssertFalse(loading.exists)
+        }
+        scrollTo(app, element: app.buttons["tracker.billing.manage"])
+        XCTAssertTrue(app.buttons["tracker.billing.restore"].exists)
+        capture(app, name: "membership-" + (large ? "maximum" : "default") + "-actions")
+        XCTAssertTrue(close.isHittable); close.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testReviewPeriodsDrillThroughRealDatedAndArchivedRecords() {
         reviewPeriodsDrillThrough(large: false)
     }

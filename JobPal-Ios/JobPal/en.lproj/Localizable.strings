@@ -2307,3 +2307,28 @@
 "workflow.delete.message" = "Linked jobs will use built-in workflows. Their current stages, interviews, attachments and history will be preserved.";
 "workflow.discard.title" = "Discard unsaved workflow changes?";
 "workflow.discard.action" = "Discard changes";
+
+// Membership store feedback
+"billing.loading" = "Loading store products…";
+"billing.products.unavailable" = "No products are currently available from the store. Try again later.";
+"billing.products.failed" = "Store products could not be loaded. Check your connection and try again.";
+"billing.product.unavailable" = "Currently unavailable";
+"billing.retry" = "Retry loading products";
+"billing.features" = "Pro adds record capacity and custom workflows. Local backup is free. AI generation and automatic cloud sync are not available in this version.";
+"billing.free.limits" = "Free: %d active jobs, %d interviews per job, %d resume.";
+"billing.membership.active" = "Membership is active. Restore purchases to recheck store entitlements.";
+"billing.purchase.explanation" = "Prices and periods come from current store products. Confirm purchases in the system sheet. A lifetime purchase does not automatically refund or cancel an existing subscription; check it in system subscription management.";
+"billing.purchase.confirmed" = "The store transaction was confirmed. Entitlements follow the latest store records; use Restore Purchases to recheck.";
+"billing.purchase.pending" = "The purchase is awaiting approval or processing. New entitlements are not confirmed yet. Check again later.";
+"billing.restore.active" = "Current active store membership was restored.";
+"billing.manage" = "Open system subscription management";
+"billing.manage.unavailable" = "Subscription management could not be opened. Try again or view subscriptions in system settings.";
+"billing.redeem.account" = "A redemption code requires an existing signed-in account. This local version does not provide sign-in. Existing account entitlements are preserved; contact your redemption provider for help.";
+"billing.period.days" = "Every %d day(s)";
+"billing.period.weeks" = "Every %d week(s)";
+"billing.period.months" = "Every %d month(s)";
+"billing.period.years" = "Every %d year(s)";
+"billing.period.store" = "Period as confirmed by the store";
+"billing.verification.failed" = "Store entitlements could not be verified. Previously verified records were retained. Try restoring purchases again.";
+"billing.lifetime.active" = "Lifetime membership is active. No additional purchase is needed.";
+"billing.expiration" = "Current entitlement expires";

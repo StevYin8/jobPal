@@ -15,6 +15,11 @@ class StoreKitManager: NSObject, ObservableObject {
     @Published var isPurchasing = false
     @Published var isLoading = false
     @Published var errorMessage: String?
+    enum PurchaseOutcome { case none, purchased, cancelled, pending, failed }
+    @Published private(set) var purchaseOutcome: PurchaseOutcome = .none
+    @Published private(set) var productLoadError: String?
+    private var productRequestID: UUID?
+    func clearPurchaseOutcome() { purchaseOutcome = .none; errorMessage = nil }
     
     // MARK: - Product IDs
     // 注意：这里使用你要求的Product ID，但通常应该与Bundle Identifier匹配
@@ -62,14 +67,27 @@ class StoreKitManager: NSObject, ObservableObject {
     
     // MARK: - Product Loading
     func loadProducts() async {
+        guard !isLoading else { return }
         isLoading = true
-        errorMessage = nil
+        productLoadError = nil
+        let requestID = UUID()
+        productRequestID = requestID
+        let timeout = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 20_000_000_000)
+            guard !Task.isCancelled, let self, self.productRequestID == requestID else { return }
+            self.productRequestID = nil
+            self.isLoading = false
+            self.productLoadError = "billing.products.failed".localized
+        }
+        defer { timeout.cancel() }
         
         os_log("开始加载产品, 请求数量: %d", log: storeKitLog, type: .info, productIDs.count)
         os_log("请求的产品IDs: %{public}@", log: storeKitLog, type: .info, productIDs.map { $0 }.joined(separator: ", "))
         
         do {
             let products = try await Product.products(for: productIDs)
+            guard productRequestID == requestID else { return }
+            productRequestID = nil
             
             // 检查缺失的产品
             let loadedIDs = Set(products.map { $0.id })
@@ -78,6 +96,7 @@ class StoreKitManager: NSObject, ObservableObject {
             await MainActor.run {
                 self.products = products.sorted { $0.displayPrice < $1.displayPrice }
                 self.isLoading = false
+                if products.isEmpty { self.productLoadError = "billing.products.unavailable".localized }
             }
             
             os_log("成功加载 %d/%d 个产品", log: storeKitLog, type: .info, products.count, productIDs.count)
@@ -91,8 +110,11 @@ class StoreKitManager: NSObject, ObservableObject {
             }
             
         } catch {
+            guard productRequestID == requestID else { return }
+            productRequestID = nil
             await MainActor.run {
                 self.errorMessage = "加载产品失败: \(error.localizedDescription)"
+                self.productLoadError = "billing.products.failed".localized
                 self.isLoading = false
             }
             os_log("加载产品失败: %{public}@", log: storeKitLog, type: .error, error.localizedDescription)
@@ -102,6 +124,8 @@ class StoreKitManager: NSObject, ObservableObject {
     
     // MARK: - Purchase
     func purchase(_ product: Product) async -> Bool {
+        guard !isPurchasing else { return false }
+        purchaseOutcome = .none
         isPurchasing = true
         errorMessage = nil
         
@@ -129,6 +153,7 @@ class StoreKitManager: NSObject, ObservableObject {
                 }
                 
                 print("购买成功: \(product.displayName)")
+                purchaseOutcome = .purchased
                 return true
                 
             case .userCancelled:
@@ -136,12 +161,14 @@ class StoreKitManager: NSObject, ObservableObject {
                     self.isPurchasing = false
                 }
                 print("用户取消购买")
+                purchaseOutcome = .cancelled
                 return false
                 
             case .pending:
                 await MainActor.run {
                     self.isPurchasing = false
-                    self.errorMessage = "购买待处理，请稍后查看"
+                    self.errorMessage = "billing.purchase.pending".localized
+                    self.purchaseOutcome = .pending
                 }
                 print("购买待处理")
                 return false
@@ -150,6 +177,7 @@ class StoreKitManager: NSObject, ObservableObject {
                 await MainActor.run {
                     self.isPurchasing = false
                     self.errorMessage = "未知购买结果"
+                    self.purchaseOutcome = .failed
                 }
                 return false
             }
@@ -158,6 +186,7 @@ class StoreKitManager: NSObject, ObservableObject {
             await MainActor.run {
                 self.isPurchasing = false
                 self.errorMessage = "购买失败: \(error.localizedDescription)"
+                self.purchaseOutcome = .failed
             }
             print("购买失败: \(error)")
             return false
@@ -170,7 +199,7 @@ class StoreKitManager: NSObject, ObservableObject {
         
         do {
             try await AppStore.sync()
-            await updatePurchasedProducts()
+            guard await updatePurchasedProducts() else { return false }
             
             // 恢复后同步到服务器
             await syncPurchasesToServer()
@@ -198,17 +227,13 @@ class StoreKitManager: NSObject, ObservableObject {
     }
     
     // MARK: - Update Purchased Products
-    func updatePurchasedProducts(forceRefresh: Bool = false) async {
+    @discardableResult
+    func updatePurchasedProducts(forceRefresh: Bool = false) async -> Bool {
         var purchasedIDs: Set<String> = []
+        var verificationFailed = false
         
         print("=== updatePurchasedProducts 开始更新 (forceRefresh: \(forceRefresh)) ===")
         
-        if forceRefresh {
-            print("🔄 强制刷新模式：清除本地缓存")
-            await MainActor.run {
-                self.purchasedProductIDs.removeAll()
-            }
-        }
         
         for await result in Transaction.currentEntitlements {
             do {
@@ -232,7 +257,12 @@ class StoreKitManager: NSObject, ObservableObject {
                 
             } catch {
                 print("验证交易失败: \(error)")
+                verificationFailed = true
             }
+        }
+        guard !verificationFailed else {
+            errorMessage = "billing.verification.failed".localized
+            return false
         }
         
         await MainActor.run {
@@ -241,6 +271,7 @@ class StoreKitManager: NSObject, ObservableObject {
         
         print("已购买的产品: \(purchasedIDs)")
         print("=== updatePurchasedProducts 更新完成 ===")
+        return true
     }
     
     // MARK: - Transaction Listener

@@ -2305,3 +2305,28 @@
 "workflow.delete.message" = "关联职位将改用内置流程，当前阶段、面试、附件和历史记录会保留。";
 "workflow.discard.title" = "放弃未保存的流程修改？";
 "workflow.discard.action" = "放弃修改";
+
+// Membership store feedback
+"billing.loading" = "正在读取商店商品…";
+"billing.products.unavailable" = "商店暂未返回可购买商品，请稍后重试。";
+"billing.products.failed" = "无法读取商店商品，请检查连接后重试。";
+"billing.product.unavailable" = "暂不可购买";
+"billing.retry" = "重试读取商品";
+"billing.features" = "Pro 提供更多记录容量与自定义流程；本地备份免费。当前版本不提供 AI 生成或自动云端同步。";
+"billing.free.limits" = "免费版：%d 个未归档职位，每职位 %d 场面试，%d 份简历。";
+"billing.membership.active" = "已有会员权益；恢复购买可重新核对商店记录。";
+"billing.purchase.explanation" = "价格及周期来自当前商店商品，购买需在系统确认。终身购买不会自动退款或取消原自动续订；请在系统订阅管理中检查旧订阅。";
+"billing.purchase.confirmed" = "商店交易已确认。权益以最新商店记录为准，可通过恢复购买重新核对。";
+"billing.purchase.pending" = "购买正在等待批准或处理，尚未确认新权益，请稍后查看。";
+"billing.restore.active" = "已恢复当前有效的商店会员权益。";
+"billing.manage" = "打开系统订阅管理";
+"billing.manage.unavailable" = "暂时无法打开订阅管理，请重试或前往系统设置查看订阅。";
+"billing.redeem.account" = "兑换码需要已有账号登录状态。当前本地版本未提供登录入口；已有账号权益不会因此被清除，请联系原兑换渠道处理。";
+"billing.period.days" = "每 %d 天";
+"billing.period.weeks" = "每 %d 周";
+"billing.period.months" = "每 %d 个月";
+"billing.period.years" = "每 %d 年";
+"billing.period.store" = "周期以商店确认为准";
+"billing.verification.failed" = "无法验证商店权益，未替换上次已验证记录。请重试恢复购买。";
+"billing.lifetime.active" = "已拥有终身权益，无需再次购买。";
+"billing.expiration" = "当前权益到期时间";
