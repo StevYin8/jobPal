@@ -74,6 +74,12 @@ struct PendingMailCandidatesView: View {
             CandidateConfirmationView(candidate: candidate)
                 .environmentObject(dataManager)
         }
+        .alert("common.error".localized, isPresented: Binding(
+            get: { manager.candidateActionError != nil && editingCandidate == nil },
+            set: { if !$0 { manager.dismissCandidateActionError() } }
+        )) {
+            Button("common.ok".localized) { manager.dismissCandidateActionError() }
+        } message: { Text(manager.candidateActionError ?? "") }
     }
 
     private var emptySubtitle: String {
@@ -92,6 +98,7 @@ struct PendingMailCandidatesView: View {
 private struct CandidateConfirmationView: View {
     @EnvironmentObject private var dataManager: DataManager
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var manager = MailTrackingManager.shared
     var candidate: PendingMailCandidate
     @State private var selectedJobID: UUID?
     @State private var company: String
@@ -143,6 +150,12 @@ private struct CandidateConfirmationView: View {
                 }
             }
         }
+        .alert("common.error".localized, isPresented: Binding(
+            get: { manager.candidateActionError != nil },
+            set: { if !$0 { manager.dismissCandidateActionError() } }
+        )) {
+            Button("common.ok".localized) { manager.dismissCandidateActionError() }
+        } message: { Text(manager.candidateActionError ?? "") }
     }
 
     private var candidateEventTypes: [ApplicationEventType] {

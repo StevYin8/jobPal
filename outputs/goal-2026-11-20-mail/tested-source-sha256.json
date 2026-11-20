@@ -1,0 +1,9 @@
+{
+  "JobPal-Ios/JobPal/Services/DataManager.swift": "f022563cb49366ad070ba60c4d0d777b9d70aa5a126589fa8a4df5f51b234e13",
+  "JobPal-Ios/JobPal/Services/MailSecurity.swift": "616854bcd080af68db38ba817ff021b3af77d3573feb9d98fd2b3f247dea806f",
+  "JobPal-Ios/JobPal/Services/MailTrackingManager.swift": "18a6f4daff88475435fa79c8880a643962c4ce4122b0e2aff08295976a318985",
+  "JobPal-Ios/JobPal/Views/Dashboard/PendingMailCandidatesView.swift": "11088f5904aefc758ea9b1ac36bf5d9eb97f9ac7bc8485a5edd630746ff1442e",
+  "JobPal-Ios/JobPal/en.lproj/Localizable.strings": "53e235d824991ed3c5374a50cf5f54517827dd9b90b34f93425241173c133823",
+  "JobPal-Ios/JobPal/zh-Hans.lproj/Localizable.strings": "55e0377d6dd7b18c5ccb646118e22ddc12126ad088affb15685c5f9dc3270115",
+  "JobPal-Ios/JobPalTests/MailCandidatePersistenceTests.swift": "a4f2b59e05b33a879c8048b3d2ea6fe6ab67630efeec66635fcc8d0c748fc963"
+}
