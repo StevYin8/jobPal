@@ -1,0 +1,28 @@
+{
+  "base_commit": "c2764128f33569b6f322c8e90405acc82a00b907",
+  "source_manifest": "source-c276412-sha256.json",
+  "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/verified-regression-2026-11-20/regular-full-v2.xcresult",
+  "build_command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test-without-building",
+    "-project",
+    "JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "Regression",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/DerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/verified-regression-2026-11-20/regular-full-v2.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "working_files_changed_since_compile": [],
+  "scope": "Complete ordinary Regression plan, no only-testing or command-line skips. All 240 compiled input contents match c276412. Four SDK plus two opposing Calendar and two opposing notification permission cases use explicit independent plans; not counted as ordinary passes."
+}

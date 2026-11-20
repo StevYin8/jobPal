@@ -1,0 +1,35 @@
+{
+  "source_revision": "c2764128f33569b6f322c8e90405acc82a00b907",
+  "method": "Manually viewed these four unmodified native screenshots.",
+  "checked": [
+    {
+      "file": "screenshots/regular-full-v2/78EC37A7-CC9A-4F67-9EC4-BF7345F29EAB.png",
+      "sha256": "6aeaee7b97189f54d6688e9a0ca973fe38a518a30d5123af06bef791ff24e693",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-three-saved-review_0_87BB4D0E-94DA-453B-A4A9-9232C0015F2D.png",
+      "observation": "Light/default review displays actual three saved records, date range and honest no-application guidance."
+    },
+    {
+      "file": "screenshots/regular-full-v2/F3ADF9FE-C526-4FF2-9CDE-ECC6F9767AA3.png",
+      "sha256": "dce59d80fc6ac77cbb03d734ddceab6ddcd0d23af2b47a9e8a31ce90c95ff717",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-three-saved-review_0_2CFF6BB9-960A-448B-B6A6-582BC277E540.png",
+      "observation": "Dark/maximum review wraps dates and actual saved count; later sections continue by scrolling."
+    },
+    {
+      "file": "screenshots/regular-full-v2/4A053429-32C1-4CF7-9F08-4A2B1BF43FAE.png",
+      "sha256": "082e7adc15c5ffac923036f93d2a4a47956e41ba176edff8a17125845f8f11e5",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-interview-editor_0_72BBE552-E0CB-44E4-B99C-395C8CE5B508.png",
+      "observation": "Light/maximum Add Interview keeps Cancel and Save separate and long company/role vertically readable."
+    },
+    {
+      "file": "screenshots/regular-full-v2/4D5F75A5-B581-41E1-B43E-D5BC8BB10200.png",
+      "sha256": "e1adce744cd2b292600e4c1f63d796f3f15795b93735714b4af7c29669a191a8",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-stage-draft_0_A40D0576-C2EC-4AC0-A816-BFE37C568465.png",
+      "observation": "Dark/maximum stage draft keeps Cancel and Save separate; stage choices scroll horizontally and help text wraps."
+    }
+  ],
+  "limits": "Four selected frames only; automated matrix eight cases passed across regular and SE. This is not every-frame, real-device or full VoiceOver approval."
+}
