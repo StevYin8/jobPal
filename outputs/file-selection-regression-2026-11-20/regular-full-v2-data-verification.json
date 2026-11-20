@@ -1,0 +1,12 @@
+{
+  "device": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+  "native_result": "209/0/0",
+  "remaining_owned_matrix_jobs": 3,
+  "remaining_owned_deadline_cancel_job": 1,
+  "unique_job_ids": 4,
+  "saved_interviews": 1,
+  "resumes": 0,
+  "preexisting_document_count": 78,
+  "all_preexisting_document_bytes_equal": true,
+  "scope": "Only guarded owned QA rows changed through actual native UI; expected final matrix jobs plus final deadline-cancel job remain. No main App uninstall/reset/direct success-state input."
+}
