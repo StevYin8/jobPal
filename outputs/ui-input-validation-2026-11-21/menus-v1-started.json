@@ -1,0 +1,28 @@
+{
+  "started_utc": "2026-11-21T09:55:57.525398+00:00",
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageProject/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "LocalMenus",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageDerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/menus-v1.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "source_manifest": "menus-v1-source-sha256.json",
+  "scope": "Two new native UI lifecycle baseline cases; all214 App files match6fce; no action retries or data injection."
+}

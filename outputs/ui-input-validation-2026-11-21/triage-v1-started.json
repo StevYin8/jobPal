@@ -1,0 +1,29 @@
+{
+  "started_utc": "2026-11-21T08:57:31.135245+00:00",
+  "parent_pid": 68412,
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageProject/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "LocalTriage",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=2484E5A9-FDD9-45AE-832A-7819762FFF50",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageDerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/triage-v1.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "source_manifest": "triage-v1-source-sha256.json",
+  "scope": "Two native UI cases in private project; all214 App files equal current6fcebd0a. New exact filename precondition and real period-selection wait; all original persistence and exact-file gates retained."
+}

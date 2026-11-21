@@ -37,6 +37,8 @@ final class LocalReviewLanguageUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
             let picker = app.segmentedControls["tracker.review.period"]
             XCTAssertTrue(picker.buttons[period].exists); picker.buttons[period].tap()
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: picker.buttons[period])
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed)
             XCTAssertTrue(picker.buttons[period].isSelected)
         }
         languagePage()

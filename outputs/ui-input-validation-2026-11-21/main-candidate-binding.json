@@ -1,0 +1,11 @@
+{
+  "base_HEAD": "6fcebd0a453e8e7313fae2892e2aabe542b944cd",
+  "changed_project_inputs": [
+    "JobPal-Ios/JobPalUITests/LocalReviewLanguageUITests.swift",
+    "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift"
+  ],
+  "App214_identical": true,
+  "approved_logo_files_unchanged": 6,
+  "full_regression_required": true,
+  "critical307_manifest_verified_before_menu_candidate": true
+}

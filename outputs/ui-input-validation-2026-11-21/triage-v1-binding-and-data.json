@@ -1,0 +1,15 @@
+{
+  "verified_utc": "2026-11-21T09:07:51.094951+00:00",
+  "device": "2484E5A9-FDD9-45AE-832A-7819762FFF50",
+  "old_jobs": 6,
+  "after_jobs": 6,
+  "all_old_job_fields_preserved": true,
+  "old_document_files": 12,
+  "all_document_hashes_equal": true,
+  "language_semantic_selection_restored": "system",
+  "language_preference_key_before_present": false,
+  "language_preference_after": "system",
+  "preferences_not_claimed_byte_identical": true,
+  "App214_identical_to_main_6fcebd0a": true,
+  "scope": "Independent two-case UI proof, not a complete Regression result. Only candidate test input/real-state wait changes; no product/data injection. Missing language key defaults to system in LanguageManager.init; teardown made explicit system selection."
+}

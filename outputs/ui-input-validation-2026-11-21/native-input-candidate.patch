@@ -1,0 +1,26 @@
+--- a/JobPal-Ios/JobPalUITests/LocalReviewLanguageUITests.swift
++++ b/JobPal-Ios/JobPalUITests/LocalReviewLanguageUITests.swift
+@@ -37,6 +37,8 @@
+             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
+             let picker = app.segmentedControls["tracker.review.period"]
+             XCTAssertTrue(picker.buttons[period].exists); picker.buttons[period].tap()
++            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: picker.buttons[period])
++            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed)
+             XCTAssertTrue(picker.buttons[period].isSelected)
+         }
+         languagePage()
+--- a/JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift
++++ b/JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift
+@@ -419,8 +419,10 @@
+             filename.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+         }
+         XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "文件名输入应取得键盘焦点")
+-        let initial = filename.value as? String ?? ""
+-        filename.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: initial.count) + uniqueFilename)
++        replaceInput(filename, with: uniqueFilename)
++        let exactName = XCTNSPredicateExpectation(
++            predicate: NSPredicate(format: "value == %@ OR value == %@", uniqueFilename, uniqueFilename + ".json"), object: filename)
++        XCTAssertEqual(XCTWaiter.wait(for: [exactName], timeout: 5), .completed, "The complete native filename must match before saving")
+         let saveFile = app.buttons.matching(NSPredicate(format: "label IN %@", ["保存", "Save"])).firstMatch
+         XCTAssertTrue(saveFile.isEnabled)
+         capture(app, name: "backup-export-before-save")
