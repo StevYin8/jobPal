@@ -1,0 +1,28 @@
+{
+  "prepared_utc": "2026-11-21T08:25:00.801782+00:00",
+  "HEAD": "7fa542cc3f035f9db1c2d5873a52a9ae3bb8fc92",
+  "command": [
+    "xcrun",
+    "xcodebuild",
+    "test",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "NextActionDenied",
+    "-destination",
+    "platform=iOS Simulator,id=AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/manual-store-validation-2026-11-21/DerivedData/JobPal-cbgfnsgdabpjdbbasbkzkosuzscv",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/manual-settings-validation-2026-11-21/notification-route-v1.xcresult",
+    "-parallel-testing-enabled",
+    "NO"
+  ],
+  "source_manifest": "outputs/ide-store-validation-2026-11-21/ide-sdk-v1-source-sha256.json",
+  "changed_source_paths": [],
+  "reason": "New native observation: target switch actually exists via manual Settings Apps JobPal Notifications route and is off. Returned Settings to root before this strict original test; do not preposition desired page. No permission toggle or assertion changes.",
+  "manual_App_observation": "CUA did not expose App AX elements or show response to one row click. Process43191 sample is in event-loop wait; this does not establish a product hang.",
+  "screenshot_export": "simctl io screenshot rejected Extra write EPERM; no claimed saved PNG."
+}

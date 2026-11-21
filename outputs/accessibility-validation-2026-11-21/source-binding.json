@@ -1,0 +1,14 @@
+{
+  "base_HEAD": "7fa542cc3f035f9db1c2d5873a52a9ae3bb8fc92",
+  "App_files": 214,
+  "App_changed_paths": [
+    "JobPal-Ios/JobPal/Views/Analytics/LocalReviewView.swift",
+    "JobPal-Ios/JobPal/Views/Profile/JoJoProfileView.swift"
+  ],
+  "other_App_files_equal_base": 212,
+  "protected_Logo6_equal_0593a4c": true,
+  "existing_test_bodies_unchanged": true,
+  "Regression_only_additional_skip": "LocalAccessibilityUITests",
+  "shared_scheme_only_additional_plan": "LocalAccessibility.xctestplan",
+  "scope": "Old ordinary209/8-cell evidence belongs to a4f50eba. Two header-style changes require refreshed regression/matrix; native audit0/3 is separate and remains failed."
+}
