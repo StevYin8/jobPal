@@ -25,6 +25,12 @@ final class LocalReviewLanguageUITests: XCTestCase {
         func choose(_ id: String) {
             let button = app.buttons[id]
             XCTAssertTrue(button.waitForExistence(timeout: 5)); button.tap()
+            // Check before any tab navigation can refresh the tab item titles.
+            if id == "tracker.language.en" {
+                tabTitles(["Home", "Mail", "Analytics", "Profile"], name: "tabs-english-immediately-after-switch")
+            } else if id == "tracker.language.zh-Hans" {
+                tabTitles(["首页", "邮件", "数据", "我的"], name: "tabs-chinese-immediately-after-switch")
+            }
             // Language changes rebuild the tab navigation. Reopen the real
             // settings page before checking the saved selection.
             languagePage()
@@ -40,6 +46,20 @@ final class LocalReviewLanguageUITests: XCTestCase {
             let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: picker.buttons[period])
             XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed)
             XCTAssertTrue(picker.buttons[period].isSelected)
+        }
+        func tabTitles(_ expected: [String], name: String) {
+            let image = XCTAttachment(screenshot: app.screenshot())
+            image.name = name; image.lifetime = .keepAlways; add(image)
+            let tree = XCTAttachment(string: app.tabBars.debugDescription)
+            tree.name = name + "-native-tab-labels"; tree.lifetime = .keepAlways; add(tree)
+            for (identifier, title) in zip(["house.fill", "envelope.fill", "chart.pie.fill", "person.fill"], expected) {
+                let tab = app.trackerTab(identifier)
+                XCTAssertTrue(tab.waitForExistence(timeout: 5))
+                let translated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", title), object: tab)
+                XCTAssertEqual(XCTWaiter.wait(for: [translated], timeout: 5), .completed,
+                               "The visible tab title must change to \(title) without relaunching")
+                XCTAssertEqual(tab.label, title)
+            }
         }
         languagePage()
         guard let original = ["system", "zh-Hans", "en"].map({ "tracker.language." + $0 }).first(where: { app.buttons[$0].isSelected }) else {
@@ -57,6 +77,7 @@ final class LocalReviewLanguageUITests: XCTestCase {
         let english = XCTAttachment(screenshot: app.screenshot())
         english.name = "review-language-english"; english.lifetime = .keepAlways; add(english)
         app.terminate(); app.launch()
+        tabTitles(["Home", "Mail", "Analytics", "Profile"], name: "tabs-english-after-relaunch")
         review("Job search review", period: "All time")
         languagePage(); choose("tracker.language.zh-Hans")
         review("求职复盘", period: "近30天")

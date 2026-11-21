@@ -4,6 +4,7 @@ struct MainTabView: View {
     @StateObject private var navigationCoordinator = NavigationCoordinator.shared
     @EnvironmentObject var themeManager: ThemeManager
     @EnvironmentObject var dataManager: DataManager
+    @EnvironmentObject private var languageManager: LanguageManager
     @ObservedObject private var mailManager = MailTrackingManager.shared
     @StateObject private var aiChatViewModel = AIChatViewModel()
     
@@ -72,7 +73,7 @@ struct MainTabView: View {
         .tint(Color.modeAccent)
         .preferredColorScheme(themeManager.preferredColorScheme)
         .navigationViewStyle(StackNavigationViewStyle()) // 强制在iPad上使用堆栈导航样式
-        .refreshOnLanguageChange()
+        .id(languageManager.currentLanguage)
         .onAppear {
             navigationCoordinator.selectedTab = NavigationCoordinator.migratedTab(navigationCoordinator.selectedTab)
             updateTabBarAppearance()
