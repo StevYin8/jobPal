@@ -1,0 +1,25 @@
+{
+  "source_revision": "f1a7f96d55e357b58bbc45985291cc1948029eb9",
+  "native_run": "se-maximum-preflight-v1",
+  "review_complete": false,
+  "expected_preflight_images": 20,
+  "reviewed_files": 2,
+  "reviewed_unique_images": 2,
+  "images": [
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-record-progress_0_1C86B0AE-86C7-4E13-A7AF-E2D304074F28.png",
+      "file": "screenshots/se-maximum-preflight-v1/3CAFB38B-5358-4AAE-884A-3445372C9326.png",
+      "sha256": "fa715c6c85dfcb5378f5c66c98727a847e2f0984cda1ccf8abf9fd821a42ab6d",
+      "observation": "Actually viewed SE maximum sourcef1a progress viewport: translated 求职进度 header is fully visible instead of the raw key; required-fields explanation wraps and recruitment picker stays inside card. Subsequent rows continue below this scroll viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-record-editor_0_4DF026A5-661E-40F0-9E47-63DB50A99247.png",
+      "file": "screenshots/se-maximum-preflight-v1/75DEE8AC-3328-4E59-9DD6-91B324BB070A.png",
+      "sha256": "386968ee9537cfe8b8f489133c61e32427f163335c51613be46038bdef239905",
+      "observation": "Actually viewed SE maximum sourcef1a initial job editor: long company value is ellipsized while not focused in the standard single-line input; role empty and Save disabled correctly. Large labels/instructions wrap, Cancel/Save remain visible. Full company persistence is asserted later in the native case; this frame alone does not show the full input value."
+    }
+  ],
+  "scope": "Two actual original preflight captures, not full20 review or final matrix8 acceptance."
+}

@@ -1,0 +1,34 @@
+{
+  "started_utc": "2026-11-21T19:47:30.386329+00:00",
+  "source_revision": "f1a7f96d55e357b58bbc45985291cc1948029eb9",
+  "source_manifest": "source-build-v1-sha256.json",
+  "source_files": 305,
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test-without-building",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "Regression",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/search-clear-regression-2026-11-21-r2/DerivedData",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/form-progress-regression-2026-11-22/regular-full-v1.xcresult"
+  ],
+  "before": {
+    "QA_jobs": 5,
+    "documents": 99
+  },
+  "scope": "Frozen missing-title translation plus expanded form screenshots; original creation and209/4 selections preserved. Preflight is a separate single SE maximum-size case, not full regression or extra matrix coverage. Same compiled App across serial owned UI runs. Prior567 Products105 sealed; no source/data injection, workers, queue, merge or release."
+}
