@@ -1,0 +1,32 @@
+{
+  "source_revision": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "key": "jojo.form.progress",
+  "source_file": "JobPal-Ios/JobPal/Views/Dashboard/AddJobView.swift",
+  "source_line": 239,
+  "missing_in": [
+    "en.lproj/Localizable.strings",
+    "zh-Hans.lproj/Localizable.strings"
+  ],
+  "fixed": false,
+  "native_frame": {
+    "file": "failure-frames/frame-19.png",
+    "sha256": "ed0a1707112a0e871a6dba71b5bc20fe300b26d63262a2f397710364a026ebd8",
+    "requested_seconds": 19,
+    "actual_seconds": 18.985,
+    "observation": "Form visible before first space input; untranslated progress section key is visible."
+  },
+  "planned_values": {
+    "en": "Application progress",
+    "zh_Hans": "求职进度"
+  },
+  "audit_scope": {
+    "direct_localized_literals": 1215,
+    "jojo_literal_tokens": 203,
+    "other_missing_direct_literals": [
+      "ai.prompt.add.job",
+      "ai.prompt.add.interview"
+    ],
+    "other_candidates_scope": "English only; old AI paths remain closed under the approved local release boundary. Not enabled or changed. Dynamic jojo.backup.error. is a prefix, not a complete missing UI key."
+  },
+  "scope": "Confirmed visible raw key in real Job form, both shipping catalogs native-plutil parsed. No source edits while SE source freeze remains live; static audit does not cover every dynamic/ternary localization state."
+}
