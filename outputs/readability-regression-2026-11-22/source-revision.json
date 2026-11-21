@@ -1,0 +1,12 @@
+{
+  "revision": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "project_inputs": 305,
+  "changes_from_d0a": [
+    "JobPal-Ios/JobPal/Views/Dashboard/DashboardView.swift",
+    "JobPal-Ios/JobPal/Views/Interviews/AddInterviewView.swift",
+    "JobPal-Ios/JobPal/Views/Profile/JobIntentionEditView.swift",
+    "JobPal-Ios/JobPal/en.lproj/Localizable.strings",
+    "JobPal-Ios/JobPal/zh-Hans.lproj/Localizable.strings"
+  ],
+  "scope": "Three explicit theme-colored input prompts and conditional failure consequence in both shipping languages; no save logic, test selection, Logo or project changes."
+}

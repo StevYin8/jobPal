@@ -1,0 +1,15 @@
+{
+  "source_revision": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "main_inputs": 305,
+  "source_hash_differences": [],
+  "build_exit_code": 0,
+  "App_bundle_files": 48,
+  "App_bundle_changed_from_d0a": [
+    "JobPal.debug.dylib",
+    "en.lproj/Localizable.strings",
+    "zh-Hans.lproj/Localizable.strings"
+  ],
+  "Logo6_differences": [],
+  "old_d0a_Products_sealed_files": 105,
+  "scope": "Full and SE results pending; compile success is not a regression or accessibility pass."
+}
