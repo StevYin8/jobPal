@@ -1,0 +1,36 @@
+{
+  "reviewed_utc": "2026-11-21T13:38:39.304750+00:00",
+  "reviewed_unique_images": 4,
+  "exported_native_images": 13,
+  "images": [
+    {
+      "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+      "name": "permission-editor-after-real-grant_0_56090B7F-73E2-4FB3-A39F-D240B4CA7BA8.png",
+      "file": "screenshots/permission-return-v1/860E0703-E34C-4266-A174-03F628DED432.png",
+      "sha256": "a73210e037a39343ed19cdf7f659e7fedc12f7b05a867b10f2d59b900913f16f",
+      "observation": "实际查看原生PNG：系统已授权后，原行动编辑页仍显示拒绝提示与设置入口。"
+    },
+    {
+      "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+      "name": "permission-native-original-denied-restored_0_AB2A9080-C377-45C8-92F2-1ADE624525BA.png",
+      "file": "screenshots/permission-return-v1/1CDC9ED4-EDF7-43AF-BD15-7E08CF86AA6D.png",
+      "sha256": "43fdde17e5b5f3688eb69ecc52dde8a86d7986e19160a1db5eb38670051d8891",
+      "observation": "实际查看原生PNG：目标JobPal通知设置开关已恢复关闭。"
+    },
+    {
+      "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+      "name": "permission-editor-refreshed_0_9EFFC4A9-4E1C-48A1-84DD-66DD22792937.png",
+      "file": "screenshots/permission-return-v2/DBB7AA40-DF59-44C7-A3F3-59AE5AF9ADCB.png",
+      "sha256": "a0a3217859499d858974a877225ac730a019607a89a85468f3ee92523787b34d",
+      "observation": "实际查看原生PNG：同一行动编辑页仍打开，原拒绝提示与设置入口消失，正文及日期提醒仍可见。"
+    },
+    {
+      "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+      "name": "permission-native-original-denied-restored_0_F37DD1B3-98AB-43BB-8606-6F6F093208D4.png",
+      "file": "screenshots/permission-return-v2/77749948-FC17-446C-B84D-4CEA40B351CE.png",
+      "sha256": "4cdd9997a3bde4a578e449e1cbb65ea3460b69ae89397a69f22f84f9d9831e50",
+      "observation": "实际查看原生PNG：目标JobPal通知设置开关恢复关闭。"
+    }
+  ],
+  "scope": "仅实际查看四张不同原生整屏，不称13张全查或新增产品矩阵格。"
+}

@@ -1,0 +1,10 @@
+{
+  "candidate_source": {
+    "JobPal-Ios/JobPal/Views/Dashboard/JobDetailView.swift": "ceabce5d9e69db5f1f60d678e8f9b46d1279190423c4c0177c2404ead8e70251"
+  },
+  "private_differences": [
+    "JobPal-Ios/JobPal/Views/Dashboard/JobDetailView.swift"
+  ],
+  "test_sha256": "283173e760c290ad7c94913ef62017d338dbca771b9ad0faddc9d64ddc6d1ab0",
+  "scope": "One private App file only; unchanged native test, real permissions and restoration."
+}

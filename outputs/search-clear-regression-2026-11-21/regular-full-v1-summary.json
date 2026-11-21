@@ -1,0 +1,64 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+        "deviceName" : "JobPal117-VisibleQA",
+        "modelName" : "iPhone 17 Pro",
+        "osBuildNumber" : "23F77",
+        "osVersion" : "26.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 2,
+      "passedTests" : 210,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Default"
+      }
+    }
+  ],
+  "environmentDescription" : "Regression · Built with macOS 26.3.1",
+  "expectedFailures" : 0,
+  "failedTests" : 2,
+  "finishTime" : 1795267860.027,
+  "passedTests" : 207,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1795264060.784,
+  "statistics" : [
+    {
+      "subtitle" : "4 test runs",
+      "title" : "1 test ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "XCTAssertEqual failed: (\"Optional(\"JoJoQAJoJoQA-Review-7E296-OlderArchived-Review-7E296-TwentyDays\")\") is not equal to (\"Optional(\"JoJoQA-Review-7E296-OlderArchived\")\") - Search must contain only the requested company",
+      "targetName" : "JobPalUITests",
+      "testIdentifier" : 203,
+      "testIdentifierString" : "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+      "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText",
+      "testName" : "testReviewPeriodsDrillThroughAtMaximumText()"
+    },
+    {
+      "failureText" : "XCTAssertEqual failed: (\"Optional(\"JoJoQA-ReviewJoJoQA-Review-ACE3A-OlderArchived-ACE3A-TwentyDays\")\") is not equal to (\"Optional(\"JoJoQA-Review-ACE3A-OlderArchived\")\") - Search must contain only the requested company",
+      "targetName" : "JobPalUITests",
+      "testIdentifier" : 204,
+      "testIdentifierString" : "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+      "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords",
+      "testName" : "testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()"
+    }
+  ],
+  "title" : "Test - JobPal",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "64% of duration",
+      "text" : "4 longest test runs with outlier durations exceeding 0.31s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 209
+}

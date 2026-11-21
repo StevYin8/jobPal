@@ -1,0 +1,59 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+      "deviceName" : "JobPal Local Store iOS26.4",
+      "modelName" : "iPhone 17 Pro",
+      "osBuildNumber" : "23E244",
+      "osVersion" : "26.4",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "PermissionReturnUITests.swift:47: XCTAssertTrue failed - The open editor must re-read the actual permission after returning",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "47秒",
+                  "durationInSeconds" : 47.544662952423096,
+                  "name" : "testNotificationPermissionReturnRefreshesOpenEditor()",
+                  "nodeIdentifier" : "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "PermissionReturnUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/PermissionReturnUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "JobPalUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "PermissionReturn",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "PermissionReturn"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "observed_utc": "2026-11-21T13:37:52.894261+00:00",
+  "immediate_changed_paths": [
+    "/nextAction/notificationIDs",
+    "/nextAction/notificationIDs"
+  ],
+  "immediate_notification_ID_counts_before": [
+    0,
+    0
+  ],
+  "immediate_notification_ID_counts_after": [
+    1,
+    1
+  ],
+  "post_settled_notification_ID_counts": [
+    0,
+    0
+  ],
+  "all_job_fields_equal_to_before_after_settling": true,
+  "scope": "Additional read-only observation after real Settings allow then deny restoration. Foreground DataManager revalidation is asynchronous. Original immediate after-snapshot and false equality retained. No preference writes, reminder IDs injection or App relaunch performed for this observation."
+}
