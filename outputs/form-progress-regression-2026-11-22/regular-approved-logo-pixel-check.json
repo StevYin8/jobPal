@@ -1,0 +1,98 @@
+{
+  "source_revision": "f1a7f96d55e357b58bbc45985291cc1948029eb9",
+  "scope": "Read-only original native PNG Logo-region check for all four regular-device cells. This measures original pixels; no cropping/compositing or render change. Historical D0 center/blue counts are context, not assumed for current images.",
+  "images": [
+    {
+      "blue_pixels": 19515,
+      "blue_rule": "B > R+45 and B > G+10",
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "dimensions": [
+        1206,
+        2622
+      ],
+      "image": "outputs/form-progress-regression-2026-11-22/screenshots/regular-full-v1/A812C570-37C9-4E2F-ACED-F1E15228E9B3.png",
+      "rectangle_xyxy": [
+        454,
+        397,
+        754,
+        697
+      ],
+      "scope": "Read-only decode of original native PNG; no image edits or whole-page approval.",
+      "sha256": "b10e492b64f6e4d6600dd78f31b20caaaf396916112fdac8173b5c7ccb43fcde",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()"
+    },
+    {
+      "blue_pixels": 19515,
+      "blue_rule": "B > R+45 and B > G+10",
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "dimensions": [
+        1206,
+        2622
+      ],
+      "image": "outputs/form-progress-regression-2026-11-22/screenshots/regular-full-v1/08DE7438-D7D1-4E16-B8AC-21E5E34A4483.png",
+      "rectangle_xyxy": [
+        454,
+        397,
+        754,
+        697
+      ],
+      "scope": "Read-only decode of original native PNG; no image edits or whole-page approval.",
+      "sha256": "d108acd7cec5b33441ad79b1a008c0fdf410ed31c7924db8f29f77b493df8a86",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()"
+    },
+    {
+      "blue_pixels": 19515,
+      "blue_rule": "B > R+45 and B > G+10",
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "dimensions": [
+        1206,
+        2622
+      ],
+      "image": "outputs/form-progress-regression-2026-11-22/screenshots/regular-full-v1/95F0FC32-C594-477F-B9FE-49C2892CC97B.png",
+      "rectangle_xyxy": [
+        454,
+        397,
+        754,
+        697
+      ],
+      "scope": "Read-only decode of original native PNG; no image edits or whole-page approval.",
+      "sha256": "114aa18c000ba615bb3c7f823b05129dee9a44948e34c055caa98ab2276ffedf",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()"
+    },
+    {
+      "blue_pixels": 19515,
+      "blue_rule": "B > R+45 and B > G+10",
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "dimensions": [
+        1206,
+        2622
+      ],
+      "image": "outputs/form-progress-regression-2026-11-22/screenshots/regular-full-v1/1BCF6E0D-57D1-4AB3-8809-55D855D15B43.png",
+      "rectangle_xyxy": [
+        454,
+        397,
+        754,
+        697
+      ],
+      "scope": "Read-only decode of original native PNG; no image edits or whole-page approval.",
+      "sha256": "1fa92ae72683d3c2e2017f2b8950dc7bad62776f0e6a6ec4a1ad240c8e4f1fa9",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()"
+    }
+  ]
+}
