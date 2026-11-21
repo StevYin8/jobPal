@@ -1,0 +1,27 @@
+{
+  "verified_utc": "2026-11-21T08:11:44.534967+00:00",
+  "product_base": "a4f50eba6de43e4d82f1be34f3fb468c6796108d",
+  "App_files_equal_base": 214,
+  "existing_test_files_equal_base": 39,
+  "changed_source_paths": [],
+  "Logo6_equal_authorized_0593a4c": {
+    "JobPal-Ios/JobPal/Assets.xcassets/JoJoBrand.imageset/JoJoBrand.png": "3ccc793a8449d4e4855b43be82635fee2b70cf35bcc9475249b87bcd799eb24f",
+    "JobPal-Ios/JobPal/Assets.xcassets/JoJoBrand.imageset/Contents.json": "b5680d0c6f376ec2ffe0f43f345ad3e18b603ca622e32cf131b21991a061cd46",
+    "JobPal-Ios/JobPal/Assets.xcassets/AppIcon.appiconset/AppIcon1024x1024 2.png": "3ccc793a8449d4e4855b43be82635fee2b70cf35bcc9475249b87bcd799eb24f",
+    "JobPal-Ios/JobPal/Assets.xcassets/AppIcon.appiconset/AppIcon1024x1024 1.png": "3ccc793a8449d4e4855b43be82635fee2b70cf35bcc9475249b87bcd799eb24f",
+    "JobPal-Ios/JobPal/Assets.xcassets/AppIcon.appiconset/AppIcon1024x1024.png": "3ccc793a8449d4e4855b43be82635fee2b70cf35bcc9475249b87bcd799eb24f",
+    "JobPal-Ios/JobPal/Assets.xcassets/AppIcon.appiconset/Contents.json": "dcd841ad77f4531cc0cb68f9fb1d0130f7c190b8da465de406ed2c765c4b2023"
+  },
+  "main_original_configuration_sha256": "4f4c30dae1eda8dd7221bdc5d9b16cf81bbba3cebd831d6cb16bd24471d2f908",
+  "pbx_changed_existing_objects": [
+    "EA276E422DACEF13008A8EF2"
+  ],
+  "pbx_new_objects": [
+    "2DCA149B30B1771A00305F41",
+    "2DCA168930B17C9F00305F41"
+  ],
+  "pbx_scope": "Root navigator attaches single SDK plan plus recovered original StoreKit reference only. All original build settings, phases, targets, resource paths and other objects unchanged.",
+  "Regression_and_original_shared_scheme_unchanged": true,
+  "main_native_sdk_manifest_inputs_unchanged": 303,
+  "not_a_new_209_test_execution": true
+}

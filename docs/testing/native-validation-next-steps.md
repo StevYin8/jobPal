@@ -1,23 +1,18 @@
 # 剩余原生专项的验证入口
 
-2026-11-21，当前交付提交7ed5f1b7；产品源码与已完整验证的a4f50eba一致。普通Regression209/0/0、原8项及同源八格已经通过，详见 `outputs/file-selection-regression-2026-11-20/REPORT.md`。下列专项有自己的环境前提，不能由普通包替代。
+2026-11-21。产品214份文件与已完整验证的a4f50eba一致。普通Regression209/0/0、原8项及同源八格已经通过，详见 `outputs/file-selection-regression-2026-11-20/REPORT.md`。下列专项有自己的环境前提，不能由普通包替代。
 
-## StoreKit：需要一条新的IDE执行结果
+## StoreKit：独立IDE已执行，仍需有效的测试环境
 
-本机CLI在专用iOS26.4及26.5中，均在SKTestSession保存配置和读回本地环境时出现Code3，购买尚未开始。当前SKU、价格、中文名称、取消错误和Ask to Buy读回门禁必须保持。[Apple开发者论坛](https://developer.apple.com/forums/thread/826971)记录了类似问题，也有升级后仍失败的报告，不能保证IDE路径一定成功。
+本机CLI在专用iOS26.4及26.5中失败后，已实际在Xcode IDE执行三组对照：原配置/无调试器、新建本地schema5/无调试器、新建本地schema5/LLDB且单体Debug。每组均为0/1/0，在原StoreKitTransactionTests.swift:30门禁停止，未进入购买。原生日志显示storekitd拒绝测试配置写入；没有证据确定签名或系统授权的具体根因。原生报告与源码绑定见 `outputs/ide-store-validation-2026-11-21/REPORT.md`。
 
-1. 在外置盘Xcode打开本工作树的 `JobPal-Ios/JobPal.xcodeproj`，不要打开 `/Volumes/Extra/Projects/jobPal` 中的项目。
-2. 选择scheme `JobPal`、test plan `Membership`，目的地仅选专用 **JobPal Local Store iOS26.4**（AE7F7B03-8F8F-4CFE-9CED-6E75A151A027）。不要选择个人设备或其他任务的模拟器。
-3. 若IDE需要构建目录，在项目设置中将Derived Data设为本工作树 `.local/manual-store-validation-2026-11-21/DerivedData`；不要覆盖既有结果包。
-4. Run使用scheme中已经配置的 `JobPal/Configuration.storekit`。可先Run本地App，等待启动完成后Stop；不用登录Apple账户或在界面点击购买。
-5. 在Test Navigator中只运行 `StoreKitTransactionTests/testLocalSDKPurchaseCancellationPendingApprovalRestoreAndRevocation()`，不要直接运行整个Membership计划。
-6. 告知首个结果：通过，或第一条失败/Code3文字。现有代码会在本地环境或错误覆盖未确认时停止；不要删除、跳过门禁或手工写会员状态。
+保留主工程SKU、价格、中文名称、取消错误和Ask to Buy读回门禁。不要再用相同输入重复运行来期待绿色，也不要将失败的私有配置或Debug设置推广为产品修复。需要已确认可运行SKTestSession的开发环境，先在其独立自有测试App中确认本地配置可写、可读，再继续本任务的购买/取消/待批准/恢复验证。没有授权真实付款或写会员状态。
 
-这一步用于获取CLI之外的独立证据，不是授权真实付款或发布。新结果到达后，应按实际结果继续诊断；失败不能称为购买、恢复或待批准通过。
+复现时仅打开本工作树的 `JobPal-Ios/JobPal.xcodeproj`。新增 `LocalStoreSDK.xctestplan` 只选择已有单项SDK测试，可在本地scheme的Test入口添加；原共享scheme和Membership计划未改。Derived Data和唯一结果包继续放在Extra，不覆盖历史证据。Apple关于[设置本地StoreKit测试](https://developer.apple.com/documentation/xcode/setting-up-storekit-testing-in-xcode)的说明用于确认配置流程，不保证能修复本机拒绝。
 
 ## 通知设置页与真机
 
-产品使用[UIKit官方通知设置入口](https://developer.apple.com/documentation/uikit/uiapplication/opennotificationsettingsurlstring)，两个真实SDK常量测试已通过。原生拒绝测试能保留行动并打开系统Settings，但严格要求“允许通知”开关页仍失败；真实系统横幅送达已有独立通过记录。
+产品使用[UIKit官方通知设置入口](https://developer.apple.com/documentation/uikit/uiapplication/opennotificationsettingsurlstring)，两个真实SDK常量测试已通过。新IDE拒绝专项为2/1/0，与原CLI严格失败一致：行动保留、系统Settings到前台，但未找到要求的“允许通知”开关；不能删去断言后称闭环。真实系统横幅送达已有独立通过记录。
 
 本轮只读设备清单中，已配对iPhone为离线。未连接或未确认当前安装/数据情况前，不向个人设备安装、覆盖应用或更改权限。连接后的第一步应是只读核验设备和现有应用，再确定隔离验证方式。有限模拟器截图不代替完整VoiceOver手势或真机验收。
 

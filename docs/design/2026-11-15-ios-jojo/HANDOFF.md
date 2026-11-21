@@ -1,6 +1,8 @@
 # JobPal · iOS JoJo 重构交接
 
-11月21日追加独立证据：真实外链/协议正文与返回3/0/0；邮件不可读启动的阻止写入、相同原文件返回后重试、新保存及重启，准备/故障两个专项各1/0/0，旧业务与12份文档字节不变。产品214份及project.pbxproj仍与a4f50eba相同，新增专项已纳入显式计划并再次原生编译；不与普通209项混加。当前按原交接七项核验见`docs/testing/goal-audit-2026-11-21.md`，专项报告位于`outputs/external-validation-2026-11-21`与`outputs/mail-read-validation-2026-11-21`。StoreKit、通知目标设置页、真机与完整VoiceOver边界未解除，原PR117仍为draft。
+11月21日原生IDE追加：原配置、新建本地schema5、LLDB单体Debug三个SDK对照均0/1/0，原购买前门禁仍失败；storekitd拒绝测试配置写入，未购买、未弱化断言。通知拒绝IDE专项2/1/0，行动保留但目标设置开关仍缺失。产品214份、39份旧测试及六份Logo不变；主工程仅新增单项SDK测试计划与导航引用，私有配置/Debug设置不推广。报告见`outputs/ide-store-validation-2026-11-21/REPORT.md`，不再要求重复旧IDE手动步骤，原PR117保持draft。以下各段保留其历史时点。
+
+11月21日追加独立证据：真实外链/协议正文与返回3/0/0；邮件不可读启动的阻止写入、相同原文件返回后重试、新保存及重启，准备/故障两个专项各1/0/0，旧业务与12份文档字节不变。该阶段产品214份及project.pbxproj仍与a4f50eba相同，新增专项已纳入显式计划并再次原生编译；不与普通209项混加。当前按原交接七项核验见`docs/testing/goal-audit-2026-11-21.md`，专项报告位于`outputs/external-validation-2026-11-21`与`outputs/mail-read-validation-2026-11-21`。StoreKit、通知目标设置页、真机与完整VoiceOver边界未解除，原PR117仍为draft。
 
 2026-11-21桌面线程最新工程验证：仅在任务4efa5d2305a3已核验worktree继续，冻结源码a4f50eba，沿用PR117 draft及批准信封Logo。Add Interview、原8项均在完整普通Regression **209/0/0（209个唯一用例）**中通过；同源常规/SE×浅深色×默认/最大字号 **8/8通过**。297份编译文件无变化，244张原始PNG/矩阵132张，实际人工查看50张矩阵图。已有流程编辑数据绑定、JD已保存多图预览和真实文件往返均已修复验证；危险恢复与历史流程专项另行记录，不混加普通包。最新总报告为`outputs/file-selection-regression-2026-11-20/REPORT.md`，旧失败与取消保留。StoreKit预交易门禁、通知设置开关页严格断言、真机及完整VoiceOver仍未验收，不能宣称全部功能100%或发布。下文11月17日说明保留为历史。无worker/queue/app-server、merge/release，原checkout和原始备份未改。
 

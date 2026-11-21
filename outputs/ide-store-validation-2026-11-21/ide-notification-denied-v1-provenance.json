@@ -1,0 +1,16 @@
+{
+  "verified_utc": "2026-11-21T07:27:10.823808+00:00",
+  "launch": "Xcode IDE Product Test",
+  "scheme": "LocalStoreValidation",
+  "plan": "NextActionDenied",
+  "device": "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+  "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/manual-store-validation-2026-11-21/DerivedData/JobPal-cbgfnsgdabpjdbbasbkzkosuzscv/Logs/Test/Test-Copy of JobPal-2026.11.21_15-21-30-+0800.xcresult",
+  "native_result": {
+    "result": "Failed",
+    "passedTests": 2,
+    "failedTests": 1,
+    "skippedTests": 0,
+    "totalTestCount": 3
+  },
+  "scope": "Original strict notification-control assertion unchanged; actual permission denial/action retention/Settings foreground precede failure at NextActionSystemUITests.swift60. IDE no-debugger iOS26.4 does not resolve missing target switch. SDK constant cases separately counted."
+}
