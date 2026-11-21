@@ -411,7 +411,15 @@ final class LocalTrackerFlowUITests: XCTestCase {
         backup.tap()
         app.buttons["tracker.backup.export"].tap()
         let filename = app.textFields["DOCPicker.filenameTextField"]
-        XCTAssertTrue(filename.waitForExistence(timeout: 10))
+        var filenameReady = filename.waitForExistence(timeout: 10)
+        if !filenameReady {
+            let hierarchy = XCTAttachment(string: app.debugDescription)
+            hierarchy.name = "backup-exporter-before-name-control"
+            hierarchy.lifetime = .keepAlways
+            add(hierarchy)
+            filenameReady = filename.waitForExistence(timeout: 20)
+        }
+        XCTAssertTrue(filenameReady, "The real system filename control must appear before editing or saving a backup")
         let uniqueFilename = "JobPal-QA-" + token
         filename.tap()
         let keyboard = app.keyboards.firstMatch
