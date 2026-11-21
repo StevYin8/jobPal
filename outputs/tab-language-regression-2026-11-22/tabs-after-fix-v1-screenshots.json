@@ -1,0 +1,27 @@
+[
+  {
+    "name": "review-language-chinese-relaunched_0_2D236A80-1BF3-4321-BF2D-506D7CE4C539.png",
+    "file": "screenshots/tabs-after-fix-v1/51BD2E26-F9D9-441B-9D3B-9423A171402F.png",
+    "sha256": "70ff615f80d0d0091a1b7374bade263347d4a0c1c9b0658c7e58637f811bc288"
+  },
+  {
+    "name": "tabs-chinese-immediately-after-switch_0_A566B48D-AC7B-4D0B-A09B-137C87A12B0F.png",
+    "file": "screenshots/tabs-after-fix-v1/CBD7C95F-A936-4AEB-B2C7-55286FD3D708.png",
+    "sha256": "438e600d4acdb2d3e71e0d98ff15a372f5d8060d03200c99fbf289379ee70d48"
+  },
+  {
+    "name": "tabs-english-after-relaunch_0_C550CD18-854F-4F92-A37C-BD68DABA433B.png",
+    "file": "screenshots/tabs-after-fix-v1/D2090BBD-68F9-4246-AB59-DB068E270F51.png",
+    "sha256": "ae1e6924072c5e73c01aa09a769b87ffe7944c5f4cf32bda081dffb2b520252b"
+  },
+  {
+    "name": "review-language-english_0_3A7453C3-CD8A-4199-A303-0A842024A605.png",
+    "file": "screenshots/tabs-after-fix-v1/EB73FFF5-51A4-46B7-BC4E-1F82A99EEADD.png",
+    "sha256": "c577752cc1cb153eae3a828b7a5d97bcb0c1d8e92c5bc0b9bf261f5d63eaa071"
+  },
+  {
+    "name": "tabs-english-immediately-after-switch_0_ED1C7C51-266D-463F-8C92-5808779A69B3.png",
+    "file": "screenshots/tabs-after-fix-v1/85230760-4B86-4CC4-8D3F-703933935A52.png",
+    "sha256": "0d2fad65caf3e31d1e08b693e9e66f62ab2cc9d4da4d1ccb156260406ab4e334"
+  }
+]

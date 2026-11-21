@@ -1,0 +1,16 @@
+{
+  "observed_utc": "2026-11-21T21:36:10.222494+00:00",
+  "source_revision": "f1a7f96d55e357b58bbc45985291cc1948029eb9",
+  "device": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+  "observations": [
+    "CUA selected English; profile heading and tools changed to English; screenshot still showed Chinese labels 首页/邮件/数据/我的 in native tab bar.",
+    "English was confirmed selected in actual language settings.",
+    "Restored Follow System; actual selected trait confirmed.",
+    "CUA coordinate click/scroll reported noWindowsAvailable/windowNotFoundAtPosition; native AX Scroll Down and indexed buttons worked. English form/result and real date reschedule not reached."
+  ],
+  "QA_savedJobs_bytes_unchanged": true,
+  "all_preference_keys_equal_before_after": true,
+  "Documents6_hashes_unchanged": true,
+  "product_change_applied": false,
+  "scope": "Manual UI observation, not new native pass/fail. Private preference snapshots stay local; no queue or transaction."
+}

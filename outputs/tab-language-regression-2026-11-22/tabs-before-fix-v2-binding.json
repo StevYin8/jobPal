@@ -1,0 +1,54 @@
+{
+  "product_source": "f1a7f96d55e357b58bbc45985291cc1948029eb9",
+  "parent_head": "d796394592983b9a3b2981119363e3dd98561c62",
+  "source_manifest": "source-before-fix-immediate-sha256.json",
+  "only_input_change": "Strengthened existing language UI test; checked titles immediately after language button, before any tab navigation. Product unchanged.",
+  "native_exit_code": 65,
+  "passed": 0,
+  "failed": 1,
+  "skipped": 0,
+  "execution": {
+    "started_utc": "2026-11-21T21:41:10.848061+00:00",
+    "parent_head": "d796394592983b9a3b2981119363e3dd98561c62",
+    "product_source": "f1a7f96d55e357b58bbc45985291cc1948029eb9",
+    "source_manifest": "source-before-fix-immediate-sha256.json",
+    "source_files": 305,
+    "only_change": "Strengthened existing language UI case with native four-tab title checks; product unchanged.",
+    "command": [
+      "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+      "test-without-building",
+      "-project",
+      "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPal.xcodeproj",
+      "-scheme",
+      "JobPal",
+      "-testPlan",
+      "Regression",
+      "-configuration",
+      "Debug",
+      "-destination",
+      "platform=iOS Simulator,id=F51A9406-86A2-4346-BADC-9B32E94480FD",
+      "-derivedDataPath",
+      "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/search-clear-regression-2026-11-21-r2/DerivedData",
+      "-parallel-testing-enabled",
+      "NO",
+      "-jobs",
+      "2",
+      "CODE_SIGNING_ALLOWED=NO",
+      "-resultBundlePath",
+      "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/tab-language-regression-2026-11-22/tabs-before-fix-v2.xcresult",
+      "-only-testing:JobPalUITests/LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch"
+    ]
+  },
+  "actual_installed_app48_equals_prior_full_and_matrix": true,
+  "savedJobs_bytes_equal": true,
+  "Documents6_hashes_equal": true,
+  "language_restored": true,
+  "changed_preference_keys": [
+    "SKTransactionUpdatesLastChecked"
+  ],
+  "unique_cases": 1,
+  "expected_case_set_equal": true,
+  "cases": {
+    "LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch()": "Failed"
+  }
+}

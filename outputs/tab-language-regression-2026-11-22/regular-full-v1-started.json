@@ -1,0 +1,34 @@
+{
+  "started_utc": "2026-11-21T21:49:04.839133+00:00",
+  "source_revision": "df9ee21edb6a27d010f09949aa729de40e7f00d6",
+  "source_manifest": "source-after-fix-sha256.json",
+  "source_files": 305,
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test-without-building",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "Regression",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/search-clear-regression-2026-11-21-r2/DerivedData",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/tab-language-regression-2026-11-22/regular-full-v1.xcresult"
+  ],
+  "before": {
+    "QA_jobs": 4,
+    "documents": 102
+  },
+  "scope": "Frozen immediate language/tab refresh fix; original209/4 selections unchanged, existing language case strengthened. Strict targeted native0/1 to1/0 with identical test SHA, App48 frozen. Serial owned UI only; no workers, queue, merge or release."
+}
