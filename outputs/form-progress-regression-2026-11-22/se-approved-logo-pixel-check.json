@@ -1,0 +1,98 @@
+{
+  "source_revision": "f1a7f96d55e357b58bbc45985291cc1948029eb9",
+  "results": [
+    {
+      "blue_pixels": 8626,
+      "blue_rule": "B > R+45 and B > G+10",
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "dimensions": [
+        750,
+        1334
+      ],
+      "image": "screenshots/se-matrix-v1/1A2BC800-F380-4460-AFB0-F9B3D2865172.png",
+      "rectangle_xyxy": [
+        275,
+        181,
+        475,
+        381
+      ],
+      "scope": "Read-only decode of original native PNG; no image edits or whole-page approval.",
+      "sha256": "4686087a8354a0692a43ac6f98dca5cc713ecbfc971ca5dd3f6030c5839eea37",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()"
+    },
+    {
+      "blue_pixels": 8626,
+      "blue_rule": "B > R+45 and B > G+10",
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "dimensions": [
+        750,
+        1334
+      ],
+      "image": "screenshots/se-matrix-v1/0EDF4459-18D1-4A48-812F-2DE506CFE3AE.png",
+      "rectangle_xyxy": [
+        275,
+        181,
+        475,
+        381
+      ],
+      "scope": "Read-only decode of original native PNG; no image edits or whole-page approval.",
+      "sha256": "a5e49c3f3c234f1e9b6ddd33d81b4d162a8b73a47fb5deed32462711de0cafc8",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()"
+    },
+    {
+      "blue_pixels": 8626,
+      "blue_rule": "B > R+45 and B > G+10",
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "dimensions": [
+        750,
+        1334
+      ],
+      "image": "screenshots/se-matrix-v1/EA519303-8079-4F2D-B8AD-37C28239B33B.png",
+      "rectangle_xyxy": [
+        275,
+        181,
+        475,
+        381
+      ],
+      "scope": "Read-only decode of original native PNG; no image edits or whole-page approval.",
+      "sha256": "88ab6bf55665bfe27b6f6a3c1016f88167d79a4903b060093500c82a9ee35883",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()"
+    },
+    {
+      "blue_pixels": 8626,
+      "blue_rule": "B > R+45 and B > G+10",
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "dimensions": [
+        750,
+        1334
+      ],
+      "image": "screenshots/se-matrix-v1/DDC23A25-D4B0-4FF2-B0F7-6602D28A3875.png",
+      "rectangle_xyxy": [
+        275,
+        181,
+        475,
+        381
+      ],
+      "scope": "Read-only decode of original native PNG; no image edits or whole-page approval.",
+      "sha256": "2ca6188c2b62a80e5fb6ec3a42bec58e1d7cbd0bba7a3c247cf9b05b56e4f225",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()"
+    }
+  ],
+  "scope": "Original native PNG decoded read-only with ImageIO/CoreGraphics; counts confirm original image contents, not global visual or accessibility approval."
+}
