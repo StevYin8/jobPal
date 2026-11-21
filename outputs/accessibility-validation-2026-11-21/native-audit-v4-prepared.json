@@ -1,0 +1,30 @@
+{
+  "prepared_utc": "2026-11-21T08:36:17.801108+00:00",
+  "HEAD": "7fa542cc3f035f9db1c2d5873a52a9ae3bb8fc92",
+  "inputs": 305,
+  "source_manifest": "native-audit-v4-source-sha256.json",
+  "command": [
+    "xcrun",
+    "xcodebuild",
+    "test",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "LocalAccessibility",
+    "-destination",
+    "platform=iOS Simulator,id=AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/manual-store-validation-2026-11-21/DerivedData/JobPal-cbgfnsgdabpjdbbasbkzkosuzscv",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-validation-2026-11-21/native-audit-v4.xcresult",
+    "-parallel-testing-enabled",
+    "NO"
+  ],
+  "runner_env": {
+    "LOCAL_FIXTURE_CONFIRMED": "OWNED_DEVICE"
+  },
+  "scope": "All native audit types, no filtering; three initial local screens only. No Pro/account seed. Separate plan, not part of ordinary209; no physical VoiceOver claim.",
+  "change": "Eight section headers in JoJoProfileView and LocalReviewView now explicitly use existing semantic secondaryText and relative subheadline font; all other product files and native audit gates unchanged."
+}

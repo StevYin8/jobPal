@@ -1,5 +1,7 @@
 # 外链与邮件读取专项计划
 
+另有独立 `LocalAccessibility` 原生审查：runner设置 `LOCAL_FIXTURE_CONFIRMED=OWNED_DEVICE`（CLI使用 `TEST_RUNNER_LOCAL_FIXTURE_CONFIRMED` 前缀），只在自有QA设备检查主页、复盘、个人页初始屏幕。使用全部原生audit类型，issue handler始终返回false，问题JSON含控件标签/位置，全部保留失败；不写入账号、Pro或业务数据。Regression显式排除此类，旧209项选择语义保持。报告见`outputs/accessibility-validation-2026-11-21/REPORT.md`；这不是完整VoiceOver或全页面审查。
+
 仅使用任务4efa5d2305a3工作树与明确自有的QA模拟器。新增测试不修改产品逻辑；普通Regression显式不运行ExternalLinksUITests、MailReadProtectionUITests，避免在线依赖与受控故障输入进入常规包。主机环境变量通过TEST_RUNNER_前缀传给测试runner，不传给产品App。
 
 LocalExternalLinks选择3项：默认/最大App字号下的三个真实协议页，以及关于页开发者联系地址和返回。需要LOCAL_FIXTURE_CONFIRMED=OWNED_DEVICE、联网、无Pro的QA数据。既有免费流程“+”真实进入升级页，不更改订阅状态。Safari标题、地址或返回不满足就按失败记录。

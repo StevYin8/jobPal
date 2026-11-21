@@ -38,7 +38,8 @@
         "LocalJDOrderUITests",
         "WorkflowProtectionUITests",
         "ExternalLinksUITests",
-        "MailReadProtectionUITests"
+        "MailReadProtectionUITests",
+        "LocalAccessibilityUITests"
       ]
     }
   ],

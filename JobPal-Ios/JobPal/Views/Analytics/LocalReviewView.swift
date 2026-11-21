@@ -39,14 +39,18 @@ struct LocalReviewView: View {
                             .font(.subheadline).foregroundStyle(Color.secondaryText)
                     }
                 } else {
-                Section("review.activity.title".localized) {
+                Section {
                     records("review.activity.applied".localized, applications, id: "activity.applied")
                     records("review.activity.interview".localized, events(LocalReviewMetrics.interviewStages), id: "activity.interview")
                     records("review.activity.offer".localized, events([.offer]), id: "activity.offer")
                     Text("review.activity.explanation".localized)
                         .font(.caption).foregroundStyle(Color.secondaryText)
+                } header: {
+                    Text("review.activity.title".localized)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.secondaryText)
                 }
-                Section("review.applications.title".localized) {
+                Section {
                     let activity = LocalReviewMetrics.applicationDays(manager.jobs, from: start, through: Date())
                     if activity.isEmpty {
                         Text("review.applications.empty".localized).foregroundStyle(Color.secondaryText)
@@ -67,8 +71,12 @@ struct LocalReviewView: View {
                         Text("review.applications.explanation".localized)
                             .font(.caption).foregroundStyle(Color.secondaryText)
                     }
+                } header: {
+                    Text("review.applications.title".localized)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.secondaryText)
                 }
-                Section("review.interviews.title".localized) {
+                Section {
                     let activity = LocalReviewMetrics.interviewDays(manager.jobs, from: start, through: Date())
                     if activity.isEmpty {
                         Text("review.interviews.empty".localized).foregroundStyle(Color.secondaryText)
@@ -84,9 +92,13 @@ struct LocalReviewView: View {
                         Text("review.interviews.explanation".localized)
                             .font(.caption).foregroundStyle(Color.secondaryText)
                     }
+                } header: {
+                    Text("review.interviews.title".localized)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.secondaryText)
                 }
                 }
-                Section("review.next.title".localized) {
+                Section {
                     if actions.isEmpty { Text("review.next.empty".localized).foregroundStyle(Color.secondaryText) }
                     ForEach(actions) { job in
                         NavigationLink { JobDetailView(job: job) } label: {
@@ -99,8 +111,12 @@ struct LocalReviewView: View {
                             }
                         }
                     }
+                } header: {
+                    Text("review.next.title".localized)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.secondaryText)
                 }
-                Section("review.distribution.title".localized) {
+                Section {
                     ForEach(ApplicationStage.allCases) { stage in
                         let jobs = active.filter { $0.detailedStage == stage }
                         if !jobs.isEmpty {
@@ -114,8 +130,12 @@ struct LocalReviewView: View {
                             .accessibilityValue("review.records.count".localized(with: jobs.count))
                         }
                     }
+                } header: {
+                    Text("review.distribution.title".localized)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.secondaryText)
                 }
-                Section("review.revisit.title".localized) {
+                Section {
                     Picker("review.revisit.days".localized, selection: $staleDays) {
                         Text("review.revisit.fortnight".localized).tag(14); Text("review.revisit.month".localized).tag(30)
                     }
@@ -124,6 +144,10 @@ struct LocalReviewView: View {
                         manager.interviews.contains { $0.jobId == job.id && $0.status == .completed && $0.date <= Date() && ($0.feedback?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) }
                     })
                     Text("review.revisit.explanation".localized).font(.caption).foregroundStyle(Color.secondaryText)
+                } header: {
+                    Text("review.revisit.title".localized)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.secondaryText)
                 }
             }
         }

@@ -1,5 +1,7 @@
 # JobPal · iOS JoJo 重构交接
 
+11月21日无障碍续修：三页原生全类型审查仍0/3/0，八个Section标题改用现有文字色/动态字体后，发现从20条降到16条，四条小标题对比度警告消失；没有过滤原生问题。仅JoJoProfileView和LocalReviewView样式变化，需刷新完整普通回归/八格。系统手动路线确认通知开关存在且关闭，退回首页后的原严格复核仍2/1/0。新证据见outputs/accessibility-validation-2026-11-21与outputs/notification-route-validation-2026-11-21；以下209/八格通过仍绑定a4f，不冒充当前样式修复后的结果。
+
 11月21日原生IDE追加：原配置、新建本地schema5、LLDB单体Debug三个SDK对照均0/1/0，原购买前门禁仍失败；storekitd拒绝测试配置写入，未购买、未弱化断言。通知拒绝IDE专项2/1/0，行动保留但目标设置开关仍缺失。产品214份、39份旧测试及六份Logo不变；主工程仅新增单项SDK测试计划与导航引用，私有配置/Debug设置不推广。报告见`outputs/ide-store-validation-2026-11-21/REPORT.md`，不再要求重复旧IDE手动步骤，原PR117保持draft。以下各段保留其历史时点。
 
 11月21日追加独立证据：真实外链/协议正文与返回3/0/0；邮件不可读启动的阻止写入、相同原文件返回后重试、新保存及重启，准备/故障两个专项各1/0/0，旧业务与12份文档字节不变。该阶段产品214份及project.pbxproj仍与a4f50eba相同，新增专项已纳入显式计划并再次原生编译；不与普通209项混加。当前按原交接七项核验见`docs/testing/goal-audit-2026-11-21.md`，专项报告位于`outputs/external-validation-2026-11-21`与`outputs/mail-read-validation-2026-11-21`。StoreKit、通知目标设置页、真机与完整VoiceOver边界未解除，原PR117仍为draft。

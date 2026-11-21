@@ -1,0 +1,9 @@
+{
+  "verified_utc": "2026-11-21T08:29:37.155102+00:00",
+  "before_jobs": 1,
+  "after_jobs": 2,
+  "all_old_job_fields_preserved": true,
+  "new_job_count": 1,
+  "new_job_has_own_QA_prefix": true,
+  "scope": "Original strict recheck adds one real QA job/action; no deletion or manual core injection. No original business text included."
+}

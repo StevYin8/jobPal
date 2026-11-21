@@ -55,6 +55,7 @@
          <TestPlanReference reference="container:LocalExternalLinks.xctestplan" default="NO"></TestPlanReference>
          <TestPlanReference reference="container:LocalMailReadPrepare.xctestplan" default="NO"></TestPlanReference>
          <TestPlanReference reference="container:LocalMailReadRetry.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalAccessibility.xctestplan" default="NO"></TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

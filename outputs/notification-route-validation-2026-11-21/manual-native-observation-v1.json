@@ -1,0 +1,18 @@
+{
+  "observed_utc": "2026-11-21T08:25:51.489864+00:00",
+  "device": "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+  "acquisition": "Native Simulator via computer-use accessibility snapshots in visible thread",
+  "navigation": "Settings > Apps > JobPal 求职记 > Notifications",
+  "observed_AX": {
+    "heading": "通知",
+    "switch_label": "允许通知",
+    "switch_value": "0",
+    "switch_id": "ALLOW_NOTIFICATIONS_ID"
+  },
+  "permission_toggled": false,
+  "precondition_for_recheck": "Navigated back three times and observed Settings root before launching App. Do not count prepositioned target as App link success.",
+  "GUI_limitation": "App launched from system Spotlight and rendered one QA job. CUA did not expose internal App AX controls; one row click showed no visible change. Sample43191 shows main event-loop wait, not enough to claim App hang.",
+  "scope": "Manual route proves control exists only; does not close original strict App-button route failure.",
+  "saved_screenshot": false,
+  "capture_failure": "simctl io screenshot to Extra rejected with NSCocoaErrorDomain513/EPERM; no permissions changed to bypass it."
+}

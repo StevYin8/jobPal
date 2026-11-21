@@ -1,0 +1,253 @@
+{
+  "native_png_attachments": 35,
+  "distinct_files": 16,
+  "actual_manually_viewed_distinct_files": 16,
+  "scope": "Three initial screens and native issue crops only; does not add cells to the old eight-cell matrix.",
+  "files": [
+    {
+      "file": "baseline-images/image-01.png",
+      "sha256": "f0eb65d7851111f1f1afbec402ae437b0822c167c6e70a4ba55fba6b4aa28c3f",
+      "native_attachment": "36C39C3F-0AB6-4FE0-AE0D-F6648BF02816.png",
+      "suggested_name": "accessibility-profile-before-audit_0_7D210F3F-ABB7-4F8E-BE57-9309FFC119D2.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-02.png",
+      "sha256": "4e2b0d2772ed7a5fd067a43e3bc9bd1c9c0fa385fe60d549c2646535053eb8af",
+      "native_attachment": "C2B0126A-7234-4FF1-90F0-10B1EFB9CCEC.png",
+      "suggested_name": "App Screenshot_0_3923E3C6-DB32-42A0-ACF4-3F56B533CFF5.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-03.png",
+      "sha256": "ca8a84cc48dcf134cc3222d9c6c12c1add3730245e355107ada3dacac25955ee",
+      "native_attachment": "EFB87285-7621-44A6-A786-666046CDD374.png",
+      "suggested_name": "Element Screenshot_1_5C04D9D3-1031-407B-9F5A-0426665F7F97.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-02.png",
+      "sha256": "4e2b0d2772ed7a5fd067a43e3bc9bd1c9c0fa385fe60d549c2646535053eb8af",
+      "native_attachment": "132339A5-48BF-4173-82FC-03357E985ECF.png",
+      "suggested_name": "App Screenshot_0_58825631-8A40-422B-BF57-DAAB7EAB0294.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-04.png",
+      "sha256": "7522823f2283ba989ad857c889ca3f81dfcd6103bf5a0b4c663b795d2530a843",
+      "native_attachment": "37471B7C-98B6-4E6D-A7D1-43740DA96D57.png",
+      "suggested_name": "Element Screenshot_1_143A5C91-0FFC-4E67-965B-C7F0C6677E3B.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-02.png",
+      "sha256": "4e2b0d2772ed7a5fd067a43e3bc9bd1c9c0fa385fe60d549c2646535053eb8af",
+      "native_attachment": "F5EED7D4-A064-481B-A7B1-C62E415F1A6F.png",
+      "suggested_name": "App Screenshot_0_F489282C-79CE-451E-9B9C-4C43C5BB11FD.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-02.png",
+      "sha256": "4e2b0d2772ed7a5fd067a43e3bc9bd1c9c0fa385fe60d549c2646535053eb8af",
+      "native_attachment": "D4D63103-E8EF-4D8F-9140-903E301532D3.png",
+      "suggested_name": "App Screenshot_0_718088E8-47CB-4149-A32F-60371EB8B551.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-02.png",
+      "sha256": "4e2b0d2772ed7a5fd067a43e3bc9bd1c9c0fa385fe60d549c2646535053eb8af",
+      "native_attachment": "D5F58CFD-70EC-431C-87B2-0D9189180C5D.png",
+      "suggested_name": "App Screenshot_0_6ED74151-D0F2-4EDA-8220-B9EC2EC05630.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-05.png",
+      "sha256": "b80da1be109e2aa8ef82d56644430008305aaee763267188f06183753868d716",
+      "native_attachment": "27E52180-2B9D-4B6D-B4CA-22BBD471D461.png",
+      "suggested_name": "Element Screenshot_1_8D3C2E8E-8951-4E62-BB15-96F15400C124.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-02.png",
+      "sha256": "4e2b0d2772ed7a5fd067a43e3bc9bd1c9c0fa385fe60d549c2646535053eb8af",
+      "native_attachment": "A9FC5D5F-9E15-49B5-9720-0A25254B2343.png",
+      "suggested_name": "App Screenshot_0_36EFF2F1-F7C3-421B-AF25-22C192493F02.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-06.png",
+      "sha256": "ce5045393968e4f6878a0aee1a615a9705035a1e58fa60aedd62efd0fe6bfcf5",
+      "native_attachment": "02393BED-8530-4173-B740-6ED3F7DC43E5.png",
+      "suggested_name": "Element Screenshot_1_BD12B1C1-7DC4-4293-A58E-008FE470B1A9.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-02.png",
+      "sha256": "4e2b0d2772ed7a5fd067a43e3bc9bd1c9c0fa385fe60d549c2646535053eb8af",
+      "native_attachment": "D53CB2FD-A869-487B-B1D9-EA9E3168A565.png",
+      "suggested_name": "App Screenshot_0_BACABDA6-0EB6-420B-8337-DA0BA1E639AF.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-04.png",
+      "sha256": "7522823f2283ba989ad857c889ca3f81dfcd6103bf5a0b4c663b795d2530a843",
+      "native_attachment": "C3637820-89C2-4A01-B313-B3F1779771BE.png",
+      "suggested_name": "Element Screenshot_1_9E76786D-C90D-4F67-8043-0A729DD31CDF.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-02.png",
+      "sha256": "4e2b0d2772ed7a5fd067a43e3bc9bd1c9c0fa385fe60d549c2646535053eb8af",
+      "native_attachment": "FB5E1017-D06B-4AD8-AFB3-1925FEF1B6B0.png",
+      "suggested_name": "App Screenshot_0_9955732B-E084-49E6-87F8-599E3FC76F7D.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-05.png",
+      "sha256": "b80da1be109e2aa8ef82d56644430008305aaee763267188f06183753868d716",
+      "native_attachment": "1279B318-B8F7-4993-8384-DF74DDF50FED.png",
+      "suggested_name": "Element Screenshot_1_BABE40C0-5AA1-463B-B54C-AD7E6AB907B9.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-02.png",
+      "sha256": "4e2b0d2772ed7a5fd067a43e3bc9bd1c9c0fa385fe60d549c2646535053eb8af",
+      "native_attachment": "0AFCBDAE-0ABF-4FCD-B981-3B5F8C7902E4.png",
+      "suggested_name": "App Screenshot_0_9FA46C05-D198-4BC4-9E56-28EE3275E606.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-02.png",
+      "sha256": "4e2b0d2772ed7a5fd067a43e3bc9bd1c9c0fa385fe60d549c2646535053eb8af",
+      "native_attachment": "1FB6FF4A-4618-466D-ADEB-67313078EEC6.png",
+      "suggested_name": "App Screenshot_0_3B9517F7-C642-4B2B-B60C-0D3397CB70B1.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-02.png",
+      "sha256": "4e2b0d2772ed7a5fd067a43e3bc9bd1c9c0fa385fe60d549c2646535053eb8af",
+      "native_attachment": "FC1391D5-4221-45F4-85B4-98858E2B88AE.png",
+      "suggested_name": "App Screenshot_0_8EFEBA88-E857-44F8-B49A-88B59AF06AC6.png",
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-07.png",
+      "sha256": "e43de3698ae2c5e4f241c9616d26d54dfeb38f82e5df67f5aefa04a54b1de26e",
+      "native_attachment": "D8146384-F8FA-44B7-95FB-94CB6AF6B8BC.png",
+      "suggested_name": "accessibility-review-before-audit_0_9062F247-BB49-4AEB-9BD1-F94676AA60FC.png",
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-08.png",
+      "sha256": "16b95382d6ae7fc67ba090577177aeab0b3baf04c3785df25ba128a7568ed519",
+      "native_attachment": "1610BADD-E646-4F6C-ABDE-53BFDFF4B8AF.png",
+      "suggested_name": "App Screenshot_0_0707673A-66E3-4937-B431-1C9081FD39D6.png",
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-08.png",
+      "sha256": "16b95382d6ae7fc67ba090577177aeab0b3baf04c3785df25ba128a7568ed519",
+      "native_attachment": "1D531D24-92DF-491A-BCF7-C2AEF9028ECE.png",
+      "suggested_name": "App Screenshot_0_A8010D91-1537-4E36-9E5A-E48DB9BD6E12.png",
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-08.png",
+      "sha256": "16b95382d6ae7fc67ba090577177aeab0b3baf04c3785df25ba128a7568ed519",
+      "native_attachment": "187930CB-05D0-4A74-BAF1-5F2B40FF1DB8.png",
+      "suggested_name": "App Screenshot_0_50124C1B-D410-454D-B243-277EE331CBE8.png",
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-08.png",
+      "sha256": "16b95382d6ae7fc67ba090577177aeab0b3baf04c3785df25ba128a7568ed519",
+      "native_attachment": "DFF39932-7A24-45F6-B712-A38554D83E1B.png",
+      "suggested_name": "App Screenshot_0_E0C61061-6A0A-458F-AF52-284527BA56F5.png",
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-09.png",
+      "sha256": "cb17adb45652e236f10cb317039b50c1aa2c7ea97dc4f9842e5da17f31611032",
+      "native_attachment": "C42E27A5-ACD5-4997-A425-84033552F479.png",
+      "suggested_name": "Element Screenshot_1_EAA6A1ED-AF8A-44B3-B44C-01E64F49A333.png",
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-08.png",
+      "sha256": "16b95382d6ae7fc67ba090577177aeab0b3baf04c3785df25ba128a7568ed519",
+      "native_attachment": "C51F16FC-A8BC-41E8-B9CE-D7B19E3E9DFF.png",
+      "suggested_name": "App Screenshot_0_CE57AE20-C69E-479E-823E-14C9DFEEB1A4.png",
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-10.png",
+      "sha256": "0e1b068aaa04da8b7597c2df4ecee27171bf42131d90e06105986bcaaeeef96e",
+      "native_attachment": "4215850D-5DFC-4C77-817C-D2C3559D8A0C.png",
+      "suggested_name": "Element Screenshot_1_A74845DD-E64F-4C37-A7BC-2B5541B95502.png",
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-08.png",
+      "sha256": "16b95382d6ae7fc67ba090577177aeab0b3baf04c3785df25ba128a7568ed519",
+      "native_attachment": "E4F2B7AC-9970-44C8-BFF1-8B79280141EA.png",
+      "suggested_name": "App Screenshot_0_EBC764BF-3153-453B-AA6E-A984D72182F2.png",
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-11.png",
+      "sha256": "d8593a7aa2dbe6f2d112409e8607c25abe5aa3252f52d8afabdd0aa8feddd5c0",
+      "native_attachment": "0E8DD0B0-2CF6-408F-8428-F3B5B8B30AED.png",
+      "suggested_name": "Element Screenshot_1_A631F75D-3B9E-4A7D-B6E7-AA2C290F055B.png",
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-12.png",
+      "sha256": "ac76184b10f433497bdb8286804947e91d6cf37c91377fbe1afcc1f06e6b2145",
+      "native_attachment": "887652ED-E7C0-4186-B239-7765F2FF3565.png",
+      "suggested_name": "accessibility-tracker-before-audit_0_85C2DE8D-385E-4297-B0FD-67454BB989D6.png",
+      "test": "LocalAccessibilityUITests/testTrackerAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-13.png",
+      "sha256": "5eeea44744d1e13ca5bec14b739465fcb0054d716b898b784d97793f5eb2a130",
+      "native_attachment": "3E53830B-3225-4736-B04C-CF87474015BA.png",
+      "suggested_name": "App Screenshot_0_083462CB-508D-4617-8531-ADE00E6F5171.png",
+      "test": "LocalAccessibilityUITests/testTrackerAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-14.png",
+      "sha256": "5075c69275cc6205a79854d1c040f59a06340c0b8e45e2afdf05a17fa4eb0dd0",
+      "native_attachment": "845BEA5E-5128-49AC-ADB7-4C9DB426B50D.png",
+      "suggested_name": "Element Screenshot_1_D315BBDA-9D86-429D-AD57-A6AB1B293A97.png",
+      "test": "LocalAccessibilityUITests/testTrackerAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-13.png",
+      "sha256": "5eeea44744d1e13ca5bec14b739465fcb0054d716b898b784d97793f5eb2a130",
+      "native_attachment": "24CE1B09-61C3-4FAC-A70C-40607C77BA40.png",
+      "suggested_name": "App Screenshot_0_1AD6D1E3-13C1-495F-9690-AD7AEA6E5810.png",
+      "test": "LocalAccessibilityUITests/testTrackerAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-15.png",
+      "sha256": "12eed389a1a995208ef64221ab3dd5afe8f772390bb696884ea81e1765f467fe",
+      "native_attachment": "CF5FD262-984B-4C7F-9346-D1FC46B5C5B9.png",
+      "suggested_name": "Element Screenshot_1_8AEBC294-5316-46A7-B15A-386E11DE3F1B.png",
+      "test": "LocalAccessibilityUITests/testTrackerAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-13.png",
+      "sha256": "5eeea44744d1e13ca5bec14b739465fcb0054d716b898b784d97793f5eb2a130",
+      "native_attachment": "7B7342A4-A316-42B7-858D-9325627D09FD.png",
+      "suggested_name": "App Screenshot_0_047173A9-53F8-459D-B792-651D2B66F872.png",
+      "test": "LocalAccessibilityUITests/testTrackerAccessibility()"
+    },
+    {
+      "file": "baseline-images/image-16.png",
+      "sha256": "9d0df5374043b311cd65d698ab7cd92f72761bbeed4497aec6c7f937c7e7c2a4",
+      "native_attachment": "FB343025-3BAA-414A-9171-2B64050B11B8.png",
+      "suggested_name": "Element Screenshot_1_B6822243-955E-48E8-884D-3CC494AA875A.png",
+      "test": "LocalAccessibilityUITests/testTrackerAccessibility()"
+    }
+  ]
+}

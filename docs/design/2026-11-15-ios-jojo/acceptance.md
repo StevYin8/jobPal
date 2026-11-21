@@ -1,5 +1,7 @@
 # iOS JoJo 本地求职闭环验收矩阵（执行中）
 
+11月21日后续样式修复：JoJoProfileView及LocalReviewView八个Section标题显式使用已有文字色与动态字体，三页原生审查发现20→16，四条小标题对比度警告消失，但整包仍0/3/0。当前两份产品文件变化，需要刷新完整回归与矩阵；下文a4f的209/八格仍按历史冻结来源保留。系统手动导航确认通知开关存在且关闭，原App直达严格复核仍2/1/0。新报告位于outputs/accessibility-validation-2026-11-21和outputs/notification-route-validation-2026-11-21。
+
 11月21日原生IDE专项补充：三个SDK对照均0/1/0，在原购买前门禁失败；通知拒绝2/1/0，未找到目标设置开关。主工程只加入LocalStoreSDK单项计划及导航引用，产品214份与Logo保持，私有schema5/Debug设置未推广。来源、失败与数据边界见`outputs/ide-store-validation-2026-11-21/REPORT.md`；独立IDE路径已执行，付费与系统专项仍未验收。
 
 11月21日新增专项：外链3/0/0，邮件原生读取保护/恢复重试两个专项各1/0/0，正式工程新测试编译通过。原产品及旧测试正文不变，普通209与八格结果仍绑定a4f50eba；新增专项单列，不扩充普通通过数。当前交接要求逐项及未验收边界见`docs/testing/goal-audit-2026-11-21.md`。

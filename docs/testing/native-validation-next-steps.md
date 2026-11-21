@@ -1,6 +1,6 @@
 # 剩余原生专项的验证入口
 
-2026-11-21。产品214份文件与已完整验证的a4f50eba一致。普通Regression209/0/0、原8项及同源八格已经通过，详见 `outputs/file-selection-regression-2026-11-20/REPORT.md`。下列专项有自己的环境前提，不能由普通包替代。
+2026-11-21。a4f50eba已完成普通Regression209/0/0、原8项及同源八格，详见 `outputs/file-selection-regression-2026-11-20/REPORT.md`。后续三页原生无障碍审查发现标题对比度风险；仅两份产品文件的Section标题已修正，需刷新完整回归/矩阵，不能复用旧来源宣称新源码已全绿。下列专项有自己的环境前提，不能由普通包替代。
 
 ## StoreKit：独立IDE已执行，仍需有效的测试环境
 
@@ -13,6 +13,10 @@
 ## 通知设置页与真机
 
 产品使用[UIKit官方通知设置入口](https://developer.apple.com/documentation/uikit/uiapplication/opennotificationsettingsurlstring)，两个真实SDK常量测试已通过。新IDE拒绝专项为2/1/0，与原CLI严格失败一致：行动保留、系统Settings到前台，但未找到要求的“允许通知”开关；不能删去断言后称闭环。真实系统横幅送达已有独立通过记录。
+
+后续实际手动导航 设置→App→JobPal→通知，确认允许通知开关存在且为关闭。退回设置首页后的原严格复核仍2/1/0；未改权限、断言或源码，报告见`outputs/notification-route-validation-2026-11-21/REPORT.md`。手动路线可定位设置，不证明App直达成功。
+
+三页原生无障碍v3/v4均0/3/0，样式修复移除了四条小标题对比度警告，剩余16条保留，见`outputs/accessibility-validation-2026-11-21/REPORT.md`。下一步需在大字号/窄屏实际核对公司名、搜索框、流程与邮箱行，并核对底部栏遮挡报告，不能先过滤问题以获取绿色。
 
 本轮只读设备清单中，已配对iPhone为离线。未连接或未确认当前安装/数据情况前，不向个人设备安装、覆盖应用或更改权限。连接后的第一步应是只读核验设备和现有应用，再确定隔离验证方式。有限模拟器截图不代替完整VoiceOver手势或真机验收。
 

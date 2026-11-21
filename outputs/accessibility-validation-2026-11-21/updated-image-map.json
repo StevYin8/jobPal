@@ -1,0 +1,17 @@
+{
+  "scope": "Two actual initial light/default screens after header styles, not the full refreshed matrix.",
+  "files": [
+    {
+      "file": "updated-images/profile.png",
+      "sha256": "74baacb06d454936e285af9431db4c2e0fdbf0b17d6009bee5d1d84bafeab560",
+      "native_attachment": "7E7AB54A-521F-48F5-9081-221FD9FCE6B4.png",
+      "actually_manually_viewed": true
+    },
+    {
+      "file": "updated-images/review.png",
+      "sha256": "c9b12026b4ade621c959907ce937505b2471ade72d189a8600ca8878833ff8bb",
+      "native_attachment": "B1E34C59-DA9D-4FAB-8CA4-E2E9EC12C458.png",
+      "actually_manually_viewed": true
+    }
+  ]
+}
