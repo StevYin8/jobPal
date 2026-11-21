@@ -1,0 +1,117 @@
+{
+  "observed_utc": "2026-11-21T16:21:14.123481+00:00",
+  "source_revision": "d0a3ffdb32feaf86dc3e6033de7d3a5a422c60a4",
+  "regression_plan": "JobPal-Ios/Regression.xctestplan",
+  "regression_plan_sha256": "ac2939194e2b0f25f867f24fdf8d3316d89dacdfbda52fcf1593b22cd614b034",
+  "ordinary_expected_unique_cases": 209,
+  "exclusions": [
+    {
+      "target": "JobPalTests",
+      "excluded_identifier": "StoreKitTransactionTests/testLocalSDKPurchaseCancellationPendingApprovalRestoreAndRevocation()",
+      "dedicated_plans": [
+        "LocalStoreSDK.xctestplan",
+        "Membership.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "LocalTrackerFlowUITests/testLocalStoreKitCatalogFailureRetryPurchaseFailureAndPending()",
+      "dedicated_plans": [
+        "Membership.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "LocalTrackerFlowUITests/testLocalStoreKitNativePurchaseCanBeCancelled()",
+      "dedicated_plans": [
+        "Membership.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "LocalTrackerFlowUITests/testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft()",
+      "dedicated_plans": [
+        "Membership.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "LocalTrackerFlowUITests/testSystemCalendarGrantCancelSaveAndDuplicateCopyWarning()",
+      "dedicated_plans": [
+        "SystemCalendarAllowed.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "LocalTrackerFlowUITests/testSystemCalendarDenialKeepsInterviewAndCanRetry()",
+      "dedicated_plans": [
+        "SystemCalendarDenied.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+      "dedicated_plans": [
+        "NextActionDenied.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()",
+      "dedicated_plans": [
+        "NextActionAllowed.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "LocalRecoveryUITests",
+      "dedicated_plans": [
+        "LocalRecovery.xctestplan",
+        "LocalReplace.xctestplan",
+        "LocalResumeHistory.xctestplan",
+        "LocalResumeRecovery.xctestplan",
+        "LocalResumeVisual.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "LocalJDOrderUITests",
+      "dedicated_plans": [
+        "LocalJDOrder.xctestplan",
+        "LocalJDPreview.xctestplan",
+        "LocalJDSequential.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "WorkflowProtectionUITests",
+      "dedicated_plans": [
+        "LocalLegacyWorkflow.xctestplan",
+        "LocalWorkflowProtection.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "ExternalLinksUITests",
+      "dedicated_plans": [
+        "LocalExternalLinks.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "MailReadProtectionUITests",
+      "dedicated_plans": [
+        "LocalMailReadPrepare.xctestplan",
+        "LocalMailReadRetry.xctestplan"
+      ]
+    },
+    {
+      "target": "JobPalUITests",
+      "excluded_identifier": "LocalAccessibilityUITests",
+      "dedicated_plans": [
+        "LocalAccessibility.xctestplan"
+      ]
+    }
+  ],
+  "scope": "The full ordinary209 run executes its frozen Regression plan. These fourteen method/class exclusions have explicit dedicated plans. Ordinary green cannot prove StoreKit transactions, Calendar or notification permissions, recovery/JD/history special fixtures, external links/mail IO protection, or native accessibility audits. Their actual independent outcomes and source boundaries remain separate; no skipped strict failure is treated as passed."
+}

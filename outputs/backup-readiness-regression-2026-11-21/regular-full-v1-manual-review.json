@@ -1,0 +1,240 @@
+{
+  "source_revision": "d0a3ffdb32feaf86dc3e6033de7d3a5a422c60a4",
+  "native_run": "regular-full-v1",
+  "expected_matrix_files": 66,
+  "review_complete": false,
+  "reviewed_files": 32,
+  "reviewed_unique_images": 29,
+  "images": [
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-approved-envelope-logo_0_C8F2FF5C-74CF-4DB2-9ACB-CFBF15FC288F.png",
+      "file": "screenshots/regular-full-v1/4891F7D7-16C3-4F88-B080-906C08050FD4.png",
+      "sha256": "1be359d04a12d9a9b8f690279fac2da8c4e65731f14620856821851ecab8fe1a",
+      "observation": "Approved blue envelope Logo is fully visible with correct aspect. Dark about text wraps within its card; lower feature rows continue below this scroll viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-detail_0_6114D622-ABC9-4036-A6B0-E598A300B29C.png",
+      "file": "screenshots/regular-full-v1/F54130A5-085B-4638-BA34-4095003FE8DF.png",
+      "sha256": "9e164befd428d2ee25a6144efa139bac575ab6fc853a39dcfc0a43976e8642c7",
+      "observation": "Long company name wraps; detail actions and stage labels are legible. Stage row scrolls horizontally, and the bottom interview action is partly outside this viewport behind the tab bar; this frame alone cannot assess the scrolled action."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-home-empty_0_5F21168D-8B09-4D96-8CAA-A25E3F3871C8.png",
+      "file": "screenshots/regular-full-v1/46BB5950-2E32-49B4-8CE8-CC6AC2B13E0E.png",
+      "sha256": "ff2994a8167c00674e317a92db89b061cb24095cf831cea4c141a6687e6c760b",
+      "observation": "Empty-state illustration, explanatory copy and primary add action fit. Search placeholder is visibly subdued against its field; no measured contrast or formal audit pass is asserted."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-intention_0_F3312D64-3C04-4CA9-9A84-D2A1460504BE.png",
+      "file": "screenshots/regular-full-v1/ECCDF306-E5F4-4280-B986-249B32EB8DCF.png",
+      "sha256": "24925f39105396a4d60f687d759ddbbc219379e5c7906a40df6f10ba23d9555b",
+      "observation": "Cancel/save and visible intention fields remain separated and legible. Salary fields continue below this viewport and need the dedicated salary frame."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-intention-salary_0_5593651D-9FB1-43B3-9423-9DDE0BA72577.png",
+      "file": "screenshots/regular-full-v1/563B0457-B6DA-417C-9B0E-96C148D3E7EF.png",
+      "sha256": "503f74d8b640322a9d929834b02333aa04c3a6c2bfb9b5dd784f14e94112ad39",
+      "observation": "Scrolled salary viewport shows both minimum/maximum values and unit explanation above the tab bar; toolbar actions remain readable."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-interview-day_0_6007FB50-1E92-4237-B44D-AF2180212F99.png",
+      "file": "screenshots/regular-full-v1/EC7E309A-D09A-413A-8153-446E665FE6AC.png",
+      "sha256": "426b5ea37749c8f0d550406164c52c6927bf052f1123fccef508fe3fd0a7bd2f",
+      "observation": "Compact date and start/end values fit in the interview form; company wraps and labels remain separated. No date popover is visible, so this frame does not establish popup interaction."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-interview-editor_0_596AB467-E02D-411F-8BB1-32E643F17919.png",
+      "file": "screenshots/regular-full-v1/DE8E4247-F7C2-438B-B562-B3713686829D.png",
+      "sha256": "426b5ea37749c8f0d550406164c52c6927bf052f1123fccef508fe3fd0a7bd2f",
+      "observation": "Interview editor toolbar cancel/save and visible fields fit. Optional meeting/location placeholder is subdued; no quantitative contrast pass is claimed."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-profile_0_C8FF8C25-B792-4551-8C99-D460A0357C08.png",
+      "file": "screenshots/regular-full-v1/372A489F-B2A6-4FE6-9A18-A02955F38B5F.png",
+      "sha256": "517a053d40566e06872ea27758e1e767c277f66b01ceecee1569c874854f3512",
+      "observation": "Profile action rows and icons are distinct and fit above the tab bar in this scrolled viewport. Header content under the native scroll-edge blur is not treated as a separate rendered-content defect."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-result-choices-success_0_EE5EC083-B360-4066-91AD-4926F49EE298.png",
+      "file": "screenshots/regular-full-v1/DEA3C338-806B-4C5B-A0E4-2E3D3A2D79C8.png",
+      "sha256": "2fffb90f16d69b2d78432bf4d09e9a28197e406a8f91020db8dc920a9d60b9c5",
+      "observation": "All four result options and Cancel fit, but the generic chooser footer states the failure consequence unconditionally before selection. Source confirms the same failure-effect string is always appended, regardless of intended choice. Real copy defect queued for correction after the frozen run; this screenshot is not a semantic UI pass."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-resumes_0_15BE5F95-743F-40EA-B7DC-FCCDFC2FCD1C.png",
+      "file": "screenshots/regular-full-v1/460E3120-CBA8-434E-A6A0-FC6D3C4EBDC4.png",
+      "sha256": "eb9f40d08f15d36a00b067e38b4b297e9a09ec652f0dfd723db4fdbd856336ed",
+      "observation": "Empty resume-library illustration, import action and local-only explanation fit without text overlap."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-review-after-two-relaunches_0_5B748FC6-DF7E-44C0-A81B-A424D7E622FC.png",
+      "file": "screenshots/regular-full-v1/AB9AB6BF-C0AF-4198-94DC-6A5B8ECF5CBB.png",
+      "sha256": "e22c1829511de33b7c59b145e009fd6713086512c8f51417dc5fb78de415aec9",
+      "observation": "After two relaunches, visible activity counts1/1/0, date and explanatory copy remain distinct. Lower charts continue below the tab-bar viewport; native interaction assertions cover the recorded counts, not every offscreen layout."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-review-empty_0_2FAC8DFC-5761-4719-8DDD-34DEDD75FD6C.png",
+      "file": "screenshots/regular-full-v1/901FFA18-6FDF-4F75-9CD9-7B1390487A0B.png",
+      "sha256": "1bdd156462db9205171623c9bea5f67f3fa4cb339b25f010bbcb8b0c309af649",
+      "observation": "Empty review shows a clear add-record action and explanation without fake metrics; visible card text wraps within bounds."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-stage-draft_0_F261E8FC-8D05-4D02-A67E-862B64221344.png",
+      "file": "screenshots/regular-full-v1/6DC58A22-7D78-4CFB-84D3-7CBEF627C04C.png",
+      "sha256": "8eeb3185a6034d834dbe5219cfffb062e2c684b8e2a061215711c48a77d8a74f",
+      "observation": "Stage draft shows the applied stage selected, separate cancel/save actions, and a clear draft-only explanation. The right end of the stage track intentionally continues horizontally."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-three-saved-home_0_CF679C97-BCED-4545-A40F-FB2574BF716C.png",
+      "file": "screenshots/regular-full-v1/B7970CF7-8CDD-4DED-9BF2-5BD4F27F14E0.png",
+      "sha256": "d6dde42d352ad5cf94256fda2e68619317d08353ab26bebfbab701c4ba650bba",
+      "observation": "Two visible long-company cards wrap company/role text without overlap; the third continues below the tab bar. Search placeholder remains visually subdued and is not given a contrast pass."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-three-saved-review_0_B2BAB34C-9136-4806-ADD0-D86976EE883D.png",
+      "file": "screenshots/regular-full-v1/F4E804B4-8324-4543-B055-12142F904C82.png",
+      "sha256": "659c7ff7e7fc588226584fbc7f7a8d9418cab799682252fae63f272c321a6113",
+      "observation": "Three saved wishlist records and their count3 are clear, with no-due-action explanation. Revisit rows continue below the viewport; offscreen content is not judged from this frame."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-approved-envelope-logo_0_3EB37865-2B75-4081-AAB1-0778AA9B0DF7.png",
+      "file": "screenshots/regular-full-v1/A1410A66-CDC9-4CAD-B260-508857291AF8.png",
+      "sha256": "223f881d09618d2070d83aaae5e0de489b7f3aefaf1acbf405e071e9ddede2ab",
+      "observation": "At maximum accessibility size, the approved envelope Logo remains fully visible and undistorted. App/version and large body copy wrap within the scroll card; lower text extends beyond this viewport rather than being treated as absent."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-detail_0_C41D9E39-EB31-4574-84D1-FBD458544533.png",
+      "file": "screenshots/regular-full-v1/830E5874-FF90-4EF0-9464-E23951698EB7.png",
+      "sha256": "c36def111abfb1a8e46381d28f35048a6c03dd30a51a3c09b8d013231ae0c3d3",
+      "observation": "Maximum-size company and role text wrap vertically within the detail card; edit/back controls fit. Stage/interview actions are farther down the scroll content, so this frame cannot assess those controls."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-home-empty_0_0B6B245A-708A-43F6-B996-50560C8A584D.png",
+      "file": "screenshots/regular-full-v1/A15C48C4-BDCF-482A-8C9B-EFCB678FAA4A.png",
+      "sha256": "d2e462ec3858e11c0110daa37970b0f5dacf9a089606a1f3d799730909fbec84",
+      "observation": "Maximum-size empty home has a visible persistent top add control and wrapped empty-state text; lower CTA is below this viewport. The single-line search placeholder reaches the right field edge and remains subdued; no measured contrast/glyph-clipping pass is asserted."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-intention_0_C69D0BBC-B80A-4459-9AC4-88710CE140B0.png",
+      "file": "screenshots/regular-full-v1/2DA25EB7-DAB8-4DE0-9720-1758A5F8176E.png",
+      "sha256": "59731f5eeca7b3b8fe32852aa424df9705a0690f4802faf01ccb41ca165a25ed",
+      "observation": "Maximum-size intention explanation and role value wrap vertically with separate cancel/save actions. Remaining picker rows are below the current viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-intention-salary_0_2A41D730-C575-44F8-8E4D-40477B4CFC3C.png",
+      "file": "screenshots/regular-full-v1/B433E3FA-CB8E-4F78-A8D1-5B9737593E42.png",
+      "sha256": "07ee339224a715ce68017c17aa05c25b1f3eda23ddfb83c6817fb375e2f5876d",
+      "observation": "Maximum-size salary picker, minimum/maximum values and unit explanation are visible and separated above the tab bar; no horizontal text overlap observed."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-interview-day_0_7761F805-6F7B-4781-8880-350D22D942D1.png",
+      "file": "screenshots/regular-full-v1/D04D55F5-5D1E-4B79-BC43-E5C4991E931F.png",
+      "sha256": "7b68db987b2466bd9e035123869e963e6b51927078ac99e8cc5dd9f35b4c206a",
+      "observation": "Maximum-size date label and selected native wheel values2026/11/22 are visible. Start-time wheel is also visible below; native picker typography is smaller than the large labels, and no full Dynamic Type or VoiceOver pass is claimed."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-interview-editor_0_F4D9ED44-AE20-47E5-95DA-2EA9C87EBE84.png",
+      "file": "screenshots/regular-full-v1/2C4C126C-3D04-4ED7-8B34-3CE225253BF1.png",
+      "sha256": "93186a4101df883b264c98b22dbbda601cb812370fbd515e09dc4df427138353",
+      "observation": "Interview company and role metadata wrap to multiple lines inside the form card; cancel/save toolbar remains distinct. Scheduling fields are below this initial viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-interview-end_0_2FA8004A-F3D4-42F9-B4F8-5739945DEDBA.png",
+      "file": "screenshots/regular-full-v1/3B6BF461-DBB6-4F74-A1C1-D86569A39D0E.png",
+      "sha256": "06b87d39d60374c98615876727bce0e25b12d59de284297b4f04d2bb09d9c39e",
+      "observation": "Scrolled end-time viewport shows separate start/end labels and selected00:38/01:38 values without horizontal overlap. The form continues to the interview-type section below."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-interview-start_0_46BA02B3-3F7A-4479-862C-59143DF6AE83.png",
+      "file": "screenshots/regular-full-v1/869AA03A-3278-4AE1-A8A4-A18E8526A8E8.png",
+      "sha256": "7b68db987b2466bd9e035123869e963e6b51927078ac99e8cc5dd9f35b4c206a",
+      "observation": "Selected date and start-time native wheel values are visible with separate large labels. This rendering frame does not by itself prove date/time changes, cancellation semantics or complete VoiceOver."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-profile_0_A84C0F9F-7CF5-4C75-BFB4-0809ABC86143.png",
+      "file": "screenshots/regular-full-v1/2C64A467-E5AD-4F8C-950A-C56661286FD4.png",
+      "sha256": "31c76e4fcd4598a0bbfd37b9b6ae75457aacd73fadc8f6baad11ab653a93b3a2",
+      "observation": "Maximum-size profile settings rows wrap where needed; icons, chevrons and visible labels remain separated. Top content under the scroll-edge blur is outside this viewport assessment."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-result-choices-none_0_D77FEC52-2281-4599-B547-196FAC8B94DE.png",
+      "file": "screenshots/regular-full-v1/2042B28F-9A8B-4198-9827-11C8EB6716D2.png",
+      "sha256": "e27eb7526a51cd685ab9ec8f325dae3d7c26e1c83b3db887d8cbe42aef04ed4b",
+      "observation": "Four maximum-size result choices and Cancel are visible without overlap. The footer repeats the confirmed unconditional failure-copy defect; its lower lines continue below the viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-result-choices-success_0_BBB12639-8634-49F6-8BE2-280FB0FB582B.png",
+      "file": "screenshots/regular-full-v1/A3DA2E07-67EE-4DFB-8634-12FE1E991631.png",
+      "sha256": "e27eb7526a51cd685ab9ec8f325dae3d7c26e1c83b3db887d8cbe42aef04ed4b",
+      "observation": "This native result-choices-success PNG is byte-identical to the preceding reviewed result-choices-none frame. It adds no independent result-state evidence; the same footer-copy defect remains."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-resumes_0_04E0430A-30AB-47F5-AB75-DFE3BBF6D99C.png",
+      "file": "screenshots/regular-full-v1/F89FE556-7EA3-4ABB-AB07-B45A1BDF8319.png",
+      "sha256": "1a0dae363f184c4e85fedfda52fa6c184764382245cc45303f3e953ee2af03cc",
+      "observation": "Maximum-size resume empty-state hero wraps vertically; the Add resume action remains visible above the tab bar. The lower local-storage explanation is offscreen in this frame."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-review-after-two-relaunches_0_66AB60CB-9F1F-4653-ACE8-CC0764E22AE2.png",
+      "file": "screenshots/regular-full-v1/0C901D34-92F8-4EB2-8B6F-E03059BDBC39.png",
+      "sha256": "c70d48455ae7b34c62ca0942f05baa4a62096cd1824cd84fb62aa9e253d4c935",
+      "observation": "Maximum-size review date range wraps to two lines; section heading and visible applied/interview counts remain separated. Offer and later chart rows are below this viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-review-empty_0_4DF9EF85-26EC-4384-B34D-21D41B1EF2A2.png",
+      "file": "screenshots/regular-full-v1/9EF41B6B-928A-43E5-92A6-F87F2C833879.png",
+      "sha256": "f9b36c4294391dfa0b6900eb76b7a290dcdc012d065aca9bf5d51bf86d936026",
+      "observation": "Maximum-size empty-review explanation wraps vertically; the add-record CTA is below this initial viewport and requires scrolling. No claim that all empty-state content fits on one screen."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-stage-draft_0_9BEE2D2C-71B0-4C91-AEDF-8108143A6A44.png",
+      "file": "screenshots/regular-full-v1/0E978680-BAF9-48CC-B9F0-54E761776389.png",
+      "sha256": "0d0ef848de333b0487a0b9cc2c0933bfa5160aac73e9f3130c3e1fd864df3120",
+      "observation": "Maximum-size stage draft has readable cancel/save controls and selected Applied chip. Track continues horizontally; draft-only explanation wraps below without overlap."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-three-saved-home_0_2485D825-1EB0-4C4A-AB08-7DC7D701A89C.png",
+      "file": "screenshots/regular-full-v1/62B465C1-E56B-453A-A6B4-224CBF1868D6.png",
+      "sha256": "8e269ce3b5941f39253b69660a4bee0d75ebdd53033e4aa8e3becc566e60873f",
+      "observation": "Maximum-size long English words split across lines in the available company-name column, including single-letter line endings. Text is not hidden by an ellipsis; menu remains separate. Search placeholder remains subdued; no contrast pass is asserted."
+    }
+  ],
+  "findings": [
+    "Confirmed unconditional failure-result footer; see result-choice-copy-finding.json. Correction is pending until SE frozen execution ends.",
+    "Search/optional-field placeholders are visually subdued; no measured contrast verdict yet."
+  ],
+  "scope": "Actual viewed regular native matrix images only; partial review, not all178 screenshots or SE. Scroll viewports are described individually. Same SHA files add no distinct-image count. Native test pass is not a semantic UI, formal contrast or accessibility pass.",
+  "recorded_utc": "2026-11-21T17:04:09.697265+00:00"
+}
