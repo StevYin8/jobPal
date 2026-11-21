@@ -445,6 +445,7 @@ struct SearchBarView: View {
             
             TextField(placeholder, text: $text)
                 .accessibilityIdentifier("tracker.search")
+                .accessibilityLabel(placeholder)
                 .focused($focused)
                 .submitLabel(.search)
                 .onSubmit { focused = false }
@@ -456,7 +457,11 @@ struct SearchBarView: View {
                 }) {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundColor(.gray)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
+                .accessibilityLabel("dashboard.search.clear".localized)
+                .accessibilityIdentifier("tracker.search.clear")
                 .padding(.trailing, 8)
             }
         }

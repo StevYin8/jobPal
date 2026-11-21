@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "id": "E10B2D42-E372-440C-B79E-14387772078A",
+      "name": "ReviewFont",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "AccessibilityViewportUITests/testReviewRespondsToActualSystemFontChange()"
+      ]
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,49 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+        "deviceName" : "JobPal Local Store iOS26.4",
+        "modelName" : "iPhone 17 Pro",
+        "osBuildNumber" : "23E244",
+        "osVersion" : "26.4",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 1,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "SearchTargets"
+      }
+    }
+  ],
+  "environmentDescription" : "SearchTargets · Built with macOS 26.3.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1795263285.504,
+  "passedTests" : 1,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1795263224.814,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "XCTAssertEqual failed: (\"XCTWaiterResult(rawValue: 2)\") is not equal to (\"XCTWaiterResult(rawValue: 1)\") - Every corner within a 44pt square centered on the real clear control must clear the actual query",
+      "targetName" : "JobPalUITests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "SearchTargetUITests/testClearTargetDefaultText()",
+      "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/SearchTargetUITests/testClearTargetDefaultText",
+      "testName" : "testClearTargetDefaultText()"
+    }
+  ],
+  "title" : "Test - JobPal",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 2
+}

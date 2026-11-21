@@ -1,0 +1,62 @@
+[
+  {
+    "test": "SearchTargetUITests/testClearTargetDefaultText()",
+    "name": "search-after-corner-false-0_0_06E53C9C-8DB3-420F-9D6D-791C136E3B82.png",
+    "file": "screenshots/search-target-v3/320A7F6A-54A2-47C3-B03A-A27A4634D9AA.png",
+    "sha256": "14df46e82f6cc4bc2970b86a2a74705c268632f7dfb909c1f64612d664907fda"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetDefaultText()",
+    "name": "search-before-corner-false-0_0_E2416C93-C9F8-4812-BB4F-945CDF1726B8.png",
+    "file": "screenshots/search-target-v3/76DE3FA3-CE1A-4CCF-874C-31DE97431994.png",
+    "sha256": "14df46e82f6cc4bc2970b86a2a74705c268632f7dfb909c1f64612d664907fda"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "name": "search-after-corner-true-3_0_B03D335F-15BE-4116-AADD-689B18B809CE.png",
+    "file": "screenshots/search-target-v3/A0E79B41-E302-461C-A737-BBF58101EFBA.png",
+    "sha256": "41aa38f8e198c04116d4f18f6f375c922e0e5fc39919840e6288465ec93f3939"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "name": "search-before-corner-true-3_0_BDA6766A-0EE8-4303-A947-3F04B58C4D58.png",
+    "file": "screenshots/search-target-v3/6C0C29DF-FAE6-47CE-B578-4B3481415E57.png",
+    "sha256": "d55755b3d343c95a69fa4224e074f8c34a6dc00f57b6034ae888726d0940ea1a"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "name": "search-after-corner-true-2_0_8278E672-EFD0-418C-949C-E847DD348C67.png",
+    "file": "screenshots/search-target-v3/0A4870DA-C439-4A17-9D3E-622CBFC77265.png",
+    "sha256": "41aa38f8e198c04116d4f18f6f375c922e0e5fc39919840e6288465ec93f3939"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "name": "search-before-corner-true-2_0_630B6AE2-E35E-4134-977E-4DF2647C9BC0.png",
+    "file": "screenshots/search-target-v3/0288A61D-04C7-497E-933A-18ADBFE4DA08.png",
+    "sha256": "d55755b3d343c95a69fa4224e074f8c34a6dc00f57b6034ae888726d0940ea1a"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "name": "search-after-corner-true-1_0_9549935E-90F7-45CA-A3A7-56E67CA49D84.png",
+    "file": "screenshots/search-target-v3/20E599E1-3C8C-49B9-95B8-2FF618F0D651.png",
+    "sha256": "41aa38f8e198c04116d4f18f6f375c922e0e5fc39919840e6288465ec93f3939"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "name": "search-before-corner-true-1_0_AFD2DBDB-C893-4F3E-9D52-AB213570ED0C.png",
+    "file": "screenshots/search-target-v3/449408AC-2B77-4B6A-9017-5D0ABD9BD54A.png",
+    "sha256": "d55755b3d343c95a69fa4224e074f8c34a6dc00f57b6034ae888726d0940ea1a"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "name": "search-after-corner-true-0_0_3ADC7B0D-CED4-4201-B413-3A01465A3E89.png",
+    "file": "screenshots/search-target-v3/BA158456-C750-4047-A9F8-8C53B9F6FE18.png",
+    "sha256": "41aa38f8e198c04116d4f18f6f375c922e0e5fc39919840e6288465ec93f3939"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "name": "search-before-corner-true-0_0_B7102F75-99D9-4D84-A871-02BD27F4E5B8.png",
+    "file": "screenshots/search-target-v3/78C40881-D8B0-4BB2-8E1B-F04B25CA4E74.png",
+    "sha256": "d55755b3d343c95a69fa4224e074f8c34a6dc00f57b6034ae888726d0940ea1a"
+  }
+]

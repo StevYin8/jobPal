@@ -1,0 +1,14 @@
+{
+  "promoted_utc": "2026-11-21T12:18:37.741586+00:00",
+  "base_main_source": "8c265d44097248a752b22fc5b356e1344454d995",
+  "files": {
+    "JobPal-Ios/JobPal/Views/Dashboard/DashboardView.swift": "3e564fd3a0c6ab7f1ae939e8f428a018cc231b072d8e8db970dd48725f3fdf1d",
+    "JobPal-Ios/JobPal/en.lproj/Localizable.strings": "a598364667e6d92a62e0fadab604e235263b06b7c388ebefbf6a40c5af9de060",
+    "JobPal-Ios/JobPal/zh-Hans.lproj/Localizable.strings": "fee40e25fdcd4efd43d449321c3801e1820898690113893ace759b66827dc78d"
+  },
+  "test_source_bytes_identical_between_baseline_and_candidate": true,
+  "baseline": "search-target-v3:1/1/0",
+  "candidate": "search-target-candidate-v1:2/0/0",
+  "approved_Logo6_unchanged": true,
+  "full_current_regression": "Pending new source build and full serial execution; old209/8 bound to 8c only."
+}

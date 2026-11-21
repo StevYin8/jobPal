@@ -1,0 +1,15 @@
+{
+  "observed_utc": "2026-11-21T12:21:45.976926+00:00",
+  "method": "Native Xcode Settings > Components > Add Platforms, read-only via CUA",
+  "builtin": "iOS 26.5.1 + iOS 26.5 Simulator",
+  "highest_iOS_in_current_catalog": "26.5",
+  "iOS26_6_listed": false,
+  "other_observed_iOS_versions": [
+    "26.4.1",
+    "26.3.1",
+    "26.2",
+    "26.1"
+  ],
+  "download_or_install_clicked": false,
+  "scope": "Current selected Xcode catalog only, not global availability; no license/account/system configuration changes."
+}

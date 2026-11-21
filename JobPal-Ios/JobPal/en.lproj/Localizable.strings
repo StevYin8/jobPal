@@ -2373,3 +2373,5 @@
 "review.all.history" = "All recorded history through %@";
 "review.saved.hint" = "Saved: %ld. Record applications to start reviewing progress.";
 "review.records.count" = "Records: %ld";
+
+"dashboard.search.clear" = "Clear search";

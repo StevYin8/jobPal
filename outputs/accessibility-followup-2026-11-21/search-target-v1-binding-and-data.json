@@ -1,0 +1,10 @@
+{
+  "main305_inputs_unchanged": true,
+  "App214_source_identical_to_8c265d44": true,
+  "QA_jobs_before": 2,
+  "QA_jobs_after": 2,
+  "QA_fields_preserved": true,
+  "preferences_byte_identical": true,
+  "document_hashes_equal": true,
+  "all_native_audit_types_retained": true
+}

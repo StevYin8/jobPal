@@ -1,0 +1,71 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+        "deviceName" : "JobPal Local Store iOS26.4",
+        "modelName" : "iPhone 17 Pro",
+        "osBuildNumber" : "23E244",
+        "osVersion" : "26.4",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 2,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "VisibleAudit"
+      }
+    }
+  ],
+  "environmentDescription" : "VisibleAudit · Built with macOS 26.3.1",
+  "expectedFailures" : 0,
+  "failedTests" : 2,
+  "finishTime" : 1795262532.096,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1795262444.881,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Contrast failed",
+      "targetName" : "JobPalUITests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+      "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/AccessibilityViewportUITests/testProfileLowerViewportNativeAudit",
+      "testName" : "testProfileLowerViewportNativeAudit()"
+    },
+    {
+      "failureText" : "failed - Target text must be completely visible before measurement or audit",
+      "targetName" : "JobPalUITests",
+      "testIdentifier" : 2,
+      "testIdentifierString" : "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()",
+      "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/AccessibilityViewportUITests/testReviewLowerViewportNativeAudit",
+      "testName" : "testReviewLowerViewportNativeAudit()"
+    }
+  ],
+  "title" : "Test - JobPal",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "11 runs of 2 tests failed with Dynamic Type font sizes are partially unsupported"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "50% of failures",
+      "text" : "4 runs of 1 test failed with Text clipped"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "50% of failures",
+      "text" : "2 runs of 1 test failed with Contrast failed"
+    }
+  ],
+  "totalTestCount" : 2
+}
