@@ -1,0 +1,33 @@
+{
+  "configurations": [
+    {
+      "id": "6BEA0120-943E-47D7-A58E-5BBF6C7448CD",
+      "name": "Local SDK",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "storeKitConfiguration": {
+      "identifier": "JobPal/Configuration.storekit"
+    },
+    "targetForVariableExpansion": {
+      "containerPath": "container:JobPal.xcodeproj",
+      "identifier": "EA276E4A2DACEF13008A8EF2",
+      "name": "JobPal"
+    }
+  },
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E572DACEF15008A8EF2",
+        "name": "JobPalTests"
+      },
+      "selectedTests": [
+        "StoreKitTransactionTests/testLocalSDKPurchaseCancellationPendingApprovalRestoreAndRevocation()"
+      ]
+    }
+  ],
+  "version": 1
+}

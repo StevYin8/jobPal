@@ -1,0 +1,20 @@
+{
+  "verified_utc": "2026-11-21T07:19:50.094989+00:00",
+  "launch": "Observed actual Xcode Product > Test, no xcodebuild CLI",
+  "scheme": "LocalStoreValidation",
+  "plan": "LocalStoreSDK",
+  "device": "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+  "raw_result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/manual-store-validation-2026-11-21/DerivedData/JobPal-cbgfnsgdabpjdbbasbkzkosuzscv/Logs/Test/Test-Copy of JobPal-2026.11.21_15-16-50-+0800.xcresult",
+  "native_result": {
+    "result": "Failed",
+    "passedTests": 0,
+    "failedTests": 1,
+    "skippedTests": 0,
+    "totalTestCount": 1
+  },
+  "source_manifest": "ide-sdk-v1-source-sha256.json",
+  "changed_since_compile": [],
+  "pre_transaction_guard_failure_at": "StoreKitTransactionTests.swift:30",
+  "purchase_calls_reached": false,
+  "scope": "Genuine IDE independent test after known LLDB warm failure, private Run/Test no-debugger scheme, successful native four-product load. SKTestSession save/readback still Code3. This contradicts treating the error as CLI-only and does not prove purchases."
+}

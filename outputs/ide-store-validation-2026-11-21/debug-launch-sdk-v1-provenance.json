@@ -1,0 +1,21 @@
+{
+  "verified_utc": "2026-11-21T08:03:46.301064+00:00",
+  "launch": "Actual IDE Product Test, LLDB enabled for Run and Test",
+  "plan": "LocalStoreSDK",
+  "device": "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+  "raw_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/manual-store-validation-2026-11-21/LocalFixtureDerivedData/JobPal-alqhtiugqtfhvaatpvygsnawrepf/Logs/Test/Test-LocalStoreValidation-2026.11.21_16-00-15-+0800.xcresult",
+  "native_result": {
+    "result": "Failed",
+    "passedTests": 0,
+    "failedTests": 1,
+    "skippedTests": 0,
+    "totalTestCount": 1
+  },
+  "source_manifest": "debug-launch-sdk-v1-source-sha256.json",
+  "changed_since_compile": [],
+  "private_Debug_flag": "ENABLE_DEBUG_DYLIB=NO, actual executable82496736bytes and no JobPal.debug.dylib load",
+  "warm_launch": "Actual process sample entered JobPal main/UIKit event loop, but LLDB RPC detach error persisted; warning acknowledged before SDK test.",
+  "guard_failure_at": "StoreKitTransactionTests.swift:30",
+  "purchase_reached": false,
+  "scope": "Fresh local schema5 plus monolithic real debugger build still fails original pre-transaction SDK gate Code3. Original shared product, SKU source and test assertions not changed."
+}

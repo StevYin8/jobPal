@@ -1,0 +1,66 @@
+{
+  "source_scope": "Owned simulator daemon window15:17:20..26, original full raw logs kept private",
+  "observed_events": [
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "StoreKitServiceConnection(92657): Allows client override: NO"
+    },
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "StoreKitServiceConnection(92657): Allows client override: NO"
+    },
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "[f16397af] com.stev.dev.JobPal is not entitled for OctaneSaveConfigurationRequest"
+    },
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "[f16397af] Connection is not entitled for OctaneSaveConfigurationRequest"
+    },
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "[E549800E] com.stev.dev.JobPal is not installed for development"
+    },
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "[A0074F51] com.stev.dev.JobPal is not installed for development"
+    },
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "[75FEF2A5] com.stev.dev.JobPal is not installed for development"
+    },
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "[31451FBF] com.stev.dev.JobPal is not installed for development"
+    },
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "[D669833D] com.stev.dev.JobPal is not installed for development"
+    },
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "[E02C623C] com.stev.dev.JobPal is not installed for development"
+    },
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "[238D5A6E] com.stev.dev.JobPal is not installed for development"
+    },
+    {
+      "process": "storekitd",
+      "subsystem": "com.apple.storekit",
+      "event": "[86D8DA5C] com.stev.dev.JobPal is not installed for development"
+    }
+  ],
+  "interpretation": "Daemon rejects this App test-client mutation/eligibility. Does not establish which signing or runtime condition caused rejection; no private entitlement was added or gate bypassed."
+}

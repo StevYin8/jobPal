@@ -1,0 +1,12 @@
+{
+  "observed_utc": "2026-11-21T07:04:28.595501+00:00",
+  "project": "JobPal-Ios/JobPal.xcodeproj",
+  "device": "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+  "plan": "Membership",
+  "IDE_activity_observed": "Running JobPal on JobPal Local Store iOS26.4",
+  "simulator_UI_observed": "black App surface with status bar; no product page claimed",
+  "stop_outcome": "LLDB RPC Server has exited. Xcode killed LLDB RPC server81256 to allow debugger detach; UI mentions App pid81211 may need manual termination.",
+  "sdk_test_started": false,
+  "purchase_attempted": false,
+  "scope": "IDE warm launch terminated with actual debugger error; not a StoreKit SDK result or successful product startup. No reset/uninstall or permission/account injection."
+}
