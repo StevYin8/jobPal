@@ -1,0 +1,23 @@
+{
+  "verified_utc": "2026-11-21T13:38:39.303894+00:00",
+  "baseline_revision": "02aa1d695d7c937f75f9208462e96ecb9a8149a8",
+  "private_inputs": 320,
+  "candidate_differences": [
+    "JobPal-Ios/JobPal/Views/Dashboard/JobDetailView.swift"
+  ],
+  "unchanged_test_sha256": "283173e760c290ad7c94913ef62017d338dbca771b9ad0faddc9d64ddc6d1ab0",
+  "promoted_source": {
+    "JobPal-Ios/JobPal/Views/Dashboard/JobDetailView.swift": "ceabce5d9e69db5f1f60d678e8f9b46d1279190423c4c0177c2404ead8e70251"
+  },
+  "native_baseline": {
+    "passed": 0,
+    "failed": 1,
+    "skipped": 0
+  },
+  "native_candidate": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "scope": "The same real Settings/retained-editor test and native permission assertions. Strict deep-link test remains separately failing; no manual navigation substituted for that gate."
+}

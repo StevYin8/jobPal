@@ -1,0 +1,49 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+        "deviceName" : "JobPal Local Store iOS26.4",
+        "modelName" : "iPhone 17 Pro",
+        "osBuildNumber" : "23E244",
+        "osVersion" : "26.4",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "PermissionReturn"
+      }
+    }
+  ],
+  "environmentDescription" : "PermissionReturn · Built with macOS 26.3.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1795268029.234,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1795267961.44,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "XCTAssertTrue failed - The open editor must re-read the actual permission after returning",
+      "targetName" : "JobPalUITests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+      "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor",
+      "testName" : "testNotificationPermissionReturnRefreshesOpenEditor()"
+    }
+  ],
+  "title" : "Test - JobPal",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 1
+}

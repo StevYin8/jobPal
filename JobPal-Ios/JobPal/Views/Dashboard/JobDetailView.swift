@@ -301,6 +301,7 @@ private struct LocalResumeAssociationView: View {
 
 private struct NextActionEditor: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     let job: Job
     let onSave: (NextAction?) -> Void
     private let initialDueAt: Date
@@ -395,8 +396,11 @@ private struct NextActionEditor: View {
                         .accessibilityIdentifier("tracker.next.save")
                 }
             }
-            .task {
-                notificationsDenied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                let settings = await UNUserNotificationCenter.current().notificationSettings()
+                guard !Task.isCancelled else { return }
+                notificationsDenied = settings.authorizationStatus == .denied
             }
             .alert("jojo.next.reminder".localized, isPresented: $settingsOpenFailed) {
                 Button("common.done".localized, role: .cancel) { }

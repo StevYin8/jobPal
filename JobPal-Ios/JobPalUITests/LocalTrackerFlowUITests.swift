@@ -999,8 +999,12 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let search = app.textFields["tracker.search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         scrollTo(app, element: search, fullyVisible: true)
-        let clear = app.buttons["xmark.circle.fill"]
-        if clear.exists && clear.isHittable { clear.tap() }
+        let clear = app.buttons["tracker.search.clear"]
+        if clear.exists {
+            XCTAssertTrue(clear.isHittable, "The existing search clear control must be reachable")
+            clear.tap()
+            XCTAssertTrue(clear.waitForNonExistence(timeout: 5), "Clear the previous query before entering another company")
+        }
         search.tap()
         let keyboard = app.keyboards.firstMatch
         if !keyboard.waitForExistence(timeout: 2) {

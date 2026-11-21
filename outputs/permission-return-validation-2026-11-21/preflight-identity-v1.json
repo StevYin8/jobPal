@@ -1,0 +1,8 @@
+{
+  "scope": "Preflight stopped before any test launch, settings click or permission change. Native inventory contains the target JobPal app plus its XCTest runner, whose display name includes JobPal. Initial substring guard was too broad. Corrected guard checks exact CFBundleDisplayName/CFBundleName from product Info.plist and requires exactly com.stev.dev.JobPal.",
+  "native_app_identities": [
+    "com.stev.dev.JobPal",
+    "com.stev.dev.JobPal.xctrunner"
+  ],
+  "native_tests_executed": 0
+}

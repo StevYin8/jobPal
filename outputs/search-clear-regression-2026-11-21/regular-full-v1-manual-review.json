@@ -1,0 +1,36 @@
+{
+  "reviewed_utc": "2026-11-21T13:33:58.703481+00:00",
+  "reviewed_unique_images": 4,
+  "exported_native_images": 146,
+  "scope": "本轮仅实际查看四张原生整屏；不替代最终新来源八格，也不冒充146张全查。",
+  "images": [
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-three-saved-home_0_C3DA4A16-9AD9-4866-AE6D-0DA9D54F3E16.png",
+      "file": "screenshots/regular-full-v1/CB546813-3C03-42A8-B18C-2FD3AB0E6287.png",
+      "sha256": "214919fb5adbf3c874d3f5ea8c596c193b40c90f0587d5bd598e446b19057641",
+      "observation": "实际查看整张原生PNG：长公司/职位多行，阶段轨道可横向滚动；当前视口不代表所有轨道节点同时可见。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-three-saved-home_0_9698046B-9972-40B1-A6F7-BC958111464F.png",
+      "file": "screenshots/regular-full-v1/B899A22D-D981-4FD3-8215-CB77B2AEA084.png",
+      "sha256": "eba331e4a02ce44da6368ffe012d7425ba9070e1d57af2bc347f14e37aba2aa5",
+      "observation": "实际查看整张原生PNG：最大字号公司名大幅换行、页面需纵向滚动，搜索长提示贴近右边界，保留此前裁切发现，不宣称所有文字审计通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-interview-editor_0_EB911265-6A0E-4687-8D4F-D740E48DFB6C.png",
+      "file": "screenshots/regular-full-v1/AC887AAE-514F-4393-AEAC-7925A97D26CF.png",
+      "sha256": "578eeb1020db22b00ce06584cc51eb9262129ada102edc233de3a1ff08f47b47",
+      "observation": "实际查看整张原生PNG：添加面试原生表单已打开，取消/保存和公司/职位可见；日期时分需继续滚动，本图不替代其后续原生断言。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-approved-envelope-logo_0_80450D28-F5BB-4C03-8CC5-BAA2B0A4A7CC.png",
+      "file": "screenshots/regular-full-v1/10044F2C-CD5F-4B37-B6CF-7A3CF3AFBD5E.png",
+      "sha256": "498f02c42d88be8b83f1582f143bd79ecc1f95357a9ac9195f97af9bdf02ab81",
+      "observation": "实际查看整张原生PNG：批准蓝色信封伙伴清楚可见，关于说明和功能条目可读；下方内容需滚动。"
+    }
+  ]
+}

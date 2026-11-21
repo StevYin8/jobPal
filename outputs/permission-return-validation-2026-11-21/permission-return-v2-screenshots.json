@@ -1,0 +1,44 @@
+[
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-native-original-denied-restored_0_F37DD1B3-98AB-43BB-8606-6F6F093208D4.png",
+    "file": "screenshots/permission-return-v2/77749948-FC17-446C-B84D-4CEA40B351CE.png",
+    "sha256": "4cdd9997a3bde4a578e449e1cbb65ea3460b69ae89397a69f22f84f9d9831e50"
+  },
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-editor-refreshed_0_9EFFC4A9-4E1C-48A1-84DD-66DD22792937.png",
+    "file": "screenshots/permission-return-v2/DBB7AA40-DF59-44C7-A3F3-59AE5AF9ADCB.png",
+    "sha256": "a0a3217859499d858974a877225ac730a019607a89a85468f3ee92523787b34d"
+  },
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-editor-after-real-grant_0_96BA28B6-C09E-4A37-BEEC-FF5673CFD854.png",
+    "file": "screenshots/permission-return-v2/3B308ECC-CCE6-4D99-8356-6CEA48A9BFE5.png",
+    "sha256": "f17befab5a9bcf251146f68e61f14016346713ceb056bbf366bd3884c0cfbe75"
+  },
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-native-allowed-control_0_3DE731BE-13D2-4F8F-8BA8-CD769AECC2BA.png",
+    "file": "screenshots/permission-return-v2/16B2F30F-7376-4CA3-B76D-BFF748039A16.png",
+    "sha256": "117c30245db100ae949d5541c27dd3bed995cfc14fd6bdd442e5c82ede44a31b"
+  },
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-native-denied-control_0_474E5651-B2A6-4AF5-86D8-40097B2095C7.png",
+    "file": "screenshots/permission-return-v2/40C34EDA-A160-43B4-A87F-5B7D25965A96.png",
+    "sha256": "96bd3b1bb389908e1bf1039198a98844f6d1020f68d1edefbdfbbda57a270295"
+  },
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-actual-settings-entry_0_2AFDE45A-32DD-49B7-A96E-042CD6FFBCFD.png",
+    "file": "screenshots/permission-return-v2/83FE2A59-8574-4CE1-9408-AE7B9A4085EF.png",
+    "sha256": "1615204c1748cceac544f31ec1d90fa9c57cefa029c08a4e9bf9ca4cde5bae0e"
+  },
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-editor-before-settings_0_F650EAD3-A54C-42B6-BBAD-06DD907D155A.png",
+    "file": "screenshots/permission-return-v2/21BCC1F3-2868-4299-9AF1-8C4FE94AA33D.png",
+    "sha256": "8251839f8fbdace3d3f116e2af87f2243187e25379637cc4e6019a50d0ceb7e4"
+  }
+]

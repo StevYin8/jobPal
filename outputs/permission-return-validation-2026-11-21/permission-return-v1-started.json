@@ -1,0 +1,41 @@
+{
+  "started_utc": "2026-11-21T13:32:39.538891+00:00",
+  "main_source_revision": "02aa1d695d7c937f75f9208462e96ecb9a8149a8",
+  "main_inputs": 305,
+  "private_inputs": 320,
+  "App214_equal_to_main": true,
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageProject/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "PermissionReturn",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageDerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/permission-return-validation-2026-11-21/permission-return-v1.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO",
+    "-only-testing:JobPalUITests/PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor"
+  ],
+  "owned_device_states_before": {
+    "37366ADF-00EC-4F7A-962E-562CAB8E00D5": "Shutdown",
+    "F51A9406-86A2-4346-BADC-9B32E94480FD": "Shutdown",
+    "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027": "Booted"
+  },
+  "before": {
+    "QA_jobs": 2,
+    "documents": 0
+  },
+  "scope": "Real Settings denied-to-allowed-to-denied native UI only on the owned SDK simulator; preserve the same unsaved editor. Does not replace strict notification deep-link test. No permission database injection, account, purchase or new record."
+}
