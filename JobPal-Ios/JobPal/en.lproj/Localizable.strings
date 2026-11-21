@@ -1970,7 +1970,7 @@
 "jojo.interview.delete" = "Delete this interview";
 "jojo.interview.removed" = "This interview no longer exists.";
 "jojo.interview.confirm.result" = "Update this interview result?";
-"jojo.interview.failure.effect" = "The interview will be marked unsuccessful and the application rejected. Withdrawn applications stay withdrawn.";
+"jojo.interview.failure.effect" = "If you choose Failure, the interview will be marked unsuccessful and the application rejected. Withdrawn applications stay withdrawn.";
 "jojo.interview.result.effect" = "The interview will be marked completed and the selected result saved.";
 "jojo.interview.confirm.delete" = "This interview cannot be restored after deletion. Delete it?";
 "jojo.interview.calendar.saved" = "Saved to the system calendar.";

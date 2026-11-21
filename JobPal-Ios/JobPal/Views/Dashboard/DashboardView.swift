@@ -443,7 +443,8 @@ struct SearchBarView: View {
                 .foregroundColor(.gray)
                 .padding(.leading, 8)
             
-            TextField(placeholder, text: $text)
+            TextField(placeholder, text: $text,
+                      prompt: Text(placeholder).foregroundColor(.secondaryText))
                 .accessibilityIdentifier("tracker.search")
                 .accessibilityLabel(placeholder)
                 .focused($focused)

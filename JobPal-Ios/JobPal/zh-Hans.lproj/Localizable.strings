@@ -1968,7 +1968,7 @@
 "jojo.interview.delete" = "删除这场面试";
 "jojo.interview.removed" = "这场面试已经不存在。";
 "jojo.interview.confirm.result" = "确认更新面试结果？";
-"jojo.interview.failure.effect" = "本次面试将记为未通过，关联职位会标记为已拒绝；已撤回的职位保持撤回。";
+"jojo.interview.failure.effect" = "选择“失败”时，本次面试会记为未通过，关联职位会标记为已拒绝；已撤回的职位保持撤回。";
 "jojo.interview.result.effect" = "面试将标记为已完成，并保存你选择的结果。";
 "jojo.interview.confirm.delete" = "删除后无法恢复这场面试，确认删除？";
 "jojo.interview.calendar.saved" = "已保存到系统日历。";
