@@ -2200,6 +2200,7 @@
 "jojo.form.error.workflow" = "所选流程或阶段已不可用，请选择有效阶段，或切换为内置流程。";
 "jojo.form.error.resume" = "关联的简历已不存在，请重新选择简历或取消关联。";
 "jojo.form.required.help" = "公司名称和职位为必填项，其他信息可以稍后补充。";
+"jojo.form.progress" = "求职进度";
 "jojo.form.role.info" = "岗位信息";
 "jojo.form.resume" = "关联简历";
 "jojo.form.resume.none" = "未关联";

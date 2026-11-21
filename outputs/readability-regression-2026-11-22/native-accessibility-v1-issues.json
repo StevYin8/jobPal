@@ -1,0 +1,178 @@
+[
+  {
+    "description": "Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+    "frame": "(31.33333396911621, 559.0, 158.6666717529297, 20.33331298828125)",
+    "identifier": "",
+    "label": "自定义求职流程",
+    "summary": "Text clipped",
+    "type": "131072",
+    "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+    "attachment_name": "accessibility-profile-issue-9_0_5A196F80-A52B-4258-8017-CA81AB15EA79.json",
+    "attachment_sha256": "69c4db7c9380ae64fd0d4070aff03676d8f695beb9d11ad223bf5de908b96bcf"
+  },
+  {
+    "description": "Text of this element may be clipped at larger Dynamic Type sizes.",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Text clipped",
+    "type": "131072",
+    "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+    "attachment_name": "accessibility-profile-issue-8_0_BD13E3E5-D01F-487D-8ACE-A4077898B9AD.json",
+    "attachment_sha256": "22ae56b8107b1d7ea383b6906fe98d0e9f70da0f81a6d7951581158014663bff"
+  },
+  {
+    "description": "Text of this element may be clipped at larger Dynamic Type sizes.",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Text clipped",
+    "type": "131072",
+    "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+    "attachment_name": "accessibility-profile-issue-7_0_80A4485B-882D-4708-B23B-010A7F951ED8.json",
+    "attachment_sha256": "22ae56b8107b1d7ea383b6906fe98d0e9f70da0f81a6d7951581158014663bff"
+  },
+  {
+    "description": "Text of this element may be clipped at larger Dynamic Type sizes.",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Text clipped",
+    "type": "131072",
+    "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+    "attachment_name": "accessibility-profile-issue-6_0_11BCE62F-E5DB-4D89-A7D5-A54C4436F439.json",
+    "attachment_sha256": "22ae56b8107b1d7ea383b6906fe98d0e9f70da0f81a6d7951581158014663bff"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(31.33333396911621, 559.0, 158.6666717529297, 20.33331298828125)",
+    "identifier": "",
+    "label": "自定义求职流程",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+    "attachment_name": "accessibility-profile-issue-5_0_5B288DE6-4DDC-4DF6-B3AF-F22413497762.json",
+    "attachment_sha256": "5068bae6c64ec8bb316f654966b64aac06a9d3862cef5efba3692c8f724cc9f8"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(31.0, 719.0, 108.66665649414062, 20.33331298828125)",
+    "identifier": "",
+    "label": "邮箱连接",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+    "attachment_name": "accessibility-profile-issue-4_0_19C30240-FDC3-4A61-A895-03C15910E9C9.json",
+    "attachment_sha256": "e0ef5ade38ce98c4854a0387d2668b9c6eb0178f120487c73b1fa4d35df702ad"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(16.0, 612.6666666666667, 370.0, 38.0)",
+    "identifier": "",
+    "label": "设置",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+    "attachment_name": "accessibility-profile-issue-3_0_4238088A-B36F-4E13-A075-C88DA4DD7496.json",
+    "attachment_sha256": "53862df044987e342968557400a7cef11cf1ae186cb396290ef2a447f2658d0e"
+  },
+  {
+    "description": "Contrast failed for SwiftUI.AccessibilityNode",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Contrast failed",
+    "type": "1",
+    "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+    "attachment_name": "accessibility-profile-issue-2_0_ED984636-119F-4B88-8C93-58DBF27504DC.json",
+    "attachment_sha256": "7f9c842a39cc8fe1a1c0dfe2473c6cf5ac2dc46a15e8e5e5f1ebfc7b90257f53"
+  },
+  {
+    "description": "Contrast failed for SwiftUI.AccessibilityNode",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Contrast failed",
+    "type": "1",
+    "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+    "attachment_name": "accessibility-profile-issue-1_0_31B89C30-0B5E-49A8-A1D2-A16EA96DC4AE.json",
+    "attachment_sha256": "7f9c842a39cc8fe1a1c0dfe2473c6cf5ac2dc46a15e8e5e5f1ebfc7b90257f53"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(338.0, 712.345458984375, 10.0, 20.33333333333337)",
+    "identifier": "",
+    "label": "2",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "LocalAccessibilityUITests/testReviewAccessibility()",
+    "attachment_name": "accessibility-review-issue-4_0_37720A27-AB74-48C4-A4AB-BD6F2883F2D5.json",
+    "attachment_sha256": "18f749258623797c398446c73ea4297e132ecc971b18ccf70705d7c20f9372e4"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(32.0, 712.345458984375, 67.66666666666667, 20.33333333333337)",
+    "identifier": "",
+    "label": "意向清单",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "LocalAccessibilityUITests/testReviewAccessibility()",
+    "attachment_name": "accessibility-review-issue-3_0_18280103-625A-4819-8663-CA4356E415EB.json",
+    "attachment_sha256": "57c2c83b35f71e9e38095835f82944ed81d26b98a7528251120fbaafc2cb6395"
+  },
+  {
+    "description": "Contrast failed for SwiftUI.AccessibilityNode",
+    "frame": "(32.0, 834.0, 84.33333333333333, 20.33333333333337)",
+    "identifier": "",
+    "label": "未更新天数",
+    "summary": "Contrast failed",
+    "type": "1",
+    "test": "LocalAccessibilityUITests/testReviewAccessibility()",
+    "attachment_name": "accessibility-review-issue-2_0_16A7156E-CCB2-458F-BAFE-8A81B0C320D5.json",
+    "attachment_sha256": "78af2942b7d8fc10a263a9fdcb84640f8c42392685dca32cb9380d9508ad0f1c"
+  },
+  {
+    "description": "Contrast failed for SwiftUI.AccessibilityNode",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Contrast failed",
+    "type": "1",
+    "test": "LocalAccessibilityUITests/testReviewAccessibility()",
+    "attachment_name": "accessibility-review-issue-1_0_92CF6D34-91C7-48B6-BAE5-A045A3447E9F.json",
+    "attachment_sha256": "7f9c842a39cc8fe1a1c0dfe2473c6cf5ac2dc46a15e8e5e5f1ebfc7b90257f53"
+  },
+  {
+    "description": "Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+    "frame": "(32.0, 511.0, 255.66666666666663, 20.333333333333258)",
+    "identifier": "",
+    "label": "JoJoQA-Notification-0EB62B54",
+    "summary": "Text clipped",
+    "type": "131072",
+    "test": "LocalAccessibilityUITests/testTrackerAccessibility()",
+    "attachment_name": "accessibility-tracker-issue-3_0_2A4FAF72-EF4D-4CCF-BCB1-207872C2E46B.json",
+    "attachment_sha256": "634add1392761c1fe3dd457b8eb783385563942729301eb18290cceb985d5cff"
+  },
+  {
+    "description": "Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+    "frame": "(32.0, 314.0, 257.3333333333333, 20.333333333333314)",
+    "identifier": "",
+    "label": "JoJoQA-Notification-A88D0FD7",
+    "summary": "Text clipped",
+    "type": "131072",
+    "test": "LocalAccessibilityUITests/testTrackerAccessibility()",
+    "attachment_name": "accessibility-tracker-issue-2_0_84BD4308-4C57-4006-AE86-3A912AAE519C.json",
+    "attachment_sha256": "1e6898b84429bd2c700823229a28c494df4dd4c086c902ed54729dbed71d281a"
+  },
+  {
+    "description": "Text of this UITextField may be clipped at larger Dynamic Type sizes.",
+    "frame": "(52.333333333333336, 196.0, 277.66666666666663, 22.0)",
+    "identifier": "tracker.search",
+    "label": "搜索公司或职位",
+    "summary": "Text clipped",
+    "type": "131072",
+    "test": "LocalAccessibilityUITests/testTrackerAccessibility()",
+    "attachment_name": "accessibility-tracker-issue-1_0_63E98FD5-4606-4513-849D-4C7D00AE6A81.json",
+    "attachment_sha256": "4429566e9af83259a3693a53524f59063edf4cab1ad5247d1e8a61974c0cce7e"
+  }
+]

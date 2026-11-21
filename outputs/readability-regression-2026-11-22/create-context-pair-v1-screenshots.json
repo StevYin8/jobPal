@@ -1,0 +1,14 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testBackupOpensNativeFilePickerAndCanCancel()",
+    "name": "backup-native-file-exporter_0_AC2C2320-3040-4CB9-A6F3-60ED765AF443.png",
+    "file": "screenshots/create-context-pair-v1/9624CF79-5129-46C9-821B-FB6110CBFEBB.png",
+    "sha256": "8039cb6487596e908394761be4f00a96bde05aef9bc08fb78fd65a25968998b9"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()",
+    "name": "home-created-record_0_9F324D83-4932-4DCC-951D-D65AA6E48413.png",
+    "file": "screenshots/create-context-pair-v1/E982B4C6-290F-4284-8AD0-F89A6B425400.png",
+    "sha256": "f47ec7ecf2df314154531eba0382e7907c9191b9857fb04051926d4443102676"
+  }
+]

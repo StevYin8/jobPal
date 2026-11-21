@@ -1677,6 +1677,12 @@ final class LocalTrackerFlowUITests: XCTestCase {
             XCTAssertTrue(company.waitForExistence(timeout: 5)); company.tap(); company.typeText(name)
             let done = app.buttons["tracker.form.keyboard.done"]
             if done.exists { done.tap() }
+            if name == names[0] {
+                capture(app, name: key + "-record-editor")
+                let progressHeading = app.staticTexts["求职进度"].firstMatch
+                scrollTo(app, element: progressHeading, fullyVisible: true)
+                capture(app, name: key + "-record-progress")
+            }
             let position = app.textFields["tracker.form.position"]
             scrollTo(app, element: position); position.tap()
             position.typeText("产品设计与 iOS Engineering · Long role title")

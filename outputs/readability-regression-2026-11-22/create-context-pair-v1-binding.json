@@ -1,0 +1,29 @@
+{
+  "source_revision": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "native_exit": 0,
+  "unique_cases": 2,
+  "expected_case_set_equal": true,
+  "results": {
+    "LocalTrackerFlowUITests/testBackupOpensNativeFilePickerAndCanCancel()": "Passed",
+    "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()": "Passed"
+  },
+  "observed_execution_order": [
+    "testBackupOpensNativeFilePickerAndCanCancel",
+    "testCreateRecordWithoutAccountPersistsAfterRelaunch"
+  ],
+  "source305_verified": true,
+  "compiled_App48_unchanged": true,
+  "data_counts": {
+    "before": {
+      "QA_jobs": 4,
+      "documents": 99
+    },
+    "after": {
+      "QA_jobs": 5,
+      "documents": 99
+    }
+  },
+  "old_QA_field_differences": [],
+  "old_document_hash_differences": [],
+  "scope": "Same compiled product and unchanged original assertions, actual exporter cancellation then create/save/relaunch. Diagnostic2/0 only: does not replace full208/1, establish a product fix or explain historical dismissal. Real creation intentionally leaves one additional QA record; no data overwrite/reset or injection."
+}
