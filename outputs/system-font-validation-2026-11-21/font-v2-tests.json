@@ -1,0 +1,53 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+      "deviceName" : "JobPal Local Store iOS26.4",
+      "modelName" : "iPhone 17 Pro",
+      "osBuildNumber" : "23E244",
+      "osVersion" : "26.4",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "23秒",
+                  "durationInSeconds" : 23.320775032043457,
+                  "name" : "testProfileRespondsToActualSystemFontChangeWhileRunning()",
+                  "nodeIdentifier" : "SystemFontResponseUITests/testProfileRespondsToActualSystemFontChangeWhileRunning()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/SystemFontResponseUITests/testProfileRespondsToActualSystemFontChangeWhileRunning",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SystemFontResponseUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/SystemFontResponseUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "JobPalUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "LocalFont",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "LocalFont"
+    }
+  ]
+}

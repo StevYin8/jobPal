@@ -1,0 +1,49 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+        "deviceName" : "JobPal Local Store iOS26.4",
+        "modelName" : "iPhone 17 Pro",
+        "osBuildNumber" : "23E244",
+        "osVersion" : "26.4",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "StoreRuntimeProbe · Built with macOS 26.3.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1795260161.568,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1795260143.009,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "XCTAssertTrue failed - The real test server must read back its dialog override",
+      "targetName" : "StoreRuntimeProbeTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "NativeStoreEnvironmentTests/testNativeConfigurationReadbackBeforeAnyProductOrPurchase()",
+      "testIdentifierURL" : "test://com.apple.xcode/StoreRuntimeProbe/StoreRuntimeProbeTests/NativeStoreEnvironmentTests/testNativeConfigurationReadbackBeforeAnyProductOrPurchase",
+      "testName" : "testNativeConfigurationReadbackBeforeAnyProductOrPurchase()"
+    }
+  ],
+  "title" : "Test - StoreRuntimeProbe",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 1
+}

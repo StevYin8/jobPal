@@ -1,0 +1,7 @@
+{
+  "original": "large",
+  "actual_change_after_native_ready": true,
+  "scope": "One foreground native validation. Actual owned simulator setting, restored in finally; no worker, queue, or App state injection.",
+  "change_utc": "2026-11-21T11:20:40.072687+00:00",
+  "restored": "large"
+}

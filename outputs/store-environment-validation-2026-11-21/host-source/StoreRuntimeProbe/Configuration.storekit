@@ -1,0 +1,136 @@
+{
+  "identifier": "C7023037",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "398.00",
+      "familyShareable": false,
+      "internalID": "1234567890",
+      "localizations": [
+        {
+          "description": "更多求职记录、面试与简历容量，以及自定义求职流程。本地备份免费；当前版本不提供 AI 生成或自动云端同步。",
+          "displayName": "JobPal Pro 终身版",
+          "locale": "zh_CN"
+        },
+        {
+          "description": "More capacity for job records, interviews and resumes, plus custom workflows. Local backup is free. This version does not provide AI generation or automatic cloud sync.",
+          "displayName": "JobPal Pro Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.jobpal.lifetime.pro",
+      "referenceName": "JobPal Pro Lifetime",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_applicationInternalID": "6746758577",
+    "_developerTeamID": "46G38T4AZJ",
+    "_failTransactionsEnabled": false,
+    "_lastSynchronizedDate": 757382400.0,
+    "_locale": "zh_CN",
+    "_storefront": "CHN"
+  },
+  "subscriptionGroups": [
+    {
+      "id": "21482975",
+      "localizations": [
+        {
+          "description": "JobPal Pro订阅服务",
+          "displayName": "JobPal Pro",
+          "locale": "zh_CN"
+        },
+        {
+          "description": "JobPal Pro Subscription",
+          "displayName": "JobPal Pro",
+          "locale": "en_US"
+        }
+      ],
+      "name": "JobPal Pro",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "28.00",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "1234567891",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "更多求职记录、面试与简历容量，以及自定义求职流程。本地备份免费；当前版本不提供 AI 生成或自动云端同步。",
+              "displayName": "JobPal Pro 月度订阅",
+              "locale": "zh_CN"
+            },
+            {
+              "description": "More capacity for job records, interviews and resumes, plus custom workflows. Local backup is free. This version does not provide AI generation or automatic cloud sync.",
+              "displayName": "JobPal Pro Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.jobpal.monthly.pro",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "JobPal Pro Monthly",
+          "subscriptionGroupID": "21482975",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "48.00",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "1234567892",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "更多求职记录、面试与简历容量，以及自定义求职流程。本地备份免费；当前版本不提供 AI 生成或自动云端同步。",
+              "displayName": "JobPal Pro 季度订阅",
+              "locale": "zh_CN"
+            },
+            {
+              "description": "More capacity for job records, interviews and resumes, plus custom workflows. Local backup is free. This version does not provide AI generation or automatic cloud sync.",
+              "displayName": "JobPal Pro Quarterly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.jobpal.quarterly.pro",
+          "recurringSubscriptionPeriod": "P3M",
+          "referenceName": "JobPal Pro Quarterly",
+          "subscriptionGroupID": "21482975",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "128.00",
+          "familyShareable": false,
+          "groupNumber": 3,
+          "internalID": "1234567893",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "更多求职记录、面试与简历容量，以及自定义求职流程。本地备份免费；当前版本不提供 AI 生成或自动云端同步。",
+              "displayName": "JobPal Pro 年度订阅",
+              "locale": "zh_CN"
+            },
+            {
+              "description": "More capacity for job records, interviews and resumes, plus custom workflows. Local backup is free. This version does not provide AI generation or automatic cloud sync.",
+              "displayName": "JobPal Pro Yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.jobpal.yearly.pro",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "JobPal Pro Yearly",
+          "subscriptionGroupID": "21482975",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

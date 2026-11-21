@@ -1,0 +1,28 @@
+{
+  "started_utc": "2026-11-21T11:22:20.904607+00:00",
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/MinimalStoreEnvironment/StoreRuntimeProbe.xcodeproj",
+    "-scheme",
+    "StoreRuntimeProbe",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/MinimalStoreDerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/minimal-store-v1.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "source_manifest": "minimal-store-v2-source-sha256.json",
+  "original_JobPal_configuration_sha256": "4f4c30dae1eda8dd7221bdc5d9b16cf81bbba3cebd831d6cb16bd24471d2f908",
+  "no_existing_host_overwritten": true,
+  "scope": "New isolated App host only; native StoreKit property off/on readback. No Product lookup, purchase, account, Pro flag, original App source or global Xcode setting change."
+}

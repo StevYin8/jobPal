@@ -1,0 +1,14 @@
+{
+  "verified_utc": "2026-11-21T11:15:03.589081+00:00",
+  "device": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+  "before_QA_jobs": 2,
+  "after_QA_jobs": 4,
+  "all_remaining_jobs_owned_QA": true,
+  "before_documents": 84,
+  "after_documents": 87,
+  "old_document_hash_differences": [],
+  "App_bundle_files": 48,
+  "App_bundle_differences_from_build_v2": [],
+  "approved_Logo6_differences": [],
+  "scope": "QA records are intentionally created/removed by real UI flows; not claimed preserved or empty. No unknown/personal record existed at startup. Preferences not claimed byte-identical."
+}

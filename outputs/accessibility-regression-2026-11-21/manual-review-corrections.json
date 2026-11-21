@@ -1,0 +1,46 @@
+{
+  "corrected_utc": "2026-11-21T11:38:32.186254+00:00",
+  "reason": "Raw PNG SHA and decoded pixels contradict earlier preview-only annotations. No product or approved asset change.",
+  "corrections": [
+    {
+      "ledger": "regular-full-v2-manual-review.json",
+      "file": "screenshots/regular-full-v2/81476628-C6D5-4507-8AE7-030C03CB748C.png",
+      "previous_observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "ledger": "regular-full-v2-manual-review.json",
+      "file": "screenshots/regular-full-v2/37904C18-7074-4F86-8195-AB4AD132F1F6.png",
+      "previous_observation": "深色最大字号Logo位于视口上方；另用完整入镜专项补充，原图保留。"
+    },
+    {
+      "ledger": "regular-full-v2-manual-review.json",
+      "file": "screenshots/regular-full-v2/AAE11323-E583-4422-A086-F35A0E8E3FFD.png",
+      "previous_observation": "浅色默认字号Logo首帧只有背景；专项连续原生帧观察到后续图案，原首帧保留。"
+    },
+    {
+      "ledger": "regular-full-v2-manual-review.json",
+      "file": "screenshots/regular-full-v2/9D87E426-4503-40D9-B34C-F7B8E5F7F1AE.png",
+      "previous_observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "ledger": "se-matrix-v1-manual-review.json",
+      "file": "screenshots/se-matrix-v1/7807563A-611E-49F7-8939-CADCF9A649BE.png",
+      "previous_observation": "实际查看原生整屏，记录当前视口，不能代替全页滚动和点击验收。"
+    },
+    {
+      "ledger": "se-matrix-v1-manual-review.json",
+      "file": "screenshots/se-matrix-v1/33AB573F-8536-4B5B-ADE2-5B0F5AB6FC2F.png",
+      "previous_observation": "待复查：深色最大字号关于页Logo位于当前视口上方，单张未展示图案；未视为批准Logo显示通过。"
+    },
+    {
+      "ledger": "se-matrix-v1-manual-review.json",
+      "file": "screenshots/se-matrix-v1/72F0135E-CB63-4CCB-BD99-B34CD91B1677.png",
+      "previous_observation": "待复查：浅色默认字号关于页有Logo浅蓝方形背景，但未显示图案；资产源文件保持，不能据此认定显示正确或产品已修复。"
+    },
+    {
+      "ledger": "se-matrix-v1-manual-review.json",
+      "file": "screenshots/se-matrix-v1/41A67AFD-EB86-4348-B523-6B3490B7915A.png",
+      "previous_observation": "实际查看原生整屏，记录当前视口，不能代替全页滚动和点击验收。"
+    }
+  ]
+}

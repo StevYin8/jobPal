@@ -1,0 +1,62 @@
+{
+  "source_revision": "8c265d44097248a752b22fc5b356e1344454d995",
+  "source_manifest": "source-build-v2-sha256.json",
+  "project_inputs": 305,
+  "execution": {
+    "HEAD": "8c265d44097248a752b22fc5b356e1344454d995",
+    "started_utc": "2026-11-21T10:03:08.447404+00:00",
+    "command": [
+      "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+      "test-without-building",
+      "-project",
+      "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPal.xcodeproj",
+      "-scheme",
+      "JobPal",
+      "-testPlan",
+      "Regression",
+      "-configuration",
+      "Debug",
+      "-destination",
+      "platform=iOS Simulator,id=37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+      "-derivedDataPath",
+      "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/DerivedData",
+      "-parallel-testing-enabled",
+      "NO",
+      "-jobs",
+      "2",
+      "CODE_SIGNING_ALLOWED=NO",
+      "-resultBundlePath",
+      "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/regular-full-v2.xcresult"
+    ],
+    "source_manifest": "source-build-v2-sha256.json",
+    "scope": "Complete ordinary209 Regression. No selection/skip CLI filters. Only regular37366 UI running in this thread; App48 files byte-identical build-v1 used by SE4. Two proven input changes only.",
+    "before_QA_jobs": 2,
+    "before_documents": 84
+  },
+  "exit": {
+    "exit_code": 0,
+    "finished_utc": "2026-11-21T11:14:04.180878+00:00",
+    "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/regular-full-v2.xcresult"
+  },
+  "unique_cases": 209,
+  "results": {
+    "Passed": 209
+  },
+  "original_eight": {
+    "AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots()": "Passed",
+    "AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots()": "Passed",
+    "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()": "Passed",
+    "LocalTrackerFlowUITests/testIntentionSavesLocallyAndDiscardKeepsSavedVersion()": "Passed",
+    "LocalTrackerFlowUITests/testInterviewStatusArchiveRestoreAndDelete()": "Passed",
+    "LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()": "Passed",
+    "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()": "Passed",
+    "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()": "Passed"
+  },
+  "regular_matrix": {
+    "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()": "Passed",
+    "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()": "Passed",
+    "LocalTrackerFlowUITests/testVisualMatrixLightDefault()": "Passed",
+    "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()": "Passed"
+  },
+  "historical_failures_preserved": true
+}
