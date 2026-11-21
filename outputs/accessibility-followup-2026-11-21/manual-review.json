@@ -1,0 +1,61 @@
+{
+  "reviewed_utc": "2026-11-21T12:21:45.976926+00:00",
+  "actually_viewed_distinct_native_images": 9,
+  "scope": "Actually viewed nine representative native frames; not all follow-up PNGs and not additional matrix coverage. Original failure remains visible; candidate default and maximum clear actually restore query placeholder/records.",
+  "images": [
+    {
+      "test": "AccessibilityViewportUITests/testReviewRespondsToActualSystemFontChange()",
+      "name": "review-font-default_0_CBA05CA4-F2CF-4F74-A829-8525B9308B11.png",
+      "file": "screenshots/review-font-v4/33BB690C-C864-4D1B-892A-806785BEFAB7.png",
+      "sha256": "5256572ecae77cadb25d176e0bbdeb1fc58baf76497f5487bd45ab71d81180bb"
+    },
+    {
+      "test": "AccessibilityViewportUITests/testReviewRespondsToActualSystemFontChange()",
+      "name": "review-font-maximum_0_74920B3F-3F57-49D4-AF13-1E306F59696D.png",
+      "file": "screenshots/review-font-v4/9AADD366-8522-4EAF-8015-A57992E5D4DE.png",
+      "sha256": "9641b083080dacc80c15951bee6df9afdfa61d749e2c5d93a073531863669fe3"
+    },
+    {
+      "test": "AccessibilityViewportUITests/testReviewRespondsToActualSystemFontChange()",
+      "name": "review-font-maximum-real-records_0_B7AA3EA7-C6DE-4153-A28D-54BE3E31F433.png",
+      "file": "screenshots/review-font-v4/8A0C2C6E-523B-407E-86D5-9EB1E82E7226.png",
+      "sha256": "240dda831aba551e7aed9bc8a534d5c37fbb1b20c2739ac5ad57bd601f0a2d82"
+    },
+    {
+      "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+      "name": "profile-lower-before-audit_0_C54AC77B-7730-4BF3-BE21-B97C00230B12.png",
+      "file": "screenshots/visible-audit-v2/EF87B5B1-C687-49FC-A8CF-3D952184E56E.png",
+      "sha256": "666b76d34a301c305cb6412420d6a14d3dd17fb988fd2aaebbde52673df29d15"
+    },
+    {
+      "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+      "name": "App Screenshot_0_F1F17CC1-BE83-475E-AC4B-C0F5CF9F3564.png",
+      "file": "screenshots/visible-audit-v2/EC726A90-ECC4-44F4-9E67-8B9AAB0DB0B4.png",
+      "sha256": "403c42bdd3b4c9fef81e9d2e6fb251f3a7d04671923dd21a484f270da099f0e0"
+    },
+    {
+      "test": "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()",
+      "name": "review-lower-before-audit_0_C4E8BD3F-3858-4DC3-909C-516C67C61AB2.png",
+      "file": "screenshots/visible-audit-v2/0DB78266-053C-4A9D-800E-A0916BD2957A.png",
+      "sha256": "c5c81d75a8afd9db4a52417982d89e4724945cc9069a5954cb836dd4252110ef"
+    },
+    {
+      "test": "SearchTargetUITests/testClearTargetDefaultText()",
+      "name": "search-after-corner-false-0_0_06E53C9C-8DB3-420F-9D6D-791C136E3B82.png",
+      "file": "screenshots/search-target-v3/320A7F6A-54A2-47C3-B03A-A27A4634D9AA.png",
+      "sha256": "14df46e82f6cc4bc2970b86a2a74705c268632f7dfb909c1f64612d664907fda"
+    },
+    {
+      "test": "SearchTargetUITests/testClearTargetDefaultText()",
+      "name": "search-after-corner-false-3_0_EB32F5DB-BB9F-49DD-BC9B-C2BC9DEC8967.png",
+      "file": "screenshots/search-target-candidate-v1/DFE1BB6A-FBD1-4729-8361-DD10D7F66FC6.png",
+      "sha256": "bd5810ef8630402f3bbd7ca7e6c88bf0e859a0a91eec8125b39d5d39d0dab8b7"
+    },
+    {
+      "test": "SearchTargetUITests/testClearTargetMaximumText()",
+      "name": "search-after-corner-true-3_0_BD487363-6387-4F14-BBF8-5615D7F0220C.png",
+      "file": "screenshots/search-target-candidate-v1/F48727EC-62DA-497E-BF63-04B0B64D98FD.png",
+      "sha256": "21cbecd69265df1e1127ba8792a68383b3409b617797d847dd034f0f78b3a6f7"
+    }
+  ]
+}

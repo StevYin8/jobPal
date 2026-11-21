@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "id": "A766E460-3E77-47B8-BFF7-2302198FC2A2",
+      "name": "SearchTargets",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "SearchTargetUITests"
+      ]
+    }
+  ],
+  "version": 1
+}

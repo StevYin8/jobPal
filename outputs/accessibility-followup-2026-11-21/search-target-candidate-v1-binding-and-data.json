@@ -1,0 +1,15 @@
+{
+  "main305_inputs_unchanged": true,
+  "App214_source_identical_to_8c265d44": false,
+  "product_source_differences": [
+    "JobPal-Ios/JobPal/Views/Dashboard/DashboardView.swift",
+    "JobPal-Ios/JobPal/en.lproj/Localizable.strings",
+    "JobPal-Ios/JobPal/zh-Hans.lproj/Localizable.strings"
+  ],
+  "QA_jobs_before": 2,
+  "QA_jobs_after": 2,
+  "QA_fields_preserved": true,
+  "preferences_byte_identical": false,
+  "document_hashes_equal": true,
+  "all_native_audit_types_retained": true
+}

@@ -2371,3 +2371,5 @@
 "review.all.history" = "全部已记录历史，截至 %@";
 "review.saved.hint" = "%ld 条收藏；记录投递后，再来看进展。";
 "review.records.count" = "%ld 条记录";
+
+"dashboard.search.clear" = "清除搜索";

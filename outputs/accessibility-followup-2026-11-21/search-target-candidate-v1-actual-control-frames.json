@@ -1,0 +1,34 @@
+[
+  {
+    "test": "SearchTargetUITests/testClearTargetDefaultText()",
+    "details": "maximum=false label=清除搜索 identifier=tracker.search.clear frame=(278.0, 185.0, 44.0, 44.0) field=(52.333333333333336, 196.0, 217.66666666666666, 22.0) offset=(21.0, 21.0)"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetDefaultText()",
+    "details": "maximum=false label=清除搜索 identifier=tracker.search.clear frame=(278.0, 185.0, 44.0, 44.0) field=(52.333333333333336, 196.0, 217.66666666666666, 22.0) offset=(-21.0, 21.0)"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetDefaultText()",
+    "details": "maximum=false label=清除搜索 identifier=tracker.search.clear frame=(278.0, 185.0, 44.0, 44.0) field=(52.333333333333336, 196.0, 217.66666666666666, 22.0) offset=(21.0, -21.0)"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetDefaultText()",
+    "details": "maximum=false label=清除搜索 identifier=tracker.search.clear frame=(278.0, 185.0, 44.0, 44.0) field=(52.333333333333336, 196.0, 217.66666666666666, 22.0) offset=(-21.0, -21.0)"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "details": "maximum=true label=清除搜索 identifier=tracker.search.clear frame=(259.66666666666663, 219.33333333333334, 62.333333333333314, 60.333333333333286) field=(94.66666666666667, 217.0, 157.0, 65.0) offset=(21.0, 21.0)"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "details": "maximum=true label=清除搜索 identifier=tracker.search.clear frame=(259.66666666666663, 219.33333333333334, 62.333333333333314, 60.333333333333286) field=(94.66666666666667, 217.0, 157.0, 65.0) offset=(-21.0, 21.0)"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "details": "maximum=true label=清除搜索 identifier=tracker.search.clear frame=(259.66666666666663, 219.33333333333334, 62.333333333333314, 60.333333333333286) field=(94.66666666666667, 217.0, 157.0, 65.0) offset=(21.0, -21.0)"
+  },
+  {
+    "test": "SearchTargetUITests/testClearTargetMaximumText()",
+    "details": "maximum=true label=清除搜索 identifier=tracker.search.clear frame=(259.66666666666663, 219.33333333333334, 62.333333333333314, 60.333333333333286) field=(94.66666666666667, 217.0, 157.0, 65.0) offset=(-21.0, -21.0)"
+  }
+]

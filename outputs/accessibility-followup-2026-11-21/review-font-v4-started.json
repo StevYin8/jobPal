@@ -1,0 +1,36 @@
+{
+  "started_utc": "2026-11-21T11:59:39.475927+00:00",
+  "HEAD": "e81c9922f912d5208b61c0febadc2e2a74f9ac2d",
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageProject/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "ReviewFont",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageDerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-followup-2026-11-21/review-font-v4.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO",
+    "-only-testing:JobPalUITests/AccessibilityViewportUITests/testReviewRespondsToActualSystemFontChange"
+  ],
+  "source_manifest": "review-font-v4-source-sha256.json",
+  "source_files": 316,
+  "App214_identical_to_8c265d44": true,
+  "before": {
+    "QA_jobs": 2,
+    "documents": 0
+  },
+  "scope": "Independent real navigation; all native audit types retained. Not ordinary209 or additional visual matrix cells. No data, account, or Pro injection."
+}

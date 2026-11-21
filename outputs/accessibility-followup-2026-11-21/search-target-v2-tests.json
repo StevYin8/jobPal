@@ -1,0 +1,74 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+      "deviceName" : "JobPal Local Store iOS26.4",
+      "modelName" : "iPhone 17 Pro",
+      "osBuildNumber" : "23E244",
+      "osVersion" : "26.4",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "SearchTargetUITests.swift:34: XCTAssertTrue failed - Locate the real clear control before measuring its target",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "16秒",
+                  "durationInSeconds" : 16.196057081222534,
+                  "name" : "testClearTargetDefaultText()",
+                  "nodeIdentifier" : "SearchTargetUITests/testClearTargetDefaultText()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/SearchTargetUITests/testClearTargetDefaultText",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "SearchTargetUITests.swift:34: XCTAssertTrue failed - Locate the real clear control before measuring its target",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "15秒",
+                  "durationInSeconds" : 15.04389500617981,
+                  "name" : "testClearTargetMaximumText()",
+                  "nodeIdentifier" : "SearchTargetUITests/testClearTargetMaximumText()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/SearchTargetUITests/testClearTargetMaximumText",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "SearchTargetUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/SearchTargetUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "JobPalUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "SearchTargets",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "SearchTargets"
+    }
+  ]
+}

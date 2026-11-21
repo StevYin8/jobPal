@@ -1,0 +1,20 @@
+[
+  {
+    "test": "AccessibilityViewportUITests/testReviewRespondsToActualSystemFontChange()",
+    "name": "review-font-maximum-real-records_0_DE9F1F41-F240-43EF-BDD3-5197B80C0F47.png",
+    "file": "screenshots/review-font-v3/EAF7626A-91B3-4574-8E5E-00E55DA64B45.png",
+    "sha256": "bf7448666ca7525cb5799f3af6a448c88a251244e1c477d58d63475924c081f1"
+  },
+  {
+    "test": "AccessibilityViewportUITests/testReviewRespondsToActualSystemFontChange()",
+    "name": "review-font-maximum_0_D3740FB8-72E6-4188-B95F-AF8ECA3BAD45.png",
+    "file": "screenshots/review-font-v3/FDC083CC-8674-48B3-92AF-EDB5BB23DD55.png",
+    "sha256": "f047556efd16677ea93edf76242093fc630e3c8a73c76e3c2d687fbafa158fda"
+  },
+  {
+    "test": "AccessibilityViewportUITests/testReviewRespondsToActualSystemFontChange()",
+    "name": "review-font-default_0_87CD5D48-5550-43E2-A22D-A03B637BD0A7.png",
+    "file": "screenshots/review-font-v3/D172B385-B8E4-4EFC-9616-022A0CF15188.png",
+    "sha256": "ed59c35ec5da1c8c2699bc6b70585ad4be09b323f0ec61a82df3579ff85a5523"
+  }
+]
