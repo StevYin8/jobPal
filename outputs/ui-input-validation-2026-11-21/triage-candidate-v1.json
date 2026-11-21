@@ -1,0 +1,16 @@
+{
+  "prepared_utc": "2026-11-21T08:56:51.198350+00:00",
+  "base_HEAD": "6fcebd0a453e8e7313fae2892e2aabe542b944cd",
+  "root": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageProject",
+  "device": "2484E5A9-FDD9-45AE-832A-7819762FFF50",
+  "changed_paths": [
+    "JobPal-Ios/JobPal.xcodeproj/xcshareddata/xcschemes/JobPal.xcscheme",
+    "JobPal-Ios/JobPalUITests/LocalReviewLanguageUITests.swift",
+    "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift"
+  ],
+  "new_plan": "JobPal-Ios/LocalTriage.xctestplan",
+  "App214_unchanged": true,
+  "QA_jobs": 6,
+  "protected_document_files": 12,
+  "scope": "Private copy only. Exact filename assertion added before native save; original exact file selector and restore/relaunch gates retained. Period selection waits for actual selected state and retains original assertion."
+}

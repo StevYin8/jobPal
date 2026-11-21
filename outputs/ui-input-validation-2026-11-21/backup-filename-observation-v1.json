@@ -1,0 +1,9 @@
+{
+  "verified_utc": "2026-11-21T08:53:55.431564+00:00",
+  "test_token": "04F4E4",
+  "expected_filename": "JobPal-QA-04F4E4.json",
+  "actual_filename": "JobPal-QA-04F4E4Backup_2026-11-21.json",
+  "actual_sha256": "504e69f3c7647f82e091c5a24320a314299138a40970e21285956557eaca6e4e",
+  "native_save_succeeded": true,
+  "scope": "Read-only owned File Provider path. Actual filename retains old tail; do not loosen selection to another file or edit backup bytes. Retain until native complete result can be inspected."
+}

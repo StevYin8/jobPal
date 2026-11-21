@@ -1,0 +1,76 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "2484E5A9-FDD9-45AE-832A-7819762FFF50",
+      "deviceName" : "JobPal-LocalRecovery",
+      "modelName" : "iPhone 17 Pro",
+      "osBuildNumber" : "23F77",
+      "osVersion" : "26.5",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "1分钟32秒",
+                  "durationInSeconds" : 92.57956004142761,
+                  "name" : "testReviewLanguageSwitchPersistsAcrossRelaunch()",
+                  "nodeIdentifier" : "LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LocalReviewLanguageUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalReviewLanguageUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "Invalid frame dimension (negative or non-finite).",
+                      "nodeType" : "Runtime Warning"
+                    }
+                  ],
+                  "duration" : "1分钟48秒",
+                  "durationInSeconds" : 108.68822300434113,
+                  "name" : "testBackupFileRoundTripRestoresDeletedRecord()",
+                  "nodeIdentifier" : "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LocalTrackerFlowUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "JobPalUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "LocalTriage",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "NativeTriage"
+    }
+  ]
+}

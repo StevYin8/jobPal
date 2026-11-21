@@ -1,0 +1,188 @@
+{
+  "reviewed_utc": "2026-11-21T09:58:57.458028+00:00",
+  "reviewed_unique_images": 20,
+  "exported_native_images": 66,
+  "scope": "四配置各查看个人页、复盘、主页、进度草稿、结果选择整屏。没有将自动截图数量等同人工审查数量。",
+  "images": [
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-profile_0_3E86DC51-1717-4041-BE5E-F3439E60DD57.png",
+      "sha256": "7c3a0f3c3254d370893f2d9c6e9e4f4d9080be6b440efe2c9a9e80259e097a17",
+      "file": "screenshots/se-matrix-v1/C1C39597-1405-430A-A68D-5883009FD7A1.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/C1C39597-1405-430A-A68D-5883009FD7A1.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-profile_0_37A9C399-497D-4965-B52B-04ADD3B3BF0C.png",
+      "sha256": "c0b69e449908ac3062e4ad545df958938adc464138610e68b0a69c658e989513",
+      "file": "screenshots/se-matrix-v1/6BED3ECF-3E72-4863-BDFD-38B762AD0623.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/6BED3ECF-3E72-4863-BDFD-38B762AD0623.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-profile_0_301AA355-1FB0-44B4-A2B5-AC9279FEAAA6.png",
+      "sha256": "c35a3296dcc1f14c4aace5f51c353ee0cbf8710ab78881571039281d328c2c2a",
+      "file": "screenshots/se-matrix-v1/C3721569-89F1-4FC0-A909-BE49D21A9C4C.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/C3721569-89F1-4FC0-A909-BE49D21A9C4C.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-profile_0_9A780116-9D3F-458C-BA07-275150AB8840.png",
+      "sha256": "687c8139d76ba60350ccf82f118d6314076e5eb964bba856a730fc29f398e2b5",
+      "file": "screenshots/se-matrix-v1/FF7C0F60-976B-4E95-A3B1-0712216881E6.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/FF7C0F60-976B-4E95-A3B1-0712216881E6.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-three-saved-review_0_68466710-3BFF-4DE7-A7E1-3D1FCD11C479.png",
+      "sha256": "4b382113c611a7923320c9de4678c4987934f65356727e6d594bb191b31d1984",
+      "file": "screenshots/se-matrix-v1/10602167-CC7C-4112-A0F9-D9178A137CFF.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/10602167-CC7C-4112-A0F9-D9178A137CFF.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-three-saved-review_0_9EF5C04E-5596-4682-9917-C6820B84BFEE.png",
+      "sha256": "748a0ad073c49225efb4f042d031c8f7092623efc35c438ca1e781a7a39e93e8",
+      "file": "screenshots/se-matrix-v1/6A9C7B30-2303-4063-A8B7-5E2541E039F5.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/6A9C7B30-2303-4063-A8B7-5E2541E039F5.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-three-saved-review_0_A222448C-E2F2-46B9-B28B-BFA3A77801F1.png",
+      "sha256": "7275540d8250d49cb1130aab9312fdd7648eb14d712bde45166bb200f7e17a44",
+      "file": "screenshots/se-matrix-v1/52826BC0-8CA1-491E-8B2C-50A37335CDB6.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/52826BC0-8CA1-491E-8B2C-50A37335CDB6.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-three-saved-review_0_2EB8EC62-F2B1-44A8-97C8-5D3E2911B854.png",
+      "sha256": "a99a4f6cf17068af5a0f82df7e4c0d658316b33809b6d1581df8773dd8420904",
+      "file": "screenshots/se-matrix-v1/395BF5BE-4446-4D4A-A577-C0CF43217A96.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/395BF5BE-4446-4D4A-A577-C0CF43217A96.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-three-saved-home_0_F48BBAB8-2622-4D8D-B0C8-16324494B3EB.png",
+      "sha256": "046c66c1d66e5c5a5034fade658784818be58a7fa6c56e0ac72b18ab3ab31343",
+      "file": "screenshots/se-matrix-v1/75D81EA8-823E-4497-B5BC-BA3DAE646BD2.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/75D81EA8-823E-4497-B5BC-BA3DAE646BD2.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-three-saved-home_0_652894AF-5EE1-431E-8605-9FB6DF29373B.png",
+      "sha256": "1981f72f8bf4a00054561e2a8be28eed2a879484cd97aca2f9a4cd3637306d9b",
+      "file": "screenshots/se-matrix-v1/94E82B52-262A-42D3-BD9B-F3BBE6846007.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/94E82B52-262A-42D3-BD9B-F3BBE6846007.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-three-saved-home_0_46B8D004-B80D-4B2A-ACDE-2CD8B59BEA42.png",
+      "sha256": "cc0b63e8c63c1c5f855a2eea957334405c2a2b77d0bdeb6b2ee4156623c64538",
+      "file": "screenshots/se-matrix-v1/872F78EA-A8D1-402B-AC35-08F3468F4079.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/872F78EA-A8D1-402B-AC35-08F3468F4079.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-three-saved-home_0_305E10BC-250D-4ADD-9F94-60185BD1F33C.png",
+      "sha256": "4dfe0f87f92e6c5360a57fccd4f6b5622e8d42309644d1c5b61fc69c65550cd4",
+      "file": "screenshots/se-matrix-v1/B84F2A80-BE13-466F-8C6C-63796F028979.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/B84F2A80-BE13-466F-8C6C-63796F028979.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-stage-draft_0_D9BA8AE8-5E17-41E4-A78B-B54549C44960.png",
+      "sha256": "344ea212dc8826688ff34a7c08c8aae5d950545f4fe8fbfc5fc2d61afc26697f",
+      "file": "screenshots/se-matrix-v1/4DE36207-F81A-431F-99B4-C675F8C7E48E.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/4DE36207-F81A-431F-99B4-C675F8C7E48E.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-stage-draft_0_BAC3F1A5-70D5-47AC-A14F-57A8D76A0B6D.png",
+      "sha256": "41a9f0c5dce87c86aee636c983a82ba8dbee23f9df540b9ff63127074dcbe197",
+      "file": "screenshots/se-matrix-v1/201E64A1-084C-478F-AF87-C72017266158.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/201E64A1-084C-478F-AF87-C72017266158.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-stage-draft_0_36C1E42A-5C88-4105-998C-0C7D8FB77B75.png",
+      "sha256": "c2d22ed9c26b2baedb15a9168006e60953e95e614c81b8825d3322dfa5e8f275",
+      "file": "screenshots/se-matrix-v1/7FAF49FE-E253-4B7C-A26F-C62F232F0744.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/7FAF49FE-E253-4B7C-A26F-C62F232F0744.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-stage-draft_0_C15775EF-877C-4ED2-8F11-A4B07D0D0AE8.png",
+      "sha256": "22dde80953aadd2774415f518a56b227dce65c48f3b8b3290e109c1262bcbacb",
+      "file": "screenshots/se-matrix-v1/4EC9C861-798D-4509-AE30-9270C4EDEB5C.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/4EC9C861-798D-4509-AE30-9270C4EDEB5C.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-result-choices-success_0_A789C380-D468-434F-8A2F-C7E7CC43C5B8.png",
+      "sha256": "fe0c6a5fd56b988673c0d0765d6ccd56a733c0805e74dcdfb340eb0fff5cc38f",
+      "file": "screenshots/se-matrix-v1/682929F8-7ECF-4A46-BDA7-0A398B43CF39.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/682929F8-7ECF-4A46-BDA7-0A398B43CF39.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-result-choices-none_0_6FB0D630-FCDD-45AE-ACD0-95647950E11B.png",
+      "sha256": "f3285e62ebe598edcebf0b3e83a3ae99a7f0c08619eae1371103c9a4881f0e9a",
+      "file": "screenshots/se-matrix-v1/7267F049-E868-4DD9-B030-810981EF9C71.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/7267F049-E868-4DD9-B030-810981EF9C71.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-result-choices-success_0_FA3415E4-AC7A-4842-8ED3-38290E139D8E.png",
+      "sha256": "08e0c17506194c16999948068ee7e6c75d3f1d7537621ca08a6879931fc31a02",
+      "file": "screenshots/se-matrix-v1/DE2A4970-8EED-4823-9460-B2C6A5EDFF66.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/DE2A4970-8EED-4823-9460-B2C6A5EDFF66.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-result-choices-none_0_D7A7278F-78B5-4728-AC68-084A9F6407AA.png",
+      "sha256": "e3e2083b72c2f67e3575758be760846d6031041b26f9762db0edee77b56fdb3d",
+      "file": "screenshots/se-matrix-v1/D8C68E19-9020-4FC9-99B3-74FDCE078270.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/se-matrix-v1-attachments/D8C68E19-9020-4FC9-99B3-74FDCE078270.png",
+      "observation": "实际查看原生整屏；仅记录当前视口，滚动区域在顶/底系统栏后的遮蔽不等同于内容永久不可达。最大字号文字扩展明显，单张不能证明全页完整或原生无障碍审查通过。"
+    }
+  ]
+}
