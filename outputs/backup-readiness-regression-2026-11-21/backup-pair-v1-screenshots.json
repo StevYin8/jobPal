@@ -1,0 +1,32 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testAppearancePersistsAndDarkHomeRemainsUsable()",
+    "name": "home-dark-native_0_071E0418-868B-42CD-907E-A482C25384B0.png",
+    "file": "screenshots/backup-pair-v1/15CD57C9-1785-4004-94AE-0F300A1E1DCC.png",
+    "sha256": "68d2855f87b7ec301a531bde54871750cb2490da45142e0d18c59e18b2cb2bed"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "name": "backup-restored-after-relaunch_0_CBDD25A1-77BA-44AE-B08F-EC7AD6A60EF8.png",
+    "file": "screenshots/backup-pair-v1/2065C8FF-0F47-4D24-A6D8-438874F85AE3.png",
+    "sha256": "ad89f1ae3287bcf90e130953279b23e51e79e59ea9b59802716cbe8b929103aa"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "name": "backup-review-real-file_0_81D1A971-A5E5-47C4-80A0-AB12D41B7850.png",
+    "file": "screenshots/backup-pair-v1/A023F2BC-06E2-4E6F-8978-FA9D50CCD2BA.png",
+    "sha256": "6ad48493ce10d08a22867e76515af57461a6ab7f03faf71746c6e09128550264"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "name": "resume-file-choice-JobPal-QA-0A5E33_0_7FAF053A-63BD-4E41-8CE0-13FB8EAAF87B.png",
+    "file": "screenshots/backup-pair-v1/8E66E35E-6336-4689-899D-5AA2A16B2762.png",
+    "sha256": "5b09991b483a07b72499a6e19026df0fc4721b5869844ccd58b27d3a0e337573"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "name": "backup-export-before-save_0_2C2D28A4-05C6-4925-9679-3303E5506710.png",
+    "file": "screenshots/backup-pair-v1/B0BEFDD5-A2D2-4FFD-97A2-F930ADE1192B.png",
+    "sha256": "161b5e379c7966787ee8ed8d1b6137a5ebd6a592277db4c3c11f76cfbfaca6ad"
+  }
+]
