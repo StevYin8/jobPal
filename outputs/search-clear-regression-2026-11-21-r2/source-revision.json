@@ -1,0 +1,12 @@
+{
+  "revision": "d4761f4cfb60cf84b1685cffe98aa1861aa3165c",
+  "project_inputs": 305,
+  "changes_from_02aa": [
+    "JobPal-Ios/JobPal/Views/Dashboard/JobDetailView.swift",
+    "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift"
+  ],
+  "App_changes_from_02aa": [
+    "JobPal-Ios/JobPal/Views/Dashboard/JobDetailView.swift"
+  ],
+  "scope": "Frozen source after native permission baseline0/1 to candidate1/0 and old search locator correction. New independent DerivedData; preserve all previous failed and passing runs."
+}
