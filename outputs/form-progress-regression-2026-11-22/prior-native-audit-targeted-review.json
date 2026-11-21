@@ -1,0 +1,75 @@
+{
+  "reviewed_utc": "2026-11-21T20:04:30.203423+00:00",
+  "source_revision": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "execution": "native-accessibility-v1",
+  "actually_viewed": 10,
+  "total_png": 29,
+  "closed_findings": 0,
+  "observations": [
+    "Profile overview contains wrapping-capable native List links and section headers; the actual provided element crops for Settings, mail connection and workflow show readable text at this captured size. This does not disprove clipping or partial growth at other sizes.",
+    "Review overview places the 未更新天数 frame (32,834,84.33,20.33) under the bottom tab bar. Its contemporaneous native Element Screenshot actually shows part of 首页 and translucent content, not a readable 未更新天数 label. Alignment/occlusion requires further observation; no new label pixel contrast ratio or false-positive claim is made.",
+    "Three contrast callbacks have empty label, identifier and frame; their Complete Issue Description files add no location. They remain unresolved. No issue is filtered and the native 0/3, sixteen findings are preserved."
+  ],
+  "entries": [
+    {
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+      "name": "accessibility-profile-before-audit_0_B0850EAA-BD23-46F1-9215-18EFE8E63123.png",
+      "file": "screenshots/native-accessibility-v1/99CC91FE-6F12-494D-BD4B-2CAE6D5E2DA1.png",
+      "sha256": "bea9e9c2bf26938c4fca2e5b824f825f58cfac44471a8d1810307575b104371c"
+    },
+    {
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+      "name": "App Screenshot_0_2B533C43-DBAB-49CA-B780-CA82A14EE960.png",
+      "file": "screenshots/native-accessibility-v1/F12A4C98-F59E-4532-A1D8-09EB65120B7F.png",
+      "sha256": "c6aa9dc3b697543581afc1a9ddfae1e977d409f5bca00010762b36f62f5f2163"
+    },
+    {
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+      "name": "Element Screenshot_1_27CEB6F8-C440-498E-BEF7-A2841B1875D7.png",
+      "file": "screenshots/native-accessibility-v1/F887FEF9-7A84-46D5-B9F6-906A0FCC2E02.png",
+      "sha256": "887d8730963fdb46cb560e024f4e9ae4e2f536b791f6a993754e75f5f5fdbd89"
+    },
+    {
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+      "name": "Element Screenshot_1_1A098B68-4322-4242-99C1-C915208D4560.png",
+      "file": "screenshots/native-accessibility-v1/23CD7C6E-E878-4882-AE86-601602EA3826.png",
+      "sha256": "08062a3901eee082d7fdd8f24d6015da7da4abd33811ecbb7e08022b3885d20b"
+    },
+    {
+      "test": "LocalAccessibilityUITests/testProfileAccessibility()",
+      "name": "Element Screenshot_1_7DAB8B2F-35FD-434D-A7F1-83DBC76E4693.png",
+      "file": "screenshots/native-accessibility-v1/223CCB26-FC87-4EF6-8B01-F5DCACC0DF30.png",
+      "sha256": "b80da1be109e2aa8ef82d56644430008305aaee763267188f06183753868d716"
+    },
+    {
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()",
+      "name": "accessibility-review-before-audit_0_397F5E2E-4D6A-4CB2-AEDD-5694C9748E8B.png",
+      "file": "screenshots/native-accessibility-v1/E9BBE944-AB56-4885-9C5B-85ED99244B43.png",
+      "sha256": "b74ed2ea6896a8ea6536929e95a1990e1fa8a645eb648a3a83e17c335b999e3c"
+    },
+    {
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()",
+      "name": "App Screenshot_0_56DD4773-A0E1-4A06-87F0-6979F80EDA9D.png",
+      "file": "screenshots/native-accessibility-v1/6B2A122A-0D32-4361-8991-255FAD0F23E7.png",
+      "sha256": "63f96eae568bc6f21d1ea432f6de669afb4c62eb49f0098128cede73d47c5403"
+    },
+    {
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()",
+      "name": "Element Screenshot_1_91A5EEFE-CA28-405E-9E14-10B386F7826E.png",
+      "file": "screenshots/native-accessibility-v1/780F2CC0-34D5-46D0-871F-D4269E77B64E.png",
+      "sha256": "16c0f6222f9426d255aa7fe81929586fd6c8a1108ef840016951ac566ca75a0f"
+    },
+    {
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()",
+      "name": "Element Screenshot_1_329069AC-035F-42F2-AF1F-B534AACCADD2.png",
+      "file": "screenshots/native-accessibility-v1/2C27708C-7EA1-469C-86F0-983612B8F5B0.png",
+      "sha256": "e4304e012cfbae47afc2a0ea3763667b31ca91c746ebe177c82cbd1b6a288a8e"
+    },
+    {
+      "test": "LocalAccessibilityUITests/testReviewAccessibility()",
+      "name": "Element Screenshot_1_F227CFED-B0C7-44B4-92DB-42CA188D42CA.png",
+      "file": "screenshots/native-accessibility-v1/9ACFA612-5FF7-48FE-8703-6C89239D1961.png",
+      "sha256": "0e1b068aaa04da8b7597c2df4ecee27171bf42131d90e06105986bcaaeeef96e"
+    }
+  ]
+}
