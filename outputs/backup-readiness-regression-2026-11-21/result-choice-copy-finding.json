@@ -1,0 +1,21 @@
+{
+  "observed_utc": "2026-11-21T16:59:52.383113+00:00",
+  "source_revision": "d0a3ffdb32feaf86dc3e6033de7d3a5a422c60a4",
+  "status": "Confirmed UI-copy defect; correction pending until frozen SE execution terminates",
+  "native_frame": {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-result-choices-success_0_EE5EC083-B360-4066-91AD-4926F49EE298.png",
+    "file": "screenshots/regular-full-v1/DEA3C338-806B-4C5B-A0E4-2E3D3A2D79C8.png",
+    "sha256": "2fffb90f16d69b2d78432bf4d09e9a28197e406a8f91020db8dc920a9d60b9c5"
+  },
+  "view_source": "JobPal-Ios/JobPal/Views/Interviews/InterviewDetailView.swift",
+  "view_source_sha256": "7302b0b5a6dd22983dfc23957b63254bb783a481f66eb290bdcd1c15a34fd4a4",
+  "footer_always_appends_failure_effect": true,
+  "existing_failure_effect_strings": {
+    "zh-Hans": "本次面试将记为未通过，关联职位会标记为已拒绝；已撤回的职位保持撤回。",
+    "en": "The interview will be marked unsuccessful and the application rejected. Withdrawn applications stay withdrawn."
+  },
+  "finding": "The generic chooser lists Pending/Success/Failure/No result, but its footer unconditionally says the interview will be unsuccessful and the job rejected before the user selects a result. The result-saving logic passes its current real UI assertions; the explanatory copy still misleads.",
+  "next_action": "Make the failure consequence explicitly conditional in both shipping languages, preserving the warning and real result effects. First finish and retain this frozen209/SE round, then validate the changed product source. Do not edit App/tests during the active SE run.",
+  "scope": "Primary native screenshot plus current view/localization inspection. No claim of a data/result-saving failure and no weak assertion replacement."
+}
