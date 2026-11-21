@@ -1,0 +1,59 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "F51A9406-86A2-4346-BADC-9B32E94480FD",
+      "deviceName" : "JobPal117-VisibleSE",
+      "modelName" : "iPhone SE (3rd generation)",
+      "osBuildNumber" : "23F77",
+      "osVersion" : "26.5",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "LocalReviewLanguageUITests.swift:59: XCTAssertEqual failed: (\"XCTWaiterResult(rawValue: 2)\") is not equal to (\"XCTWaiterResult(rawValue: 1)\") - The visible tab title must change to Home without relaunching",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "49秒",
+                  "durationInSeconds" : 49.76038908958435,
+                  "name" : "testReviewLanguageSwitchPersistsAcrossRelaunch()",
+                  "nodeIdentifier" : "LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "LocalReviewLanguageUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalReviewLanguageUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "JobPalUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "Regression",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Default"
+    }
+  ]
+}

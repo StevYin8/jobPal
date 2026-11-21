@@ -1,0 +1,53 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "F51A9406-86A2-4346-BADC-9B32E94480FD",
+      "deviceName" : "JobPal117-VisibleSE",
+      "modelName" : "iPhone SE (3rd generation)",
+      "osBuildNumber" : "23F77",
+      "osVersion" : "26.5",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "2分钟19秒",
+                  "durationInSeconds" : 139.4962409734726,
+                  "name" : "testReviewLanguageSwitchPersistsAcrossRelaunch()",
+                  "nodeIdentifier" : "LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LocalReviewLanguageUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalReviewLanguageUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "JobPalUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "Regression",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Default"
+    }
+  ]
+}
