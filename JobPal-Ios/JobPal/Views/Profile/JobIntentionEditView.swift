@@ -29,7 +29,9 @@ struct JobIntentionEditView: View {
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     Text("job.intention.position".localized).font(.subheadline)
-                    TextField("job.intention.position.placeholder".localized, text: $draft.position, axis: .vertical)
+                    TextField("job.intention.position.placeholder".localized, text: $draft.position,
+                              prompt: Text("job.intention.position.placeholder".localized).foregroundColor(.secondaryText),
+                              axis: .vertical)
                         .accessibilityIdentifier("tracker.intention.position")
                 }
                 Picker("job.intention.type".localized, selection: $draft.jobType) {

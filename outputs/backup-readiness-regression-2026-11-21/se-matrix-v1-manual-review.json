@@ -1,0 +1,473 @@
+{
+  "source_revision": "d0a3ffdb32feaf86dc3e6033de7d3a5a422c60a4",
+  "native_run": "se-matrix-v1",
+  "expected_matrix_files": 66,
+  "review_complete": true,
+  "review_outcome": "All 66 SE matrix files actually viewed; this denotes viewing coverage, not visual acceptance. Confirmed unconditional failure/rejection footer remains open; faint placeholder contrast not yet measured. Scroll viewports and byte-identical captures do not establish unseen content or distinct state coverage.",
+  "reviewed_files": 66,
+  "reviewed_unique_images": 63,
+  "images": [
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-approved-envelope-logo_0_66E3F010-8E0F-4DFC-8461-71806BE8BE88.png",
+      "file": "screenshots/se-matrix-v1/18A2F707-35FB-47A0-BE60-417417A7A1B2.png",
+      "sha256": "29d8715ef1c59649fe7c9815fffe08a9e5f1ce78ba40bdc8c6848284cca7dd00",
+      "observation": "SE dark default shows the approved envelope Logo fully and undistorted, with wrapped local-only explanation; lower feature rows continue below the tab bar."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-detail_0_FD207946-7D72-4A5C-9028-67ED41DBC467.png",
+      "file": "screenshots/se-matrix-v1/EC57877C-C0D0-4AFA-9A32-DE894D3F2A3D.png",
+      "sha256": "218e885d02ebf58c574725dc0cf897c3c96de8786c57a0ff29c92d462781e429",
+      "observation": "SE dark detail wraps long company/role text and separates stage chips. Next-action and interview controls farther down require scrolling; no missing-control claim from this viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-home-empty_0_09CF5D72-E1E2-47BD-9F0A-860BA6E0D207.png",
+      "file": "screenshots/se-matrix-v1/62A19AF1-DDEB-49B3-AEB0-A2B63DBE9A7B.png",
+      "sha256": "bf14154baf61ff85d3eae1425c844972d8ef1a8a9b0165a8f2b72f5aa05c5ac0",
+      "observation": "SE dark empty-home primary add action is fully visible. Search placeholder is faint; no measured contrast pass is claimed."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-intention_0_3854FC90-AF1F-4738-BFC1-7A26DF988B43.png",
+      "file": "screenshots/se-matrix-v1/7EBDCFD9-4CB6-4212-BDBE-81E124BED88E.png",
+      "sha256": "ea0fa6def703f803007a048fcfc84ea2b908ce861a812fa8036d3bdb1a3d1bb6",
+      "observation": "SE intention required-role field is empty, Save disabled and inline fill-required instruction visible. Visible labels/pickers fit; the example placeholder is subdued."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-intention-salary_0_B597034C-00DC-42FC-BE13-5DC52FA9813F.png",
+      "file": "screenshots/se-matrix-v1/BE90C0E1-E259-4D5D-B8CB-AABA92764AAD.png",
+      "sha256": "4092a51ce6c16e2b1453076ec902cab951b52a2f7ef9fa38bc4fed0a741ab175",
+      "observation": "SE salary viewport shows both0 values and unit explanation above the tab bar. Save remains disabled because required role is empty, not because the button is broken."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-interview-day_0_484B0BC3-3634-4C38-9BE8-3CF45F7CB1FB.png",
+      "file": "screenshots/se-matrix-v1/0B5BAD93-87D8-4DB4-951E-A5FAEC536096.png",
+      "sha256": "75221ce43d5d7dff0a3014f654e276b84990d684386d68abc4618f60149d2835",
+      "observation": "SE compact date/start/end values fit independently with wrapped company/role metadata. No native date popover is visible in this rendering frame."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-interview-editor_0_32FC6F43-0199-4B6F-9616-57B12F442922.png",
+      "file": "screenshots/se-matrix-v1/D8375EA5-A999-43F4-88FC-98238CBFAB9B.png",
+      "sha256": "75221ce43d5d7dff0a3014f654e276b84990d684386d68abc4618f60149d2835",
+      "observation": "SE interview editor toolbar and compact date/time values remain separated; company/role wrap. Lower interview-type fields require scrolling; no popup interaction claim."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-profile_0_D3C04807-DF37-45A2-9B4D-03284FB06DBE.png",
+      "file": "screenshots/se-matrix-v1/ED79BDC9-F1A2-4616-81E7-F6D0078B2B8C.png",
+      "sha256": "410b11732403c26ac79fb45b9beeeb734ef4c04fc9f2dae8cd2762c42d1aa6fc",
+      "observation": "SE dark profile settings rows, icons and chevrons fit above the tab bar; upper scrolled content is not assessed as missing."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-result-choices-success_0_05F1C437-F002-47B8-8075-AEEEE75D858F.png",
+      "file": "screenshots/se-matrix-v1/8B1DF6EF-CDC5-4CCE-9136-1463512A32A4.png",
+      "sha256": "b5b509660dd7cc80c59005955904897cf487e44540d6f3cde0ef0d9b46b0f3df",
+      "observation": "SE dark result chooser displays all four options and Cancel, but its generic footer repeats the confirmed unconditional failure-copy defect."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-resumes_0_84A809E6-1A4F-4E6E-B50B-B26FB2D80CE0.png",
+      "file": "screenshots/se-matrix-v1/89119B4B-EBB3-49E2-B15B-78F37F015C03.png",
+      "sha256": "9950198a1b653c256c48b323dddae1024be88580b7f0874c126dbb1c8af5ea59",
+      "observation": "SE dark resume empty-state import action and wrapped local-storage explanation fit above the tab bar."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-review-after-two-relaunches_0_C833CDAF-8A7B-4A29-9E01-894F634DA8A6.png",
+      "file": "screenshots/se-matrix-v1/0846D10E-0449-402B-A62C-66D975E67C1F.png",
+      "sha256": "8ed2f107b35a50817a131b77d478d4c438a91add5ba3aed81b2f6cae0374daba",
+      "observation": "SE dark review after two relaunches shows counts1/1/0 and dates clearly; lower activity chart continues behind the tab-bar viewport and needs scrolling."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-review-empty_0_93F4600C-482B-4BA3-BAF4-16BF6BD8E2AC.png",
+      "file": "screenshots/se-matrix-v1/8F6D9AF5-0B76-44A1-899E-1522A5C31DE5.png",
+      "sha256": "679516f83d504b12fb672aac865587229d8e13fda53fa5d02f64561fe1dd7d6e",
+      "observation": "SE dark empty-review card keeps title, explanation and add-record action fully visible, without fake metrics."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-stage-draft_0_2E1546C1-A388-40E3-A56F-54543F4C4728.png",
+      "file": "screenshots/se-matrix-v1/91B11B41-F983-43C9-BFF4-BA3F397F5428.png",
+      "sha256": "d12b424d4bd0560f430ae911bd36b43adb94af602ae5c8eddca828e9f5c697bf",
+      "observation": "SE default stage draft shows separate Cancel/Save and a selected Applied chip; draft-only explanation wraps without overlap and the track continues horizontally."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-three-saved-home_0_77D0D3F0-CEAE-4461-8FD0-9D860320EEE4.png",
+      "file": "screenshots/se-matrix-v1/5901B62B-AC0D-4DD0-9488-7B1E61D0C337.png",
+      "sha256": "7b7f3b2f2dd1b3ba619cb18bb7a08153d083c7b058a8de9c9ba2d9b0c1df2050",
+      "observation": "SE saved-home company/role text wraps with separate overflow menus; second/third cards extend below the tab bar. Search placeholder is subdued and unmeasured."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-three-saved-review_0_94848551-55DA-4977-9D5F-D92622E83FEF.png",
+      "file": "screenshots/se-matrix-v1/E7D41A59-4F5B-4F1B-8BAF-3D0D53BB16BE.png",
+      "sha256": "9c329ba6fe8801467885902d33decad00c60e82e6df42bf6718fbe417a752797",
+      "observation": "SE saved-review shows actual wishlist count3 and no-deadline explanation; revisit rows continue below the current viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-approved-envelope-logo_0_70165DC1-6826-45B5-8FC3-9C612184E606.png",
+      "file": "screenshots/se-matrix-v1/4983B2FB-5026-4D10-9293-D97D50A99440.png",
+      "sha256": "fea425e8596b248ee38ef8eb706b9f6d7e8d02431fc4ab02a75ac8e1ccd4ee3b",
+      "observation": "SE maximum-size approved Logo remains fully visible and undistorted; enlarged app/version/body text requires vertical scrolling."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-detail_0_F78528C7-31D6-4C15-851A-AE483F08C9AE.png",
+      "file": "screenshots/se-matrix-v1/07417DC3-A0A8-4EF8-8E85-E031C432A793.png",
+      "sha256": "33f8aec3865fca0299e9ec2eecfec75b080532f9fb37c4b761118151d7a26a48",
+      "observation": "SE maximum-size company/role text wraps inside detail with distinct back/edit controls; later actions are outside this viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-home-empty_0_673387CE-5B1E-4ACE-BF8F-6D7ADE1F1B31.png",
+      "file": "screenshots/se-matrix-v1/4A7D80BB-7024-44B1-BADB-E63321240842.png",
+      "sha256": "984f2158bad47baa9f8f493c1dfea3c9f1966147215da2595411d7e023a6c244",
+      "observation": "SE maximum-size empty home retains the persistent top add control; lower CTA requires scrolling. Search placeholder reaches its field edge and is subdued; no clipping/contrast verdict."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-intention_0_1B084067-10E8-4D6D-95B6-4178B850CE3F.png",
+      "file": "screenshots/se-matrix-v1/056B683E-9E06-4F92-9E67-F7E2488BE717.png",
+      "sha256": "05213426b8092e598423a228f315ade795000714106cb2de57be502a198ebdf0",
+      "observation": "SE dark maximum intention instructions and required-role label wrap on the scrollable form; disabled Save is consistent with the empty required role, with no false save-success claim."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-intention-salary_0_760EEF80-4F5B-4246-B699-B510A3546384.png",
+      "file": "screenshots/se-matrix-v1/A693D215-9921-4EE7-BDC2-3E1C178CA2E0.png",
+      "sha256": "9662dc4564ec81f72b7f4846530eb26ac9a25d34da3f79b710c132171dffd919",
+      "observation": "SE dark maximum salary shows negotiable unit, minimum and maximum 0, with the explanatory footer continuing below the persistent tab bar."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-interview-day_0_FF612820-4938-4E80-B2F9-1398B5028D6E.png",
+      "file": "screenshots/se-matrix-v1/94539355-41FB-417F-83A5-4E9CDA53547A.png",
+      "sha256": "d5a77057c038b1500c9baa339e89fa500bd47a294e91884566ccc66c72cd6c65",
+      "observation": "SE dark maximum interview day wheel fits the available card width with large independent Date label; native selected year/month/day remain visible."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-interview-editor_0_CF2A7A16-143B-448A-BAD6-12B3989EC745.png",
+      "file": "screenshots/se-matrix-v1/5CD91248-7FE4-416C-8525-3EA562E0760E.png",
+      "sha256": "807d6ed0c369464e9ab6f1fa40611232bfa57d222ab44743e8cd10da2b0b1a4b",
+      "observation": "SE dark maximum interview editor wraps long company and role over multiple lines; Cancel/Save remain visible while later form fields require scrolling."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-interview-end_0_E9D71ADB-1B55-45A6-AF92-7AA800EBA58B.png",
+      "file": "screenshots/se-matrix-v1/03259170-D9DE-4592-96F2-7A38F02BCC29.png",
+      "sha256": "d34e1301043ad694c162bbe098c4330270f44b1c8cfb95b949f8e59d05272a56",
+      "observation": "SE dark maximum end-time wheel fits the card; the next interview-format picker is visible below it, and the scrolled section header can pass beneath the translucent toolbar."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-interview-start_0_95638753-BD23-4414-AF91-A0CB70E6E1F1.png",
+      "file": "screenshots/se-matrix-v1/A7A33712-A4FA-46AC-816E-973A9DA61A0F.png",
+      "sha256": "ee2a85d014e1fb82c440f6b6af4c9409332802954bba081ca80e2efa461f489e",
+      "observation": "SE dark maximum start and end wheels fit the card width and expose their selected values; labels use large text and the second wheel continues below the viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-profile_0_4A1E69E0-F0A5-4DCD-8A14-2CC271F8716D.png",
+      "file": "screenshots/se-matrix-v1/74263E32-FCDB-4646-82FC-C02A2718204A.png",
+      "sha256": "2d92df866d203885afd644c1b6629ed36f50e921678e706699dc273dfaebd2fc",
+      "observation": "SE dark maximum profile row labels wrap across two lines with their icons and disclosure controls visible; lower About row continues below the tab bar."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-result-choices-none_0_6C08E9C4-3744-4CB7-A10A-E9994D61DBB6.png",
+      "file": "screenshots/se-matrix-v1/F6F3828E-5D24-43B4-AB7F-B84FD0A2F8E4.png",
+      "sha256": "db216059623d667d77ebdd877f8f8e20522afda9811fc044963babc8651cee07",
+      "observation": "SE dark maximum generic result chooser shows all four options and Cancel; its explanatory footer continues below the viewport. The unconditional failure warning remains the confirmed copy defect."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-result-choices-success_0_2B61A522-1572-4258-87B0-D838B7898355.png",
+      "file": "screenshots/se-matrix-v1/7265DF68-A728-4E52-A876-AC5869DAFC8B.png",
+      "sha256": "db216059623d667d77ebdd877f8f8e20522afda9811fc044963babc8651cee07",
+      "observation": "Byte-identical to the preceding maximum-size generic result chooser (same SHA); this named capture adds no distinct selection-state coverage."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-resumes_0_923CF355-26FB-4468-BAAB-029761BC2F78.png",
+      "file": "screenshots/se-matrix-v1/5E3B88C4-B665-4853-AA85-7FE99554EBB8.png",
+      "sha256": "e51a902054a1d75bc43d4e105e2d5de2e928c036a8a3faf2070a5c17f752a582",
+      "observation": "SE dark maximum resume empty-state title and local-import explanation wrap; import action is below this initial viewport and requires scrolling."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-review-after-two-relaunches_0_B6389F61-70CC-444D-B80F-25A5B2BB784F.png",
+      "file": "screenshots/se-matrix-v1/B6AF9951-9605-4497-ABDF-D9715C4E44F7.png",
+      "sha256": "e6caed88ee872a257590654c5f23632e796c835aa0aba277a08c86a9d4e3c531",
+      "observation": "SE dark maximum analytics date range wraps, period selector stays visible, and real metrics continue below the initial viewport after two relaunches."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-review-empty_0_AE2EA775-915A-4C8D-9D5E-5E606FB3257A.png",
+      "file": "screenshots/se-matrix-v1/EB8C8B6E-B1E8-46DD-A6C2-27EAB0A79777.png",
+      "sha256": "57a83b935fb34b7420828b05e0641aab7d4c0fff420f301dce51005de23c1e38",
+      "observation": "SE dark maximum analytics empty state shows no fabricated metrics; oversized explanation and CTA continue below the viewport and require scrolling."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-stage-draft_0_AB787B88-F137-4E2A-854A-996C6D5154C6.png",
+      "file": "screenshots/se-matrix-v1/D325071A-5734-46BF-9AA4-DD0A870A7A2A.png",
+      "sha256": "de8c7291ccf11be30b7d7e727621d838a248e66434a0f6a60d44e7bb6a5690bb",
+      "observation": "SE dark maximum stage draft keeps Cancel/Save and selected Applied stage visible, with the horizontal stage track and draft-only explanation below wrapped metadata."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-three-saved-home_0_8FAE29C8-BA47-4D41-9BD9-A78A6ED63082.png",
+      "file": "screenshots/se-matrix-v1/43AD4DC4-030D-4A20-A64D-8776704BDE0B.png",
+      "sha256": "620961c196c622279256a39daa1823023086224eaf62e8d53f6eef4851a5b3d1",
+      "observation": "SE dark maximum saved Home preserves Add and filter controls, wraps long card text, and shows faint search placeholder; contrast remains unmeasured."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-three-saved-review_0_764E2628-1EEA-4566-B46B-D6DC82F08D7A.png",
+      "file": "screenshots/se-matrix-v1/E6861EB9-DFDC-4DC0-91B1-342BDFA524B1.png",
+      "sha256": "264c89f77ba0767d8b15d8ac7a7ea99b1528e657bd688a5eb5a5a0573964df6c",
+      "observation": "SE dark maximum saved review truthfully states three saved records with no applications yet; date range and explanation wrap without fabricated conversion metrics."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-approved-envelope-logo_0_07B0286B-0D3B-4E4B-9BFA-D4CCBF7CD3C2.png",
+      "file": "screenshots/se-matrix-v1/DEABCD0C-687C-473F-87DE-7CA599E8CF81.png",
+      "sha256": "8d42f95f6080744446392cea0bd326e15a69f9044d63923b431997a23ddf04ec",
+      "observation": "SE light default preserves full approved envelope Logo and clear local-only/AI-unavailable explanation, with additional feature rows below the viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-detail_0_E587855D-1DCF-4DF6-A970-54E6FB829DF5.png",
+      "file": "screenshots/se-matrix-v1/444C6189-660A-425A-926A-B6D3951C826C.png",
+      "sha256": "e9ec202736f6389c84430433a0674f888fa42b74ddc7dbb8a01f5757aee6258e",
+      "observation": "SE light default detail wraps company and role, shows selected wishlist stage and progress action, and keeps later next-action/interview sections scrollable."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-home-empty_0_89E1E205-ECE4-4702-B21E-BB15C5D7A585.png",
+      "file": "screenshots/se-matrix-v1/BA3E1E6B-2DBF-4755-B5EF-7A23F4D59288.png",
+      "sha256": "8b2b4de4631993caa338726ab74e99704a82b0f4337841d38d9d29c76caf7013",
+      "observation": "SE light default empty Home shows Add toolbar and full primary empty CTA above tab bar; the search hint is visibly faint and awaits pixel measurement."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-intention_0_DD9C9014-CC2E-4348-B1C9-A89A4C0C4256.png",
+      "file": "screenshots/se-matrix-v1/E0FFB631-D4C5-4DEA-AF14-33620E58FEF3.png",
+      "sha256": "c394faa743d4261efaa2f0f073db478389933440c2c709273da4f473978861d3",
+      "observation": "SE light default intention has visible required-role label, faint example placeholder and disabled Save plus explicit required-role instruction; this is valid empty-form behavior."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-intention-salary_0_33BEC535-6168-4C83-9DC0-C898D375CB34.png",
+      "file": "screenshots/se-matrix-v1/19002589-0E79-4C84-B479-BFB444C9F561.png",
+      "sha256": "90db0246be3b02671d8128cd6bd6744c99a1a901e6180bbec02db9772220f7dd",
+      "observation": "SE light default intention salary shows negotiable, minimum/maximum 0 and explicit thousand-per-month explanation fully above the tab bar."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-interview-day_0_90FFFA3B-F14F-4470-9907-8350C79D6FA0.png",
+      "file": "screenshots/se-matrix-v1/A46F04C6-7016-4D49-A5F7-C6A58FF431B8.png",
+      "sha256": "869bc38cf43046fc471d341b9b5876c39af2279059d42fabdd82da9a30466bc1",
+      "observation": "SE light default interview date and start/end controls fit without popovers; long metadata wraps, later format fields continue below the viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-interview-editor_0_F7B4B958-D39B-4E29-9300-0DEA9E1CF281.png",
+      "file": "screenshots/se-matrix-v1/F174BA8E-41DE-426C-B86E-ECECF3DD7C4E.png",
+      "sha256": "1f5a59f1e7ac42f28708dc234dba64d5449dd1a37e5ed9f9118ea3e7db1ce011",
+      "observation": "SE light default interview editor exposes the same compact date/time layout as the day capture; no distinct popover state is shown."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-profile_0_4BC05C69-32A8-4737-9DDD-BDE696FB850E.png",
+      "file": "screenshots/se-matrix-v1/1B0964FE-9481-4F5F-9BB9-5B538E731316.png",
+      "sha256": "e714639b19ff6c946c170358e48596baf6a59196127f3526ba349448bf54c691",
+      "observation": "SE light default profile shows all local tools and settings rows with icons and disclosure arrows above the tab bar."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-result-choices-success_0_41D83A71-E518-4A12-98F6-B7897112A1EE.png",
+      "file": "screenshots/se-matrix-v1/C8C615B2-BF9A-44FA-A39E-B6E8022D1601.png",
+      "sha256": "46cd3fa8348b4d929a0072c24ed1023fc26c386365559856fe5c0e7741b4cd92",
+      "observation": "SE light default result chooser exposes four real options and Cancel; footer explicitly shows the confirmed unconditional failure/rejection wording before a choice."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-resumes_0_31CE56E0-EAD0-4B95-9841-A58BDF86F02F.png",
+      "file": "screenshots/se-matrix-v1/423985E0-9151-4D94-9ABE-3A38E91ADBD0.png",
+      "sha256": "6848997406ebf67dbc54cf8d052b84e4d5634efdbf36778d4f854f081950c14a",
+      "observation": "SE light default resume empty state presents full import CTA and local-file/backup explanation, with no AI-upload claim."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-review-after-two-relaunches_0_A66DAB9B-552E-4E1C-B126-A8793CF33DB2.png",
+      "file": "screenshots/se-matrix-v1/AD157820-0248-4C8B-82FD-13D1AC721B1F.png",
+      "sha256": "0ff457035b6af62001234cb477d281a851da0abd3de53730b98d9d3cf1121ca0",
+      "observation": "SE light default analytics after two relaunches shows actual 1 application/1 interview/0 offers and explains time-evidence rules; later chart requires scrolling."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-review-empty_0_8DA24D8A-02F3-48A5-A484-AFC8CEEDC2C7.png",
+      "file": "screenshots/se-matrix-v1/303D917D-0FFF-47CC-8316-933134DE896B.png",
+      "sha256": "23b8b7dccddef3d9e46ef85620bf546f61a43993a9ee83c041c2b5232103681e",
+      "observation": "SE light default analytics empty state shows a complete Add-record CTA and truthful real-progress explanation without placeholder statistics."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-stage-draft_0_7E051ABE-0A07-4DB8-A240-048CFD13CBB4.png",
+      "file": "screenshots/se-matrix-v1/F9ACDF69-3A7E-49A9-AC07-6A17CFAE1BC4.png",
+      "sha256": "39c53a681cfaa604b3d2b634c608be0fd7c9c264444072351fc4717034b25b8c",
+      "observation": "SE light default stage draft shows selected Applied, full Cancel/Save toolbar and explicit draft-only/save semantics; long company/role wrap."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-three-saved-home_0_A953E5B8-5A56-45F4-BEE8-7B5C45F8DFD2.png",
+      "file": "screenshots/se-matrix-v1/3D307D3E-AD35-4DB6-93A3-1E94A9E9CB08.png",
+      "sha256": "4570d511615950fda86d9b7ca5722e7d8f60f2003e8c0e94fbeb63d7744c0ba7",
+      "observation": "SE light default saved Home wraps two long record cards, with the second continuing below the tab bar; horizontal stage track remains visible."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-three-saved-review_0_A4FFDDFB-CDB7-4CA5-AA66-ADC9679565FE.png",
+      "file": "screenshots/se-matrix-v1/480E41A7-6DB5-4BAD-93E8-EA99928C4DBA.png",
+      "sha256": "fbb39161e387010391a7d99b1fd6eeda667ed2aa85d9a6820215fa78ab66b1b9",
+      "observation": "SE light default saved review shows three wishlisted opportunities, no scheduled next actions, and real distribution bar of 3; later rows scroll."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-approved-envelope-logo_0_C8DBE2A1-276C-4C7D-9175-96AF93ED1D7F.png",
+      "file": "screenshots/se-matrix-v1/CCC436C6-3904-4C34-AA62-4AE8FB049309.png",
+      "sha256": "831ae30ef1a773ab479b81667db01d5183aa49a58423bd554f3f05ac59d61b47",
+      "observation": "SE light maximum About preserves approved envelope Logo aspect and full icon, with oversized title/body continuing below viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-detail_0_517ACFA2-C158-4925-B88A-69CD2284556B.png",
+      "file": "screenshots/se-matrix-v1/3141D0DB-5D2B-4E9E-821B-A062B75B047E.png",
+      "sha256": "09bb231b64d09f60bba85555a04772fbe5d7619b6fbaaf88e2d5ffd9d72c429c",
+      "observation": "SE light maximum detail wraps long company/role within the card, preserves Back/Edit, and requires scrolling for stage/next-action/interview controls."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-home-empty_0_45A54596-31D9-422D-B008-7D3E770E784A.png",
+      "file": "screenshots/se-matrix-v1/C1435A8E-4D6E-4C15-B64E-950FD82941F4.png",
+      "sha256": "bec281f66ff320c5ce6b7530b7f9bb5f85d4e2135e3e74e2b58ef6364da29b91",
+      "observation": "SE light maximum empty Home retains visible Add and filter controls; empty CTA lies below initial viewport, search hint faint and reaches field edge without a measured clipping verdict."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-intention_0_3491D77F-AFC3-47DC-B348-869F80D06B18.png",
+      "file": "screenshots/se-matrix-v1/51F6C33A-EB25-4D60-88FE-B417D805E6E9.png",
+      "sha256": "660e57bbb4ca54864725806a70c213aff855c5daa8fb1dc125e1ad2e504e7fca",
+      "observation": "SE light maximum intention instructions wrap at large size; required role is below initial viewport and disabled Save correctly reflects the empty role."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-intention-salary_0_E67A8AE8-4911-4B73-AEE6-40B7456D19E1.png",
+      "file": "screenshots/se-matrix-v1/30D581BA-2236-49DD-9D47-5F87DF369036.png",
+      "sha256": "403b4ffad419858fd8b1c48e669a835677651a51531d1e5de9662eea0d0da6be",
+      "observation": "SE light maximum salary controls expose 0/0 and negotiable selection with large labels; explanatory footer requires scrolling below the tab bar."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-interview-day_0_D35F2506-23BE-4A66-83A4-D2A274E2AB38.png",
+      "file": "screenshots/se-matrix-v1/66C1FC29-068E-4F25-953C-575DE8B05D63.png",
+      "sha256": "b29a5450f330731d7962de2f4a5a840d82b76200653f5bd149a732477298cd98",
+      "observation": "SE light maximum date wheel fits width and shows selected date with large independent label; start-time label and partial wheel follow below."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-interview-editor_0_35082D41-A9D1-4BF4-B924-5C6D94A7E25B.png",
+      "file": "screenshots/se-matrix-v1/D466C39C-8DBC-41C5-A403-0D6DB27C163B.png",
+      "sha256": "9b66d6c56cd103ae7eede14bb326a673f46e3d2b5bf173e3b14727fb41e9f4c9",
+      "observation": "SE light maximum interview metadata wraps fully within card width; Cancel/Save stay visible while lower fields require scrolling."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-interview-end_0_9049D58E-3B8B-4F6D-AD17-00B3640E2CCC.png",
+      "file": "screenshots/se-matrix-v1/6ED35C51-84E7-4A91-B308-30BE601F6686.png",
+      "sha256": "b93edc7476bebbdacb8a870ed32623861c5ace6d4598f5c1b76db8471c69578a",
+      "observation": "SE light maximum end-time wheel fits and selected hour/minute remain visible; next format picker is accessible below, with prior heading partly under translucent toolbar."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-interview-start_0_280E29BD-44F7-4575-A7D7-FEE359079BF6.png",
+      "file": "screenshots/se-matrix-v1/28472922-BC8C-4DFD-87CD-8AC0264DF0D1.png",
+      "sha256": "877c0bff30f281f477795b3aa27c5a01605d29adefe4bc2ce31cbf6f88b898b4",
+      "observation": "SE light maximum start/end wheels fit available width and show selected values under large labels, second wheel continuing below viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-profile_0_73944198-BF28-499A-97AD-57213D5A6768.png",
+      "file": "screenshots/se-matrix-v1/970505CA-16EA-45D6-AEBB-0A8BB06840B3.png",
+      "sha256": "cc1cd3bb99ae0169e7c21d1fe6d2d678570ab6c8563a6fe124a07039ae6c309b",
+      "observation": "SE light maximum profile settings wrap to two lines with clear icons and disclosure arrows; lower About row continues below tab bar."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-result-choices-none_0_B08E7993-4AC2-4E7E-B953-14A8A80886E7.png",
+      "file": "screenshots/se-matrix-v1/8A6215EC-AF0A-47D2-993B-7D579FF8B3C9.png",
+      "sha256": "752679d8b92c9e4a912f540be519e1ed576e8b348f849d34af58f0f9df15a826",
+      "observation": "SE light maximum result chooser retains all four options and Cancel; explanatory footer scrolls. Confirmed failure wording remains conditionality defect in this frozen source."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-result-choices-success_0_91E6449D-727E-4407-86D2-54CC77C9791C.png",
+      "file": "screenshots/se-matrix-v1/563A0B72-642A-4C71-BE48-C27CD73DB4CB.png",
+      "sha256": "752679d8b92c9e4a912f540be519e1ed576e8b348f849d34af58f0f9df15a826",
+      "observation": "Byte-identical to the preceding maximum result chooser capture; same SHA supplies no distinct selected-success proof."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-resumes_0_F2061F86-B75A-40F3-868E-7334457B46D6.png",
+      "file": "screenshots/se-matrix-v1/4848D852-BB63-46A7-98F5-53BA55044114.png",
+      "sha256": "90241dac1ad1819e39b9d5bbca24d3d7302b8f3edbe67519884d1c69a9d64b1c",
+      "observation": "SE light maximum resume title/explanation wrap at large size and require scrolling to import CTA, with Back control visible."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-review-after-two-relaunches_0_7A24E03D-05BA-4692-9A61-7E997ED78E88.png",
+      "file": "screenshots/se-matrix-v1/F825D911-8332-4AC5-8126-80EA16060F45.png",
+      "sha256": "c8bc263d02ee0e474a6189a8e62474f71d1f1d0de95edf1ccbedf8b1f84b23d4",
+      "observation": "SE light maximum analytics retains period selector and wrapped date range after two relaunches; actual activity rows follow below viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-review-empty_0_60623B7A-5FDF-4FBA-8ED2-8BA5271530A4.png",
+      "file": "screenshots/se-matrix-v1/462EE894-FC49-4B7D-B1F2-A190EE60EFFA.png",
+      "sha256": "ae1ef098acc66712bdc0458d3f93a21a9a0b911632459ae1039c9a5a4904b1b7",
+      "observation": "SE light maximum analytics empty hero wraps and scrolls; no fabricated metrics, and Add CTA is below this initial viewport."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-stage-draft_0_034D04C5-6BDF-4F79-BA8D-724447F1DAFF.png",
+      "file": "screenshots/se-matrix-v1/9FB85965-4975-4D6E-BB2F-06B751BC3CEE.png",
+      "sha256": "7d29fa7c75a8a48a53f7f84efead90e522a58979e7a52c3a476ee6c262bfe2cc",
+      "observation": "SE light maximum stage draft retains visible Cancel/Save and selected Applied track, while oversized metadata and draft semantics scroll normally."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-three-saved-home_0_2777D994-631D-4535-A4CF-8FC31140C927.png",
+      "file": "screenshots/se-matrix-v1/34B63236-A6F4-499C-84AC-54CD27B597CC.png",
+      "sha256": "054c634b2c70b72150c0cdafce85cbd5ac8154237bf98e77b7af8aa9037c5845",
+      "observation": "SE light maximum saved Home retains Add/filter/menu controls and wraps long card title; later record content scrolls beneath tab bar, faint search hint remains to measure."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-three-saved-review_0_4ABFD56B-EC04-4EDA-ADB8-21CA7F695BEA.png",
+      "file": "screenshots/se-matrix-v1/F2A28A89-A8B1-423B-8EC6-D227629E00E8.png",
+      "sha256": "d36c53c6facc4e30deac109ad56738341da93c964e6d6abceb7c741dcfcf1189",
+      "observation": "SE light maximum saved review truthfully states three saved records before application, wraps date range and explanation, and scrolls to later sections."
+    }
+  ]
+}

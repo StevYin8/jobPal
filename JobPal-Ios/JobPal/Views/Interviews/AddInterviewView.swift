@@ -114,7 +114,9 @@ struct AddInterviewView: View {
                 if usesCustomType {
                     TextField("jojo.interview.custom.name".localized, text: $customType)
                 }
-                TextField("jojo.interview.location".localized, text: $location, axis: .vertical)
+                TextField("jojo.interview.location".localized, text: $location,
+                          prompt: Text("jojo.interview.location".localized).foregroundColor(.secondaryText),
+                          axis: .vertical)
                     .accessibilityIdentifier("tracker.interview.location")
             }
             Section("jojo.interview.preparation".localized) {
