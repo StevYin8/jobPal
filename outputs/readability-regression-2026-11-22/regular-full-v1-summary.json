@@ -1,0 +1,61 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+        "deviceName" : "JobPal117-VisibleQA",
+        "modelName" : "iPhone 17 Pro",
+        "osBuildNumber" : "23F77",
+        "osVersion" : "26.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 211,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Default"
+      }
+    }
+  ],
+  "environmentDescription" : "Regression · Built with macOS 26.3.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1795286935.301,
+  "passedTests" : 208,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1795282609.289,
+  "statistics" : [
+    {
+      "subtitle" : "4 test runs",
+      "title" : "1 test ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Failed to get matching snapshot: No matches found for Elements matching predicate '\"tracker.form.company\" IN identifiers' from input {(\n    TextField, identifier: 'tracker.search', label: '搜索公司或职位', placeholderValue: '搜索公司或职位'\n)}",
+      "targetName" : "JobPalUITests",
+      "testIdentifier" : 185,
+      "testIdentifierString" : "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()",
+      "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch",
+      "testName" : "testCreateRecordWithoutAccountPersistsAfterRelaunch()"
+    }
+  ],
+  "title" : "Test - JobPal",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "16% of duration",
+      "text" : "1 longest test run with outlier durations exceeding 526.62s (three standard deviations)"
+    },
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "66% of duration",
+      "text" : "4 longest test runs with outlier durations exceeding 0.29s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 209
+}

@@ -1,0 +1,16 @@
+{
+  "verified_utc": "2026-11-21T18:40:16.826022+00:00",
+  "candidate_source_revision": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "predecessor_source_revision": "d0a3ffdb32feaf86dc3e6033de7d3a5a422c60a4",
+  "predecessor_sealed_product_files": 105,
+  "UI_test_source_unchanged": true,
+  "UI_plugin_files": 4,
+  "UI_plugin_byte_differences": [],
+  "current_UI_plugin_sha256": {
+    "Debug-iphonesimulator/JobPalUITests-Runner.app/PlugIns/JobPalUITests.xctest/JoJoQA-LocalMail.eml": "586e86fbd05ffff055217928f1faf7ecdbad672e2d7023ed8c8a6090e809836f",
+    "Debug-iphonesimulator/JobPalUITests-Runner.app/PlugIns/JobPalUITests.xctest/Configuration.storekit": "4f4c30dae1eda8dd7221bdc5d9b16cf81bbba3cebd831d6cb16bd24471d2f908",
+    "Debug-iphonesimulator/JobPalUITests-Runner.app/PlugIns/JobPalUITests.xctest/JobPalUITests": "7519f707ad6cf793e3aa50ea82b1a8b010b92cdc78698989396d9734141f864d",
+    "Debug-iphonesimulator/JobPalUITests-Runner.app/PlugIns/JobPalUITests.xctest/Info.plist": "d0e03bf1900f7d7ba2304c3f90694018c17ffec64e243f65ba4c887b974328b8"
+  },
+  "scope": "Read-only comparison of compiled UI plugin against sealed predecessor. It does not prove current whole-run pass, failure cause, or absence of an App defect; product bundle differences are separately bound. No App install, UI or data mutation."
+}

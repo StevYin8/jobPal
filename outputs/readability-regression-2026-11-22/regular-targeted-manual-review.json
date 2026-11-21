@@ -1,0 +1,53 @@
+{
+  "source_revision": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "native_run": "regular-full-v1",
+  "review_complete": false,
+  "reviewed_files": 6,
+  "reviewed_unique_images": 6,
+  "expected_regular_matrix_files": 66,
+  "images": [
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-home-empty_0_DAA16230-35F0-4584-8391-3526A8E5EDA7.png",
+      "file": "screenshots/regular-full-v1/B2147ADC-CB0B-46B9-A97D-4E5AACEF679F.png",
+      "sha256": "6561d961b78f7a9ccd9d6731bc4003d02d073ca25280bfd67cfa0a0536588301",
+      "observation": "New source default empty Home actually viewed: search prompt is visibly darker in light mode / brighter in dark mode, fully legible and inside field; toolbar Add, empty-state CTA and tab bar remain separated. Quantitative pixel reading follows; no whole-screen accessibility pass asserted."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-home-empty_0_1A4944CE-F9EF-46DC-8E2C-EF2B0A68E8E2.png",
+      "file": "screenshots/regular-full-v1/7016EFC1-D140-4CBF-ABC2-A7A5EE71C994.png",
+      "sha256": "9e632118f292320eb73247a95f4f5c2cb63aac925af5be2804d82026486f42aa",
+      "observation": "New source default empty Home actually viewed: search prompt is visibly darker in light mode / brighter in dark mode, fully legible and inside field; toolbar Add, empty-state CTA and tab bar remain separated. Quantitative pixel reading follows; no whole-screen accessibility pass asserted."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-interview-editor_0_A7C13B96-C753-4A54-B8A0-3509D45D6001.png",
+      "file": "screenshots/regular-full-v1/E8D035EB-4BED-4187-BC67-DA51882AF4B0.png",
+      "sha256": "b2333c5563c8fb5b17db3c62d00fd5b8b976446b5b1caf2da2481e23e4f903cc",
+      "observation": "New source default interview editor actually viewed: optional meeting/location prompt is visibly strengthened, fully visible in both themes. Long metadata wraps and Cancel/Save remain visible. No new layout overlap observed in this viewport; quantitative reading follows."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-interview-editor_0_0764D9F2-951C-496C-88B6-BC5873D24285.png",
+      "file": "screenshots/regular-full-v1/3C8BE9C8-6FCF-4FB0-A73B-6E45ED2AA806.png",
+      "sha256": "aaf328b6921c6f858877ab52f94e04943be6c1a0cc3870d1ec03e8340910f97a",
+      "observation": "New source default interview editor actually viewed: optional meeting/location prompt is visibly strengthened, fully visible in both themes. Long metadata wraps and Cancel/Save remain visible. No new layout overlap observed in this viewport; quantitative reading follows."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-result-choices-success_0_4F32B249-AD14-4BDA-84EC-015DD2F53C70.png",
+      "file": "screenshots/regular-full-v1/9637B799-AE2A-46F3-93BE-E5D54B3AA05E.png",
+      "sha256": "a1786aa19e7702ba82e3a00230352ff0b4db107d0158bcd87772b7dde3a92a4d",
+      "observation": "New source default result chooser actually viewed in both themes: footer now explicitly says 选择“失败”时 before the unsuccessful/rejected consequences, alongside the general completed/selected-result explanation. Four result options and Cancel are visible; this capture is the generic chooser, not proof that Success was selected."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-result-choices-success_0_4FE8A2CD-C4B6-40B0-9183-587627A097F8.png",
+      "file": "screenshots/regular-full-v1/552C4247-8E30-45EB-92D8-3D8AED236A8D.png",
+      "sha256": "0669b3f13a4a940c520384c3a35d8a89e8658afb1cb62df82df232cbfed6ae74",
+      "observation": "New source default result chooser actually viewed in both themes: footer now explicitly says 选择“失败”时 before the unsuccessful/rejected consequences, alongside the general completed/selected-result explanation. Four result options and Cancel are visible; this capture is the generic chooser, not proof that Success was selected."
+    }
+  ],
+  "scope": "Only six actual viewed default-theme target captures. Not a complete66-file regular review or full8 visual acceptance."
+}

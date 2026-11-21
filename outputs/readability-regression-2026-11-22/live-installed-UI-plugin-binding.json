@@ -1,0 +1,20 @@
+{
+  "verified_utc": "2026-11-21T18:42:42.978738+00:00",
+  "source_revision": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "device": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+  "native_run": "regular-full-v1",
+  "whole_run_terminal": false,
+  "runner_bundle_identifier": "com.stev.dev.JobPal.xctrunner",
+  "compiled_plugin_files": 4,
+  "installed_plugin_files": 4,
+  "installed_equals_compiled": true,
+  "differences": [],
+  "installed_sha256": {
+    "PlugIns/JobPalUITests.xctest/JoJoQA-LocalMail.eml": "586e86fbd05ffff055217928f1faf7ecdbad672e2d7023ed8c8a6090e809836f",
+    "PlugIns/JobPalUITests.xctest/Configuration.storekit": "4f4c30dae1eda8dd7221bdc5d9b16cf81bbba3cebd831d6cb16bd24471d2f908",
+    "PlugIns/JobPalUITests.xctest/JobPalUITests": "7519f707ad6cf793e3aa50ea82b1a8b010b92cdc78698989396d9734141f864d",
+    "PlugIns/JobPalUITests.xctest/Info.plist": "d0e03bf1900f7d7ba2304c3f90694018c17ffec64e243f65ba4c887b974328b8"
+  },
+  "diagnostic_literal_present": true,
+  "scope": "Read-only actual installed UI plugin check during existing live native execution. Not a whole-run pass or failure-cause claim. No test, App, UI or data mutations."
+}
