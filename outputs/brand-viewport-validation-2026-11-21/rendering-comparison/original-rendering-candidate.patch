@@ -1,0 +1,6 @@
+--- a/JobPal-Ios/JobPal/Views/Profile/AboutUsView.swift
++++ b/JobPal-Ios/JobPal/Views/Profile/AboutUsView.swift
+@@ -18,2 +18,3 @@
+                     Image("JoJoBrand")
++                        .renderingMode(.original)
+                         .resizable().scaledToFit()

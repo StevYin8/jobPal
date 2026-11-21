@@ -1,0 +1,29 @@
+{
+  "HEAD": "8c265d44097248a752b22fc5b356e1344454d995",
+  "started_utc": "2026-11-21T10:02:23.583978+00:00",
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "build-for-testing",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "Regression",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/DerivedData",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/build-v2.xcresult"
+  ],
+  "source_manifest": "source-build-v2-sha256.json",
+  "scope": "Full ordinary Regression, unchanged209 selection; two input fixes only; all214 App files identical6fce."
+}

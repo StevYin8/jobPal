@@ -1,0 +1,42 @@
+[
+  {
+    "name": "brand-dark-maximum-viewport-second_0_53C74E1B-B3CA-4F30-8992-3AB02594C2A6.png",
+    "file": "screenshots/7F3C7F9B-32C7-4691-BBE0-21973956A06D.png",
+    "sha256": "f862d31001cb6b010ceea4df45ea4b31613ad802482a9be6715f5a89b784eeb1"
+  },
+  {
+    "name": "brand-dark-maximum-element-second_0_CC0E4717-B39C-408D-9C80-B087D404BA56.png",
+    "file": "screenshots/3274E933-067C-4F11-99FE-1D0F52F86E71.png",
+    "sha256": "44296d354a7833969786ae62f44223c97909591d584e8aa5b75ac60874daad64"
+  },
+  {
+    "name": "brand-dark-maximum-viewport-first_0_DFDAD2E4-872E-47CF-B9F0-4D61705C16A0.png",
+    "file": "screenshots/6D4325F7-BD32-47E6-89D9-8844D5857AE2.png",
+    "sha256": "24a34a0fdfaabf36ec6e3052f2fc60fc53542323f9ba9fed55a9c391420adcdb"
+  },
+  {
+    "name": "brand-dark-maximum-element-first_0_335642B2-1BBC-4FA6-AF26-07A21B65A704.png",
+    "file": "screenshots/6F226EE5-16B4-4536-97D5-6F718C3ED41F.png",
+    "sha256": "44296d354a7833969786ae62f44223c97909591d584e8aa5b75ac60874daad64"
+  },
+  {
+    "name": "brand-light-default-viewport-second_0_FDB786F6-FF9C-4D16-A6DA-B1257C55FAC6.png",
+    "file": "screenshots/0B92356D-C886-4720-BAAA-D606FCE06853.png",
+    "sha256": "f9c0d31e882769b368882410f5af88ccb6626fd748e1dbd0e7baa3f28b62e8db"
+  },
+  {
+    "name": "brand-light-default-element-second_0_A766CD73-3244-4FF4-B3E0-14338698A0B6.png",
+    "file": "screenshots/FF4CC3CA-820A-4E89-B69E-DB5A1E662979.png",
+    "sha256": "199e15542230ba5c6e8525b822bdffdfb9a7c7d47da80fca76f5d2cfae3b634d"
+  },
+  {
+    "name": "brand-light-default-viewport-first_0_52DD0DB2-A8B5-4E17-B9FA-ECC42080F8AF.png",
+    "file": "screenshots/84EBF3EE-D4AE-4BD8-9ED0-1AA1192B650F.png",
+    "sha256": "f9c0d31e882769b368882410f5af88ccb6626fd748e1dbd0e7baa3f28b62e8db"
+  },
+  {
+    "name": "brand-light-default-element-first_0_66FD8B76-B0F4-4B5A-864D-15C8908A063D.png",
+    "file": "screenshots/051C5165-5F3C-4591-8732-95797B7E4ACA.png",
+    "sha256": "199e15542230ba5c6e8525b822bdffdfb9a7c7d47da80fca76f5d2cfae3b634d"
+  }
+]

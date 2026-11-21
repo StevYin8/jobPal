@@ -2,11 +2,11 @@
 
 2026-11-21。只在4efa5d2305a3已核验worktree、0593a4c后继及原PR117继续。目标仍未全部完成；这里按交接要求对应实际证据，不把历史中间状态或分轮通过数相加。
 
-后续原生审查更新：手动系统路线确认通知开关存在且关闭，退回首页后的原严格复核仍2/1/0。三页全类型无障碍v3/v4均0/3/0；仅两份产品文件中八个Section标题改为已有文字色和动态字体，四条小标题对比度警告消失，剩余16条未解决。下表a4f的209/八格仍为旧冻结证据，样式修复后的完整回归/矩阵待刷新；此时其余212份App文件与批准Logo不变。来源见outputs/accessibility-validation-2026-11-21和outputs/notification-route-validation-2026-11-21。
+最新工程终态：标题样式及两处测试输入修正后的8c265d44，305份输入完整普通Regression209/0/0，原8项同轮全过；当前产品八格8/8，214份App源码与48份编译App文件一致。新244张原生PNG，矩阵132张，实际查看68张不同矩阵原图。三页全类型原生无障碍v3/v4仍0/3/0，标题修正后20→16，16条仍保留；运行中实际系统字号补证仅三个个人页节点，不覆盖全部发现。Logo原始八格PNG像素均含批准图案，先前空白/视口外注释已纠正，没有修改素材或主产品渲染代码。手动通知路线确认开关存在且关闭，App直达原严格复核仍2/1/0。
 
 | 要求 | 当前证据 | 保留边界 |
 | --- | --- | --- |
-| 可调整阶段、Add Interview与原8项 | a4f50eba完整普通Regression209/0/0中原8项逐项通过；实际阶段/下一步/面试结果/反馈/重启 | 不将普通包替代特殊系统权限或交易 |
+| 可调整阶段、Add Interview与原8项 | 8c265d44完整普通Regression209/0/0中原8项逐项通过；实际阶段/下一步/面试结果/反馈/重启 | 两处输入等待/文件名修正未弱化断言；不将普通包替代特殊系统权限或交易 |
 | JD照片、多图预览、顺序、取消 | 照片在原8项通过；已保存多图点击缺陷修复纳入a4f；jd-sequential-v1实际固定A/B输入、保存B/A、取消下移/重启不变 | 多选系统返回顺序未作假定；早期失败保留 |
 | 邮件本地闭环 | 普通包与本地原文/文件导入、预览/取消、确认/忽略、重复、职位关联和重启证据；本轮mail-read-prepare-v1及retry-v1各1/0/0 | 仅messages不可读有本轮原生故障输入；三种读取/断连IO错误模型覆盖不能冒充真实账号故障；不代办授权或发信 |
 | 真实有用复盘、语言 | 实际2/20/45天邮件事件，周期投递1/2/3、计数到对应列表/详情、归档与当前分布区分、重启；默认及大字/双设备路径，已纳入普通包；实际语言选择并重启 | 不注入趋势或统计；36条文案不等于逐条全状态截图验收 |
@@ -15,12 +15,14 @@
 | 危险恢复与附件 | native-recovery-v3、readable-replace-v1：坏输入原文真实导出、拒绝坏JSON、确认取消/替换/重启；坏工作流重试/原文保存/恢复；当前完整包备份往返通过 | JSON备份不包含邮件原文、候选和连接，中英文说明已真实补齐；不提交私有备份 |
 | 简历 | 普通真实TXT/PDF导入替换关联导出删除；历史双简历默认切换/导出取消、缺失附件/坏PDF/替换取消保存重启独立通过；深色最大字号正文预览1/0 | 历史多份输入不表示免费新增多份或Pro已验证 |
 | 关于、升级及协议 | 邮件不可用时复制地址已有原生证据；本轮外链3/0，三个协议实际正文、两个App字号、原生浏览器目标地址及返回/关闭 | 第三方登录后内容及OS拒绝网页URL回退未强制触发；不宣称网站或法律审查通过 |
-| 最终工程与视觉 | a4f50eba完整普通209/0/0，原8项8/8，同源两机型×两主题×两字号8/8；244PNG，人工实际50张矩阵图。新增专项正式工程再次编译通过；产品214份不变，IDE工程文件仅测试计划/导航引用变化 | 新增测试/计划独立，未伪称当前303份项目在旧209轮编译；新外链6帧、邮件4帧、通知3帧人工查看不相加为全页面验收 |
+| 最终工程与视觉 | 8c265d44完整普通209/0/0，原8项8/8，常规四格在209内；SE四格6fce来源，214份App及48份编译产物与8c逐字节一致，当前产品八格8/8；新244PNG，人工68张矩阵图 | 305份当前项目输入实际重新编译及完整执行；专项单列，原生审计16条/真机/完整VoiceOver未验收；不混加历史或专项截图 |
 | 批准Logo与操作约束 | 六份品牌/图标等于授权0593原始Git字节；产品资源未变；只续原PR117 draft | 原checkout/原始备份不动，无reset/stash/pull、worker/queue/app-server、merge/release |
 
-权威终态与来源：outputs/file-selection-regression-2026-11-20/REPORT.md及completed-ledger；专项见outputs/recovery-validation-2026-11-20、notification-permissions-2026-11-20、external-validation-2026-11-21和mail-read-validation-2026-11-21。旧报告按原时间保留，不用旧“待运行”替代较新结果。新增测试与旧完整回归的字节绑定见external-validation目录的integrated-test-source-binding.json。
+当前权威终态与来源：outputs/accessibility-regression-2026-11-21/REPORT.md、regular-full-v2-binding及app-build-v2-binding；早前a4f完整结果在outputs/file-selection-regression-2026-11-20，按历史来源保留。专项见outputs/recovery-validation-2026-11-20、notification-permissions-2026-11-20、external-validation-2026-11-21和mail-read-validation-2026-11-21。新增Logo像素与系统字号分别在brand-viewport-validation-2026-11-21及system-font-validation-2026-11-21。不用旧“待运行”替代较新结果，也不把早前专项来源改写为8c。
 
 新增原生IDE证据见outputs/ide-store-validation-2026-11-21/REPORT.md。原配置、新本地schema5、新本地schema5加LLDB单体Debug三组均0/1/0，仍在原购买前门禁停止；storekitd明确拒绝配置写入，具体资格根因未确认。不是仅CLI问题；没有替换主工程配置、弱化断言或注入Pro。303份主工程SDK编译输入不变、214份产品与39份旧测试仍等于a4f，Logo仍等于0593。后续专用设备QA职位解码字段保持、序列化字节有变化，Documents为空，不称字节完全未变。
+
+上一段303份/a4f为当时IDE专项冻结来源。最新独立最小StoreKit宿主5份输入已实际执行0/1/0，不含JobPal业务服务仍无法读回disableDialogs/storefront/locale配置，交易数0；CLI CODE_SIGNING_ALLOWED=NO范围限定，不推定具体环境根因。该最小宿主尚未做IDE测试，来源见outputs/store-environment-validation-2026-11-21/REPORT.md。JobPal主配置、偏好字节及空Documents保持，未查产品或购买。
 
 仍需要外部证据：有效SKTestSession环境、购买/取消/待批准/恢复及付费新增编辑器；通知目标设置页严格断言；真机与完整VoiceOver。IDE独立执行已完成且失败，不再等待用户重复旧手动步骤。已配对iPhone在本轮只读核验仍离线，已询问可提供的外部条件；连接后先只读核验设备及既有App数据，不直接覆盖个人应用。后续入口见native-validation-next-steps.md。真实账号授权未在本轮代办，外部配置关闭的功能继续保持关闭。
 

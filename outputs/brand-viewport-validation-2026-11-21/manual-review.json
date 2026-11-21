@@ -1,0 +1,135 @@
+{
+  "reviewed_utc": "2026-11-21T11:39:30.488020+00:00",
+  "reviewed_native_files": 8,
+  "distinct_sha256": 4,
+  "first_second_element_bytes_equal_per_theme": true,
+  "decoded_element_metrics": [
+    {
+      "file": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/outputs/brand-viewport-validation-2026-11-21/screenshots/E3D14F73-3704-43B2-82BD-5269575D70E9.png",
+      "sha256": "44296d354a7833969786ae62f44223c97909591d584e8aa5b75ac60874daad64",
+      "dimensions": [
+        200,
+        200
+      ],
+      "rectangle": [
+        0,
+        0,
+        200,
+        200
+      ],
+      "blue_pixels": 8626,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10"
+    },
+    {
+      "file": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/outputs/brand-viewport-validation-2026-11-21/screenshots/52A3A736-906E-46C5-AECF-D685B47C35C4.png",
+      "sha256": "44296d354a7833969786ae62f44223c97909591d584e8aa5b75ac60874daad64",
+      "dimensions": [
+        200,
+        200
+      ],
+      "rectangle": [
+        0,
+        0,
+        200,
+        200
+      ],
+      "blue_pixels": 8626,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10"
+    },
+    {
+      "file": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/outputs/brand-viewport-validation-2026-11-21/screenshots/6B1F89DB-AAAF-4F6C-89CF-8161CE817A59.png",
+      "sha256": "199e15542230ba5c6e8525b822bdffdfb9a7c7d47da80fca76f5d2cfae3b634d",
+      "dimensions": [
+        200,
+        200
+      ],
+      "rectangle": [
+        0,
+        0,
+        200,
+        200
+      ],
+      "blue_pixels": 8626,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10"
+    },
+    {
+      "file": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/outputs/brand-viewport-validation-2026-11-21/screenshots/CF314093-C315-4764-AFA5-20F648FC6D9D.png",
+      "sha256": "199e15542230ba5c6e8525b822bdffdfb9a7c7d47da80fca76f5d2cfae3b634d",
+      "dimensions": [
+        200,
+        200
+      ],
+      "rectangle": [
+        0,
+        0,
+        200,
+        200
+      ],
+      "blue_pixels": 8626,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10"
+    }
+  ],
+  "scope": "Four element captures contain original blue artwork. Cross-theme PNG bytes differ; each theme first/second is identical. Earlier preview-only blank/outside-viewport annotations withdrawn. No product or approved asset change.",
+  "images": [
+    {
+      "name": "brand-dark-maximum-viewport-second_0_E4F28664-F28F-45C6-B339-272DABB6F771.png",
+      "file": "screenshots/E2AABD90-868B-4F8F-8FE3-8B11D1AF0F6F.png",
+      "sha256": "5c2ce702ab7a257f64eafbf8a7a488a48caf0aa81eb2a35e17e2089049849f35"
+    },
+    {
+      "name": "brand-dark-maximum-element-second_0_5A925D32-3FAE-45FE-A71A-02379EE5D04D.png",
+      "file": "screenshots/E3D14F73-3704-43B2-82BD-5269575D70E9.png",
+      "sha256": "44296d354a7833969786ae62f44223c97909591d584e8aa5b75ac60874daad64"
+    },
+    {
+      "name": "brand-dark-maximum-viewport-first_0_DAEEE548-17EB-4454-BE43-AB36E4A5C363.png",
+      "file": "screenshots/3C07CBF9-F3AA-46BF-8942-190BE080A58E.png",
+      "sha256": "5c2ce702ab7a257f64eafbf8a7a488a48caf0aa81eb2a35e17e2089049849f35"
+    },
+    {
+      "name": "brand-dark-maximum-element-first_0_DB804262-D525-4D94-B9A6-4D7F3FD6CFAF.png",
+      "file": "screenshots/52A3A736-906E-46C5-AECF-D685B47C35C4.png",
+      "sha256": "44296d354a7833969786ae62f44223c97909591d584e8aa5b75ac60874daad64"
+    },
+    {
+      "name": "brand-light-default-viewport-second_0_4580E459-CF0C-4B05-B0F9-B091275401FA.png",
+      "file": "screenshots/A1B8448F-0E04-4BEE-ABE1-A955D4AC21E3.png",
+      "sha256": "0227871b5940a5ed3584a6faf6e8285e90fa019c8ef6ade2fa7d97b66b8b777f"
+    },
+    {
+      "name": "brand-light-default-element-second_0_8D48577F-B85F-4374-8D46-0994A3DA5E1D.png",
+      "file": "screenshots/6B1F89DB-AAAF-4F6C-89CF-8161CE817A59.png",
+      "sha256": "199e15542230ba5c6e8525b822bdffdfb9a7c7d47da80fca76f5d2cfae3b634d"
+    },
+    {
+      "name": "brand-light-default-viewport-first_0_B37313CD-B319-4524-9A59-E2487D0CA690.png",
+      "file": "screenshots/CC76A89D-F81F-4E96-AF60-4BBF27BF14D2.png",
+      "sha256": "0227871b5940a5ed3584a6faf6e8285e90fa019c8ef6ade2fa7d97b66b8b777f"
+    },
+    {
+      "name": "brand-light-default-element-first_0_AD2CD756-FC0C-48F2-A733-6C3BB329F362.png",
+      "file": "screenshots/CF314093-C315-4764-AFA5-20F648FC6D9D.png",
+      "sha256": "199e15542230ba5c6e8525b822bdffdfb9a7c7d47da80fca76f5d2cfae3b634d"
+    }
+  ]
+}

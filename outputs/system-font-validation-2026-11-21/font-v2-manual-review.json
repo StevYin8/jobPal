@@ -1,0 +1,33 @@
+{
+  "reviewed_utc": "2026-11-21T11:39:30.488020+00:00",
+  "reviewed_native_files": 5,
+  "distinct_sha256": 5,
+  "scope": "Actually viewed native before/live-change/three target frames. Target labels fully in viewport under native assertions. No all-page accessibility claim.",
+  "images": [
+    {
+      "name": "system-font-maximum-设置_0_0988089D-91F9-4C37-92EA-4F49889C99E2.png",
+      "file": "screenshots/9E22A29A-A3F4-4826-9F2B-9BAD85CF3FF4.png",
+      "sha256": "9e5c36f1de6862947a0f44d70d615af9b769ecf2edd990b5af5b0459f744a5e8"
+    },
+    {
+      "name": "system-font-maximum-邮箱连接_0_CFAAC7A6-E0FA-4AF0-895B-86C55D7ADD27.png",
+      "file": "screenshots/FA6099D6-E618-4E8C-A3A8-F89FF4186689.png",
+      "sha256": "b1b0693b23840fc1e6a67e56f4c2bd0cd8bcd3a08a29f997370bc6ad95a8738a"
+    },
+    {
+      "name": "system-font-maximum-自定义求职流程_0_6791B662-1E6B-4A54-963B-69CA3099E7B6.png",
+      "file": "screenshots/F5E92A49-D8F3-4B05-96C5-3DC7F72D2DB1.png",
+      "sha256": "51bd8adc816a7df3763c87cff76420d66f5937690255233aaa70134460b64105"
+    },
+    {
+      "name": "system-font-live-change_0_862CF40B-943A-43ED-845D-93FFE5E7CEA3.png",
+      "file": "screenshots/69F1E899-15C2-4190-84E4-4B2FDD4BD534.png",
+      "sha256": "adfed168b72e1fcdf75d7d489065a04cdba34840909c9c195eb260a0d2dd3594"
+    },
+    {
+      "name": "system-font-before_0_390B5F1C-C045-4688-8F31-1CD567273672.png",
+      "file": "screenshots/22EA7936-6D60-4431-A728-8AE5C66F3B69.png",
+      "sha256": "c0e7fbb726622070010875ad808faf219492d7f45c4705656398ac3066dbb9ba"
+    }
+  ]
+}

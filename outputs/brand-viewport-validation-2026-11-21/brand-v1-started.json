@@ -1,0 +1,34 @@
+{
+  "started_utc": "2026-11-21T11:15:42.129473+00:00",
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageProject/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "LocalBrand",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=F51A9406-86A2-4346-BADC-9B32E94480FD",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageDerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/brand-v1.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "source_manifest": "brand-v1-source-sha256.json",
+  "before": {
+    "jobs": 3,
+    "documents": 6,
+    "container": "/Users/yin/Library/Developer/CoreSimulator/Devices/F51A9406-86A2-4346-BADC-9B32E94480FD/data/Containers/Data/Application/22F31BC7-5DF2-472A-AC82-D30956196FBA"
+  },
+  "App214_identical_to_main_8c265d44": true,
+  "scope": "Independent private diagnostic, not ordinary209 or additional matrix cells. No business/Pro/account injection. Real controls and native captures only."
+}
