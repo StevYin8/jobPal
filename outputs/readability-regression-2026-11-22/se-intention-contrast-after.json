@@ -1,0 +1,315 @@
+{
+  "source_before": "d0a3ffdb32feaf86dc3e6033de7d3a5a422c60a4",
+  "source_after": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "observations": [
+    {
+      "theme": "light",
+      "kind": "empty-intention-role-example",
+      "region": [
+        67,
+        495,
+        400,
+        521
+      ],
+      "before": {
+        "screenshot": {
+          "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+          "name": "matrix-light-default-intention_0_DD9C9014-CC2E-4348-B1C9-A89A4C0C4256.png",
+          "file": "screenshots/se-matrix-v1/E0FFB631-D4C5-4DEA-AF14-33620E58FEF3.png",
+          "sha256": "c394faa743d4261efaa2f0f073db478389933440c2c709273da4f473978861d3"
+        },
+        "measurement": {
+          "height": 1334,
+          "image": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/outputs/backup-readiness-regression-2026-11-21/screenshots/se-matrix-v1/E0FFB631-D4C5-4DEA-AF14-33620E58FEF3.png",
+          "region_xyxy": [
+            67,
+            495,
+            400,
+            521
+          ],
+          "top_colors": [
+            {
+              "pixels": 4703,
+              "rgb": "FFFFFF"
+            },
+            {
+              "pixels": 985,
+              "rgb": "C5C5C7"
+            },
+            {
+              "pixels": 113,
+              "rgb": "C6C6C8"
+            },
+            {
+              "pixels": 94,
+              "rgb": "D3D3D5"
+            },
+            {
+              "pixels": 93,
+              "rgb": "FEFEFE"
+            },
+            {
+              "pixels": 79,
+              "rgb": "F3F3F3"
+            },
+            {
+              "pixels": 75,
+              "rgb": "EAEAEB"
+            },
+            {
+              "pixels": 70,
+              "rgb": "D6D6D7"
+            },
+            {
+              "pixels": 67,
+              "rgb": "F8F8F8"
+            },
+            {
+              "pixels": 65,
+              "rgb": "C9C9CB"
+            },
+            {
+              "pixels": 65,
+              "rgb": "CECED0"
+            },
+            {
+              "pixels": 63,
+              "rgb": "D5D5D6"
+            }
+          ],
+          "width": 750
+        },
+        "background": "FFFFFF",
+        "full_coverage_glyph": "C5C5C7",
+        "observed_contrast_ratio": 1.723
+      },
+      "after": {
+        "screenshot": {
+          "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+          "name": "matrix-light-default-intention_0_59B24EDE-3895-4F06-82E6-0871DEF9CB42.png",
+          "file": "screenshots/se-matrix-v1/EDA50A12-6C1D-42D5-BDF1-E9E820EF6327.png",
+          "sha256": "c13ff49ef39c452a1cea89e112daef9b7c570a5abe733b8b2b27e62c45e55fa7"
+        },
+        "measurement": {
+          "height": 1334,
+          "image": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/outputs/readability-regression-2026-11-22/screenshots/se-matrix-v1/EDA50A12-6C1D-42D5-BDF1-E9E820EF6327.png",
+          "region_xyxy": [
+            67,
+            495,
+            400,
+            521
+          ],
+          "top_colors": [
+            {
+              "pixels": 4688,
+              "rgb": "FFFFFF"
+            },
+            {
+              "pixels": 928,
+              "rgb": "59677D"
+            },
+            {
+              "pixels": 58,
+              "rgb": "5C6A80"
+            },
+            {
+              "pixels": 56,
+              "rgb": "C3C8D0"
+            },
+            {
+              "pixels": 43,
+              "rgb": "5A687E"
+            },
+            {
+              "pixels": 42,
+              "rgb": "9099A8"
+            },
+            {
+              "pixels": 42,
+              "rgb": "DCDFE4"
+            },
+            {
+              "pixels": 42,
+              "rgb": "FEFEFE"
+            },
+            {
+              "pixels": 41,
+              "rgb": "D6D9DF"
+            },
+            {
+              "pixels": 40,
+              "rgb": "7F8A9B"
+            },
+            {
+              "pixels": 40,
+              "rgb": "8791A1"
+            },
+            {
+              "pixels": 39,
+              "rgb": "FDFDFD"
+            }
+          ],
+          "width": 750
+        },
+        "background": "FFFFFF",
+        "full_coverage_glyph": "59677D",
+        "observed_contrast_ratio": 5.736
+      }
+    },
+    {
+      "theme": "dark",
+      "kind": "empty-intention-role-example",
+      "region": [
+        67,
+        495,
+        400,
+        521
+      ],
+      "before": {
+        "screenshot": {
+          "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+          "name": "matrix-dark-default-intention_0_3854FC90-AF1F-4738-BFC1-7A26DF988B43.png",
+          "file": "screenshots/se-matrix-v1/7EBDCFD9-4CB6-4212-BDBE-81E124BED88E.png",
+          "sha256": "ea0fa6def703f803007a048fcfc84ea2b908ce861a812fa8036d3bdb1a3d1bb6"
+        },
+        "measurement": {
+          "height": 1334,
+          "image": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/outputs/backup-readiness-regression-2026-11-21/screenshots/se-matrix-v1/7EBDCFD9-4CB6-4212-BDBE-81E124BED88E.png",
+          "region_xyxy": [
+            67,
+            495,
+            400,
+            521
+          ],
+          "top_colors": [
+            {
+              "pixels": 4685,
+              "rgb": "1C1C1E"
+            },
+            {
+              "pixels": 968,
+              "rgb": "5A5A5E"
+            },
+            {
+              "pixels": 100,
+              "rgb": "4C4C50"
+            },
+            {
+              "pixels": 91,
+              "rgb": "4A4A4E"
+            },
+            {
+              "pixels": 90,
+              "rgb": "1D1D1F"
+            },
+            {
+              "pixels": 89,
+              "rgb": "59595D"
+            },
+            {
+              "pixels": 85,
+              "rgb": "48484C"
+            },
+            {
+              "pixels": 65,
+              "rgb": "505054"
+            },
+            {
+              "pixels": 63,
+              "rgb": "202022"
+            },
+            {
+              "pixels": 60,
+              "rgb": "2F2F32"
+            },
+            {
+              "pixels": 60,
+              "rgb": "333336"
+            },
+            {
+              "pixels": 58,
+              "rgb": "1E1E20"
+            }
+          ],
+          "width": 750
+        },
+        "background": "1C1C1E",
+        "full_coverage_glyph": "5A5A5E",
+        "observed_contrast_ratio": 2.478
+      },
+      "after": {
+        "screenshot": {
+          "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+          "name": "matrix-dark-default-intention_0_A930DD23-0D8B-441F-9244-BC63D5B143AF.png",
+          "file": "screenshots/se-matrix-v1/88C67694-1BE7-418A-9E2C-425997678FFF.png",
+          "sha256": "f21d6fb561cbbc093f57acb3a6172162633ccd20ce66121a172b3590d4c64ff3"
+        },
+        "measurement": {
+          "height": 1334,
+          "image": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/outputs/readability-regression-2026-11-22/screenshots/se-matrix-v1/88C67694-1BE7-418A-9E2C-425997678FFF.png",
+          "region_xyxy": [
+            67,
+            495,
+            400,
+            521
+          ],
+          "top_colors": [
+            {
+              "pixels": 4680,
+              "rgb": "1C1C1E"
+            },
+            {
+              "pixels": 928,
+              "rgb": "BAC9DC"
+            },
+            {
+              "pixels": 65,
+              "rgb": "96A2B1"
+            },
+            {
+              "pixels": 47,
+              "rgb": "8C97A5"
+            },
+            {
+              "pixels": 43,
+              "rgb": "43474D"
+            },
+            {
+              "pixels": 42,
+              "rgb": "939EAD"
+            },
+            {
+              "pixels": 41,
+              "rgb": "3D4046"
+            },
+            {
+              "pixels": 40,
+              "rgb": "B9C8DB"
+            },
+            {
+              "pixels": 39,
+              "rgb": "1D1D1F"
+            },
+            {
+              "pixels": 38,
+              "rgb": "383B40"
+            },
+            {
+              "pixels": 36,
+              "rgb": "8E99A7"
+            },
+            {
+              "pixels": 35,
+              "rgb": "86909E"
+            }
+          ],
+          "width": 750
+        },
+        "background": "1C1C1E",
+        "full_coverage_glyph": "BAC9DC",
+        "observed_contrast_ratio": 10.108
+      }
+    }
+  ],
+  "method": "Original native SE PNGs, same reviewed text-only ROI, read-only ImageIO/CoreGraphics sRGB. Modal background/full glyph colors, antialias excluded, standard relative luminance formula. Actual after pixels. No whole-screen or standard-certification claim."
+}

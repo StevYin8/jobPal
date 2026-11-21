@@ -2202,6 +2202,7 @@
 "jojo.form.error.workflow" = "This workflow or stage is unavailable. Select a valid stage or switch to the built-in workflow.";
 "jojo.form.error.resume" = "The linked resume no longer exists. Select a resume or remove the link.";
 "jojo.form.required.help" = "Company and position are required. You can add other details later.";
+"jojo.form.progress" = "Application progress";
 "jojo.form.role.info" = "Role details";
 "jojo.form.resume" = "Linked resume";
 "jojo.form.resume.none" = "None";

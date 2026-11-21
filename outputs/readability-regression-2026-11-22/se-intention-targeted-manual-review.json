@@ -1,0 +1,25 @@
+{
+  "source_revision": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "native_run": "se-matrix-v1",
+  "review_complete": false,
+  "expected_SE_matrix_files": 66,
+  "reviewed_files": 2,
+  "reviewed_unique_images": 2,
+  "images": [
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-intention_0_A930DD23-0D8B-441F-9244-BC63D5B143AF.png",
+      "file": "screenshots/se-matrix-v1/88C67694-1BE7-418A-9E2C-425997678FFF.png",
+      "sha256": "f21d6fb561cbbc093f57acb3a6172162633ccd20ce66121a172b3590d4c64ff3",
+      "observation": "New source SE default intention actually viewed: empty required-role field shows the strengthened example prompt in the appropriate theme; Save is disabled with the explicit required-role instruction. The role label and example remain inside the card. This is two captures, not a full66-file SE review."
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-intention_0_59B24EDE-3895-4F06-82E6-0871DEF9CB42.png",
+      "file": "screenshots/se-matrix-v1/EDA50A12-6C1D-42D5-BDF1-E9E820EF6327.png",
+      "sha256": "c13ff49ef39c452a1cea89e112daef9b7c570a5abe733b8b2b27e62c45e55fa7",
+      "observation": "New source SE default intention actually viewed: empty required-role field shows the strengthened example prompt in the appropriate theme; Save is disabled with the explicit required-role instruction. The role label and example remain inside the card. This is two captures, not a full66-file SE review."
+    }
+  ],
+  "scope": "Only two actual viewed SE default intention captures; no full SE66 or eight-cell visual acceptance claim."
+}

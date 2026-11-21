@@ -1,0 +1,398 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-approved-envelope-logo_0_9B01412B-4F07-47DC-82D1-A5AFE07D096F.png",
+    "file": "screenshots/se-matrix-v1/334F6802-0757-4ACB-B568-2BE0200CB4EC.png",
+    "sha256": "f5ce0583e1306f35d2d4c28dc9a79d5e7e4c17ca655cb120e1b41dc5a4b9b724"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-resumes_0_49C80300-1FE5-4850-9522-8430C511C655.png",
+    "file": "screenshots/se-matrix-v1/3F2D38DC-8B72-4B89-A8DF-8C0449E09A48.png",
+    "sha256": "f663f60452450365addc7cbf0fdc6066ef283b12ce6fd5ea5a2d6574c5842675"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-intention-salary_0_A682A035-5145-46D8-BD9D-4C1D6D277737.png",
+    "file": "screenshots/se-matrix-v1/1BFB8469-EBF4-48B3-ACA3-EF9DDFFBEA77.png",
+    "sha256": "84346284968c6382f4b2c580eaaad800c816734646165238f139666ad852792f"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-intention_0_A930DD23-0D8B-441F-9244-BC63D5B143AF.png",
+    "file": "screenshots/se-matrix-v1/88C67694-1BE7-418A-9E2C-425997678FFF.png",
+    "sha256": "f21d6fb561cbbc093f57acb3a6172162633ccd20ce66121a172b3590d4c64ff3"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-review-after-two-relaunches_0_86E26E78-F586-4C02-B532-B8AD77EECA45.png",
+    "file": "screenshots/se-matrix-v1/20A86C65-C4AE-4E7D-ABCE-2B2CE6504840.png",
+    "sha256": "149ac3e61c27ea4ad79083eb290c318f97418691dab5de1bc5b9eeaee1f4923d"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-result-choices-success_0_1F532C2D-2E12-403C-BB4D-AF900A4F55A1.png",
+    "file": "screenshots/se-matrix-v1/4A1534DE-15B2-4D14-8617-A167ACB7FBAC.png",
+    "sha256": "94bc0b096822a8835bbb0b7c931e1f1adfe0f6c4a8ec332c5441ad40932a8e32"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-interview-day_0_F9A10428-807E-4184-A687-58CCAA5B5868.png",
+    "file": "screenshots/se-matrix-v1/97045399-6C15-4481-BBF2-95688139154B.png",
+    "sha256": "e72a8f0e4137ac60416bd7f81a68a647fe1f5a1fedc4621e7bd9a0b7d656aa68"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-interview-editor_0_C776F477-5E98-4495-99A6-73DC2775E3EE.png",
+    "file": "screenshots/se-matrix-v1/617F5167-D712-4F3F-B6C9-1BFFB7485BCD.png",
+    "sha256": "e72a8f0e4137ac60416bd7f81a68a647fe1f5a1fedc4621e7bd9a0b7d656aa68"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-stage-draft_0_55744D5B-4989-4E99-8B7B-89665036BEF6.png",
+    "file": "screenshots/se-matrix-v1/BD906CB9-A5E2-4E9B-BB18-BEA0C3453991.png",
+    "sha256": "e6f1390cd3eac679beeffc1362dc150060dc15eea287cc80aed3a0e70106e22e"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-detail_0_0EF26E7F-85AD-4B67-A31A-6B0593424FA2.png",
+    "file": "screenshots/se-matrix-v1/4191A94F-485B-4CEB-9A95-F3A64D424390.png",
+    "sha256": "de7166c2d2491315d6531efc6a1b976cee26e18a016a4cbfe94a6b2c041ef0b0"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-three-saved-review_0_CFC63D1F-74A3-4B1A-A1D6-E6D94E7445ED.png",
+    "file": "screenshots/se-matrix-v1/50FDB7D3-7AE1-4719-947D-201258C93773.png",
+    "sha256": "56aad594c079fe0732c2767355aedf6943a832dc1b080597dc633447ab3bcd23"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-three-saved-home_0_140E8014-AD95-448E-AA21-219ED7B1755A.png",
+    "file": "screenshots/se-matrix-v1/D64EDC6B-4B55-4C26-B398-65C2C94622C2.png",
+    "sha256": "fc8408fb226894a6e05ed01c2e3a0d5bd48c050382fb81e2208bd00c63b25e70"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-review-empty_0_8D0CC607-7F71-49A6-86F1-8E1CAF396090.png",
+    "file": "screenshots/se-matrix-v1/76461E2E-BBC6-4BED-BEF8-1E0985360901.png",
+    "sha256": "71720082c4e8c87e97814a1867fda3cebefc9a88fb0283bf24f8a28ce942ec0c"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-home-empty_0_AC7B26FE-87F6-49DB-BF8D-F892949BA899.png",
+    "file": "screenshots/se-matrix-v1/AA70682D-486B-453D-A7FA-B42E09B4D8FE.png",
+    "sha256": "82ee5149a99745c71a1b8f48c45479cdc7eb554cc3b02892c7796e9c66ca16e4"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-profile_0_D67FC067-8CA4-4AAE-94D9-4E5AC3F34370.png",
+    "file": "screenshots/se-matrix-v1/80481E4A-5802-4C62-B637-385B0EE89790.png",
+    "sha256": "fb6588cd77a5e040b18038fdbf6a786add76861efdc9c36a9cf405d4e471c1b9"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-approved-envelope-logo_0_4A2B54F4-784A-4834-9695-A739B43231B4.png",
+    "file": "screenshots/se-matrix-v1/32CA4D9E-670A-4D47-A099-5B3C37890C2E.png",
+    "sha256": "639b4569f149dfa0571236d2d611f551a071059adfd5975ed25ff875f8777432"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-resumes_0_AAE191F1-3BD7-4744-A845-5929EB25772F.png",
+    "file": "screenshots/se-matrix-v1/D3011460-746F-48B5-8C1A-D73DC863BB08.png",
+    "sha256": "44343ddb43b20341aed0eb26d6e74dcf270a1cf16ab436a35deeea6950bb30d8"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-intention-salary_0_B7E454CC-F79F-46BC-9BAA-2E447657D918.png",
+    "file": "screenshots/se-matrix-v1/BAB42F3C-7DA3-44EF-A8EA-CD2BB552BCE9.png",
+    "sha256": "1ab93f4e1646c2d91f319a01dc5065f0a78a3d9c4b5d0c3aa6e091696e66feec"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-intention_0_39C69262-BF26-47D5-A9F2-3015C50BC8D3.png",
+    "file": "screenshots/se-matrix-v1/F29A168C-7CDB-42DC-B484-14D1CA4BE4EE.png",
+    "sha256": "1710e0227b15e74b7c2c281cebcb49317e08fb25e2c9585bd391553f6fcac759"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-review-after-two-relaunches_0_73044E39-87C8-4D9D-A432-54C7DA17E750.png",
+    "file": "screenshots/se-matrix-v1/59238E64-C528-4E43-BF54-A0F2831A72D5.png",
+    "sha256": "d5fe8d2bbc39a5bac1fec451a830a5b9f808f1d98476bcd5e29b469b5bd2dc23"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-result-choices-none_0_18B2AAB7-7D1A-4849-A36A-00F814FE22E6.png",
+    "file": "screenshots/se-matrix-v1/60BDE31D-D262-4CC1-8747-0B708AAA96A8.png",
+    "sha256": "3405810096624e8387e44a4ba952d3bc3cea782d485c948b3b2f0d68b67780cc"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-result-choices-success_0_225A7428-3A6C-4618-9FE6-169EAAD198FB.png",
+    "file": "screenshots/se-matrix-v1/5EE5CF94-BF4B-4029-BE0E-6CE76F4D1FE4.png",
+    "sha256": "3405810096624e8387e44a4ba952d3bc3cea782d485c948b3b2f0d68b67780cc"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-end_0_649B2A5A-6BEA-4E09-8A52-D291F2D974A4.png",
+    "file": "screenshots/se-matrix-v1/882D169C-83C9-4BD1-9155-EDD4BD1E754F.png",
+    "sha256": "05cb0f45448a08aabdacaf2e04cb2c58eff5b6dbe136c2a650b06337bb0634c8"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-start_0_5F09A03D-9551-47C8-A70C-5728A68F2CC3.png",
+    "file": "screenshots/se-matrix-v1/55C32BB8-B445-410D-B9AA-9B2084D0019F.png",
+    "sha256": "cd2b4efa553758e75592a5f25afb179e5925c9f6fb1fe6ed94665c20676dc0b6"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-day_0_2EF95106-DFAD-48F0-BABF-C5F3EEF2884C.png",
+    "file": "screenshots/se-matrix-v1/DED8DEDB-F098-48D1-9150-6B0AEE20481D.png",
+    "sha256": "a4372129a57ec932df808b7a2a21a09701ef5a21eddf2dd9ed9e593669df9092"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-editor_0_4C137513-29F9-4371-B195-F037BC2686A3.png",
+    "file": "screenshots/se-matrix-v1/36478EE2-FE19-4622-9E05-3F2C97B6E9F3.png",
+    "sha256": "74fa32e91dce524ab16ee9acfcea5587be65f17ff4e19af12ba52ddbf0592529"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-stage-draft_0_F41F5CC3-89CC-4B58-822E-7630E4D10301.png",
+    "file": "screenshots/se-matrix-v1/623D5CB6-3E17-46C5-9A40-91594DE4D22F.png",
+    "sha256": "734ca7829bada51544d1a6a4449db7bbdf351c69e991a1c81a07814058ae8bac"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-detail_0_8DFDC431-BBA1-47F8-BE62-0A2752404D76.png",
+    "file": "screenshots/se-matrix-v1/66EDD98D-A5FE-4998-917D-8564680ABA05.png",
+    "sha256": "8a306fccd952305a01bf59d1cfca2527b86cd67dfd532e76b92a3556cd6235df"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-three-saved-review_0_8500D897-4CD0-43F5-A596-6BE67D72446D.png",
+    "file": "screenshots/se-matrix-v1/06847AEF-4CE8-4D31-903A-C7E2285CEB3F.png",
+    "sha256": "86fd60ebf840a203cae6acfc8e119c9ab01547f052b7362028b2f54e0fb68088"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-three-saved-home_0_85A94A91-5A72-40DB-9A5A-5008A1E32A64.png",
+    "file": "screenshots/se-matrix-v1/53D3FD67-6B7C-4B90-A261-544DB5C640A1.png",
+    "sha256": "349d50d735be8d5fcf5d23029b07c5bd963e54a5eab3a4d51eb13d9b3cb013a1"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-review-empty_0_D966F554-CDEF-4624-9AAD-7C6DED09D930.png",
+    "file": "screenshots/se-matrix-v1/7F51716A-F1B7-4F56-A239-C1B05D143902.png",
+    "sha256": "542ab9e5cd3abdcc4216c06f915dc9eff9a8138185c308e97e8c4f76eb62679c"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-home-empty_0_F6664197-23FB-4163-BE35-E088FC837645.png",
+    "file": "screenshots/se-matrix-v1/78BB252D-0796-4D78-A03F-B48139824BAA.png",
+    "sha256": "573b866a041e885be90ce68e5f25cfda87a924fa80b986325700a1d39b449bb9"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-profile_0_391CE1FE-981B-4047-BF4D-77CF5AA3DF42.png",
+    "file": "screenshots/se-matrix-v1/34F6D655-B812-4AA9-A689-62D977220183.png",
+    "sha256": "c1e4a1005a79cebd411c361773afad87b0dec1c29f55b3b2f1325b79c3d74137"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-approved-envelope-logo_0_9472CA22-70B8-408B-B071-EF03D81CCE48.png",
+    "file": "screenshots/se-matrix-v1/844BDF81-159D-4B6D-8148-3652B364CB1F.png",
+    "sha256": "ed516d8f4e2eb01013f20f90f4c5d3596d2e69e87990b312e6cfa9a23a3fd390"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-resumes_0_12B94FCE-04AE-4449-8456-BC6FC93CB45F.png",
+    "file": "screenshots/se-matrix-v1/391F9AE2-B4DE-4620-B4C1-06E572167CCF.png",
+    "sha256": "879828691dd68b78dcf43c5b7b9f6ffe196a82089c0957378a5bc1026c44fcf1"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-intention-salary_0_39506394-D1F0-4131-9B0F-4325CCF721DE.png",
+    "file": "screenshots/se-matrix-v1/DA341508-DBB6-4377-9787-E7AF13D5C53A.png",
+    "sha256": "010c42e29e5313025f128df6cda0567fa5760d4b0b7ffed02c90abcf54bbf1fb"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-intention_0_59B24EDE-3895-4F06-82E6-0871DEF9CB42.png",
+    "file": "screenshots/se-matrix-v1/EDA50A12-6C1D-42D5-BDF1-E9E820EF6327.png",
+    "sha256": "c13ff49ef39c452a1cea89e112daef9b7c570a5abe733b8b2b27e62c45e55fa7"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-review-after-two-relaunches_0_D63DD0B8-62EE-4993-A1B9-672F0675D977.png",
+    "file": "screenshots/se-matrix-v1/D04979F1-C5B6-45E2-80D6-6D3187885A62.png",
+    "sha256": "39ee8d6fcf5951fedf7f769f09a1ff2aa34b79d6679dc6412281d6afb503c635"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-result-choices-success_0_8507C306-E444-4866-9DBE-5FA3B7EB9F30.png",
+    "file": "screenshots/se-matrix-v1/ED4C27B4-9536-4D24-BFD9-7DC1596076E7.png",
+    "sha256": "88b16d179b1d9c90e2ff0ecd20451b962bfaf774d58dc5f6149ae8786c5f11ed"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-interview-day_0_BFB56381-D669-434E-9CF1-A351C102368E.png",
+    "file": "screenshots/se-matrix-v1/1C60752B-B7C8-48DB-B2DD-8B193831A138.png",
+    "sha256": "f505d4e71ce4efd7bae8366bbe285a5e5b3d59c4562b51530a41206424325241"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-interview-editor_0_4086F4C2-E2B0-4CF4-BA08-0708A41C21FC.png",
+    "file": "screenshots/se-matrix-v1/AE4098EB-09EF-4B9B-8728-56AC07A3DA50.png",
+    "sha256": "f505d4e71ce4efd7bae8366bbe285a5e5b3d59c4562b51530a41206424325241"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-stage-draft_0_E5CF6258-6AB3-4794-90B7-F562FD9F4639.png",
+    "file": "screenshots/se-matrix-v1/E82A41C0-53EC-4239-B5C7-8C6B93E964DD.png",
+    "sha256": "d459e15e962e00fa47b045541193be14148961d2003c33c51c0ae405feb8308e"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-detail_0_AE0DAE31-AD1A-43DE-9529-FBB24EAC5CB3.png",
+    "file": "screenshots/se-matrix-v1/187566B4-B604-4DCF-AF08-E543A6AAA92C.png",
+    "sha256": "b7221b58c10cf8daa6fc29d35582c8ba686cb4af4037e43b0c275f32517b0ea4"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-three-saved-review_0_8E420015-556E-408F-8272-A0E6E1299A74.png",
+    "file": "screenshots/se-matrix-v1/65A9C089-445A-4B0E-B0D1-92978137EFB4.png",
+    "sha256": "e5986d3d5bc87e32cd191abbe24d5b3eb30931bd8193a12f12289c3c4f9ab8ba"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-three-saved-home_0_7EE4C263-7CD1-4800-8F77-7E44518B44FC.png",
+    "file": "screenshots/se-matrix-v1/DB034232-1425-4531-8A94-D69A3164AD90.png",
+    "sha256": "54eb289867ffe2c1dd8fa339b38c90ec93642937b7b0c5f4b9bfaa12d35b7816"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-review-empty_0_CB71B3A2-76FE-467C-BB1F-06F0DE8C1777.png",
+    "file": "screenshots/se-matrix-v1/4877B7DD-B115-413B-830F-A13E230F17DB.png",
+    "sha256": "48e162178c64bd173f40a09c432243c51b57d59f6be5bc3e979b34067ca3db84"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-home-empty_0_C5C1E836-E8C6-4145-A729-66FC9DB867B0.png",
+    "file": "screenshots/se-matrix-v1/48DA2F1D-62B3-444F-933B-11CB39ED6531.png",
+    "sha256": "00322324404e8a2c2560ba11f3df274ede6969ea7aacddf6ebb4a30d6140b807"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-profile_0_94946628-E759-4B1F-9E35-9CBC17668C29.png",
+    "file": "screenshots/se-matrix-v1/B7E33240-22B7-42F9-B46F-D639B3898BDA.png",
+    "sha256": "45c21868bca2dcf04115afc926ff3188a1c77960ae47a448cf21b0612039dc04"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-approved-envelope-logo_0_64FABA0D-35B7-4E13-BB6D-7CC4FB28B583.png",
+    "file": "screenshots/se-matrix-v1/E74BF61A-8CDC-4C8E-A7B7-2767D504D745.png",
+    "sha256": "b29df0df797d3a54b32e7988c142506a1a81400493f2fcaebf02d8378aaa2b89"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-resumes_0_6C68B6F1-0E23-480A-ADD3-6320426794A3.png",
+    "file": "screenshots/se-matrix-v1/4FCC277F-FB84-416A-A603-D1E54AEF0F0A.png",
+    "sha256": "33622050ae3f70ec7eecef05ba94ecf73ee291ebcf3e4e5495c428a923b84786"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-intention-salary_0_23180054-C7A9-4B85-813B-C153CDA681FE.png",
+    "file": "screenshots/se-matrix-v1/8E30B1B3-200E-4330-A3FD-56CC4B44919D.png",
+    "sha256": "3cde8b3c8d097df6bd10289cebfd60a7dac27cc903b978d326c81704f08fa920"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-intention_0_B42968A7-FB64-4722-BA51-401AEBE911D6.png",
+    "file": "screenshots/se-matrix-v1/14FA15D4-FE27-4C7C-A935-A825238E600E.png",
+    "sha256": "b82d3f6be193c190b662d2e66431885e37502afe654c6ab2237a3a6d1e4a66e8"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-review-after-two-relaunches_0_57291F85-69BA-4D33-9E3C-FE1F2F0E2DF0.png",
+    "file": "screenshots/se-matrix-v1/AD4050D8-7532-42B2-9660-5CDBC27229EC.png",
+    "sha256": "cc37f96853f8e8c327fbf8d748d37050f44d49e1fe00ec6fdaf2cb3d184e28ee"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-result-choices-none_0_EA2A7A45-62B2-485B-B870-447D57849E20.png",
+    "file": "screenshots/se-matrix-v1/38D33D30-0225-4E70-A435-2DCFC8E322C5.png",
+    "sha256": "7bbf37dec91b11551897263f0e148b1d1b6c30f3ca8e7abd717d8465ad5b94e1"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-result-choices-success_0_A6E5D91E-3678-4B19-8AC8-52E7C9FA2F15.png",
+    "file": "screenshots/se-matrix-v1/40EE8DE8-3DE0-4345-BA8C-7E0EC57C3355.png",
+    "sha256": "7bbf37dec91b11551897263f0e148b1d1b6c30f3ca8e7abd717d8465ad5b94e1"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-end_0_C0728A2C-23FB-4012-9745-E7DC2EA44679.png",
+    "file": "screenshots/se-matrix-v1/A02E54D6-4ECD-442C-9E26-6B6DF0351B73.png",
+    "sha256": "db18c6fbe3dfa1f41340911bf1427436f0d1b12034c2573b1e0dfc29613d92cd"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-start_0_8552C488-12E4-4A30-8A1E-BB26FD4C4BFB.png",
+    "file": "screenshots/se-matrix-v1/722BA5DA-402B-4825-8E9F-930243AC145E.png",
+    "sha256": "717d2afb7b9665d67592deab6c9671672a67ddc50a098cd6ce475cb2cc7f4c0e"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-day_0_62A6CF4D-91E3-473E-A660-594A51706B7B.png",
+    "file": "screenshots/se-matrix-v1/E50E6F1C-0D3B-4015-B002-E7784B5B95B2.png",
+    "sha256": "16dd8e0a5394f0c89595a9c03ea50b6f7bbb2f0be6f90756024bda2f01dcf680"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-editor_0_CFF6F9FB-FC12-4794-89A4-5FC97EF2C64A.png",
+    "file": "screenshots/se-matrix-v1/92E19BAE-2DBD-41EF-A575-80F63C25DD9A.png",
+    "sha256": "c58158737f5482f2e175619eafcca2671aeaa2fa18958a4b177159208f1c7d0b"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-stage-draft_0_BB47AA9F-3D2E-46A9-9A21-78E9A14E0600.png",
+    "file": "screenshots/se-matrix-v1/599D2F4A-E71C-4028-B339-52B2B5220B5F.png",
+    "sha256": "be1b427d210ebf651792347658fb0107f2ec991545757096d9bbceb695f83834"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-detail_0_B8BF0800-DAAA-47DB-8BCF-768BC43C3B48.png",
+    "file": "screenshots/se-matrix-v1/0FD05B3C-2391-4122-AD6F-ECB95FCB3E07.png",
+    "sha256": "8eae6df0bf590d2add78d864e4e52e1c7d1cbe3d81bbb0bbe592587752199c92"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-three-saved-review_0_A44C4C4B-7DA8-4DB0-B538-BC30B1D8DEC2.png",
+    "file": "screenshots/se-matrix-v1/DE5E6973-A40F-4855-B87D-AB69E8883A8C.png",
+    "sha256": "dba022ff52f9e3325bebdb58adf45d93eb2568e4672667999710b70a44ae07a6"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-three-saved-home_0_96AACAC6-04F5-434E-8B49-624631BAE4B4.png",
+    "file": "screenshots/se-matrix-v1/A1F42C94-EC40-47B4-8CB7-BA8AC2ADFDAE.png",
+    "sha256": "fd8fc33ad718c26c5816e545e72589248fb97f1292d760b8374ebaf849314cb8"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-review-empty_0_44CDF630-CB52-4168-9FAB-E7BFA9943FB8.png",
+    "file": "screenshots/se-matrix-v1/D699BCAD-02FF-4056-942D-E951998DEE78.png",
+    "sha256": "657b10ab7a862e122ea24188ca9b0f6a7ed63f1e702a5fd95949285afd491d7c"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-home-empty_0_7B9DF317-0FDD-4A18-9B4C-2DA217FEF180.png",
+    "file": "screenshots/se-matrix-v1/FC4054FE-E59D-49B1-B267-D2128452A52A.png",
+    "sha256": "83ca5b907f7e25983b0e5f37708576daaffc58dabc52518ef4181e78bbe42be8"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-profile_0_57B1D85D-61D4-4035-9159-4532A15DC9E4.png",
+    "file": "screenshots/se-matrix-v1/BC98A561-568C-41F9-9545-62B3B16C53CD.png",
+    "sha256": "c3db26230fd4759adf433efc31768c27b710ebe909853ebf80cbe01b62d0f825"
+  }
+]
