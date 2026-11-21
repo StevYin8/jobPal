@@ -9,3 +9,5 @@ d476完整普通208/1/0、原8项8/8及常规四格4/4按终态保留；其备�
 仅续指定工作树及PR117 draft，原checkout和原始备份不动，无reset/stash/pull、worker/queue/app-server、merge/release。独立StoreKit、通知直达严格失败和原生审计边界仍保留，整体目标未完成。
 
 新诊断字符串已在编译/实际安装的同一测试插件中验证，旧封存插件不含该字符串；SHA绑定见test-runner-binary-binding.json。此核验避免误用旧测试运行器，不替代测试结果。
+
+原8项中的两个旧AI用例只验证批准本地发布边界，不证明真实AI后端。0593原交接已要求保持关闭的开关，当前开关逐字节保持；原启动标记与当前覆盖范围见original-eight-scope.json，不把同名用例通过说成保留原假结果断言。
