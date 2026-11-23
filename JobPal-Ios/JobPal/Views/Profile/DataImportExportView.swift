@@ -64,7 +64,9 @@ struct DataImportExportView: View {
             }
         }
         .background(LocalFileExporter(export: $exporting) { destination in
-            if destination != nil { message = "jojo.backup.export.saved".localized }
+            if let destination {
+                message = "jojo.backup.export.saved".localized + "\n" + destination.lastPathComponent
+            }
         }.frame(width: 0, height: 0))
         .sheet(item: $preview, onDismiss: {
             if let pendingMessage { message = pendingMessage; self.pendingMessage = nil }
@@ -95,7 +97,8 @@ struct DataImportExportView: View {
             defer { busy = false }
             do {
                 let data = try (raw ? service.rawRecoveryData() : service.exportData())
-                let name = (raw ? "JobPal_Recovery_" : "JobPal_Backup_") + Date().formatted(.iso8601.year().month().day().dateSeparator(.dash))
+                let timestamp = Date().formatted(.iso8601.year().month().day().dateSeparator(.dash).time(includingFractionalSeconds: false).timeSeparator(.omitted))
+                let name = (raw ? "JobPal_Recovery_" : "JobPal_Backup_") + timestamp
                 exporting = try LocalFileExport(data: data, name: name, type: .json)
             } catch { message = error.localizedDescription }
         }

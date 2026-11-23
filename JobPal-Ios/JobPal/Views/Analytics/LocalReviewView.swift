@@ -67,6 +67,7 @@ struct LocalReviewView: View {
                                     ProgressView(value: Double(day.jobs.count), total: Double(activity.map { $0.jobs.count }.max() ?? 1))
                                         .tint(.primaryAccent)
                                 }
+                                .contentShape(Rectangle())
                             }
                         }
                         Text("review.applications.explanation".localized)
@@ -88,6 +89,7 @@ struct LocalReviewView: View {
                                     countLabel(reviewDate(day.date), count: day.jobs.count)
                                     ProgressView(value: Double(day.jobs.count), total: Double(activity.map { $0.jobs.count }.max() ?? 1)).tint(.primaryAccent)
                                 }
+                                .contentShape(Rectangle())
                             }
                         }
                         Text("review.interviews.explanation".localized)
@@ -126,6 +128,7 @@ struct LocalReviewView: View {
                                     countLabel(stage.displayName, count: jobs.count)
                                     ProgressView(value: Double(jobs.count), total: Double(max(active.count, 1))).tint(.primaryAccent)
                                 }
+                                .contentShape(Rectangle())
                             }
                             .accessibilityIdentifier("tracker.review.distribution." + stage.rawValue)
                             .accessibilityValue("review.records.count".localized(with: jobs.count))
@@ -181,6 +184,7 @@ struct LocalReviewView: View {
     private func records(_ title: String, _ jobs: [Job], id: String? = nil) -> some View {
         NavigationLink { jobList(title, jobs) } label: {
             countLabel(title, count: jobs.count)
+                .contentShape(Rectangle())
         }
         .accessibilityIdentifier("tracker.review." + (id ?? title))
         .accessibilityValue("review.records.count".localized(with: jobs.count))

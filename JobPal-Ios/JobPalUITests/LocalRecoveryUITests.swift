@@ -58,7 +58,7 @@ final class LocalRecoveryUITests: XCTestCase {
         capture(app, "recovery-raw-native-default-filename")
         let save = app.buttons.matching(NSPredicate(format: "label IN %@", ["保存", "Save"])).firstMatch
         XCTAssertTrue(save.isEnabled); capture(app, "recovery-raw-original-before-real-save"); save.tap()
-        XCTAssertTrue(app.staticTexts["备份已保存到你选择的位置。"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "备份已保存到你选择的位置。")).firstMatch.waitForExistence(timeout: 10))
         closeAlert(app)
         assertProtected(app)
 

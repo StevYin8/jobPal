@@ -10,6 +10,10 @@ final class LocalReviewUITests: XCTestCase {
         app.launch()
         if app.buttons["onboarding.skip"].waitForExistence(timeout: 3) { app.buttons["onboarding.skip"].tap() }
 
+        let home = app.trackerTab("house.fill")
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+        home.tap()
+        XCTAssertTrue(home.isSelected)
         let filter = app.buttons["tracker.status.filter"]
         for _ in 0..<8 where !filter.isHittable { app.swipeUp() }
         XCTAssertTrue(filter.isHittable)

@@ -416,54 +416,41 @@ final class LocalTrackerFlowUITests: XCTestCase {
         for _ in 0..<6 where !backup.isHittable { app.swipeUp() }
         backup.tap()
         app.buttons["tracker.backup.export"].tap()
-        let filename = app.textFields["DOCPicker.filenameTextField"]
-        var filenameReady = filename.waitForExistence(timeout: 10)
-        if !filenameReady {
-            let picker = app.otherElements["Browse View (Picker)"]
-            let navigation = app.navigationBars["FullDocumentManagerViewControllerNavigationBar"]
-            let save = navigation.buttons.matching(NSPredicate(format: "label IN %@", ["保存", "Save"])).firstMatch
-            if picker.exists && save.isHittable {
-                // Files places the filename in a separate bottom overlay on iOS 26.
-                capture(app, name: "backup-native-filename-bottom-bar")
-                let window = app.windows.firstMatch
-                let nameArea = CGVector(dx: window.frame.width * 0.42, dy: window.frame.height - 54)
-                window.coordinate(withNormalizedOffset: .zero).withOffset(nameArea).tap()
-            }
-            let hierarchy = XCTAttachment(string: app.debugDescription)
-            hierarchy.name = "backup-exporter-before-name-control"
-            hierarchy.lifetime = .keepAlways
-            add(hierarchy)
-            filenameReady = filename.waitForExistence(timeout: 20)
+        let pickerNavigation = app.navigationBars["FullDocumentManagerViewControllerNavigationBar"]
+        XCTAssertTrue(pickerNavigation.waitForExistence(timeout: 10))
+        let saveFile = pickerNavigation.buttons.matching(NSPredicate(format: "label IN %@", ["保存", "Save"])).firstMatch
+        if !saveFile.exists {
+            let browser = app.collectionViews["Browse View"]
+            let local = browser.cells["DOC.sidebar.item.我的iPhone"]
+            for _ in 0..<5 where !local.isHittable { browser.swipeDown() }
+            XCTAssertTrue(local.isHittable)
+            local.tap()
         }
-        XCTAssertTrue(filenameReady, "The real system filename control must appear before editing or saving a backup")
-        let uniqueFilename = "JobPal-QA-" + token
-        filename.tap()
-        let keyboard = app.keyboards.firstMatch
-        if !keyboard.waitForExistence(timeout: 3) {
-            filename.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
-        }
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "文件名输入应取得键盘焦点")
-        replaceInput(filename, with: uniqueFilename)
-        let exactName = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value == %@ OR value == %@", uniqueFilename, uniqueFilename + ".json"), object: filename)
-        XCTAssertEqual(XCTWaiter.wait(for: [exactName], timeout: 5), .completed, "The complete native filename must match before saving")
-        let saveFile = app.buttons.matching(NSPredicate(format: "label IN %@", ["保存", "Save"])).firstMatch
+        XCTAssertTrue(saveFile.waitForExistence(timeout: 10))
         XCTAssertTrue(saveFile.isEnabled)
         capture(app, name: "backup-export-before-save")
         saveFile.tap()
-        let saved = app.staticTexts["备份已保存到你选择的位置。"]
+        let confirmationMessage = "备份已保存到你选择的位置。"
+        let saved = app.alerts.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", confirmationMessage)).firstMatch
         if !saved.waitForExistence(timeout: 10) { capture(app, name: "backup-export-state"); print(app.debugDescription) }
         XCTAssertTrue(saved.exists)
+        let filename = saved.label.dropFirst(confirmationMessage.count).trimmingCharacters(in: .whitespacesAndNewlines)
+        XCTAssertTrue(filename.hasPrefix("JobPal_Backup_"), saved.label)
+        XCTAssertTrue(filename.hasSuffix(".json"), saved.label)
         tapAlertButton(app, identifier: "tracker.backup.alert.close")
         selectTab(app, identifier: "house.fill")
         searchForRecord(app, name: name)
         app.buttons["更多操作，" + name].tap()
-        app.buttons["删除"].tap()
+        let delete = app.buttons["删除"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        let deleteFrame = delete.frame
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: deleteFrame.midX, dy: deleteFrame.midY)).tap()
         tapAlertButton(app, identifier: "tracker.record.confirm")
         XCTAssertFalse(app.staticTexts[name].firstMatch.exists)
         selectTab(app, identifier: "person.fill")
         app.buttons["tracker.backup.import"].tap()
-        chooseLocalFile(app, filename: uniqueFilename + ".json", selectedPrefix: "tracker.backup.restore", selectionTimeout: 10)
+        chooseLocalFile(app, filename: filename, selectedPrefix: "tracker.backup.restore", selectionTimeout: 10)
         let reviewNavigation = app.navigationBars["核对备份内容"]
         let restore = reviewNavigation.buttons["tracker.backup.restore"].firstMatch
         XCTAssertTrue(restore.waitForExistence(timeout: 10))
@@ -1043,6 +1030,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         search.typeText(name)
         XCTAssertEqual(search.value as? String, name, "Search must contain only the requested company")
         search.typeText("\n")
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "Wait for the native keyboard to close before measuring or tapping rows")
     }
 
     @MainActor
