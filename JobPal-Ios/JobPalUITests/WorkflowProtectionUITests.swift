@@ -43,7 +43,7 @@ final class WorkflowProtectionUITests: XCTestCase {
         capture(app, "workflow-protection-raw-before-actual-save")
         let save = app.buttons.matching(NSPredicate(format: "label IN %@", ["保存", "Save"])).firstMatch
         XCTAssertTrue(save.isEnabled); save.tap()
-        XCTAssertTrue(app.staticTexts["备份已保存到你选择的位置。"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "备份已保存到你选择的位置。")).firstMatch.waitForExistence(timeout: 10))
         closeBackupAlert(app)
         app.buttons["tracker.backup.import"].tap()
         selectRecoveryFile(app, stem: recoveryStem)
