@@ -42,7 +42,13 @@ struct JoJoProfileView: View {
                     NavigationLink {
                         WorkflowManagementView().environmentObject(dataManager)
                     } label: {
-                        Label("workflow.title".localized, systemImage: "list.bullet.rectangle")
+                        Label {
+                            Text("workflow.title".localized)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "list.bullet.rectangle")
+                        }
+                        .font(.body)
                     }
                 }
             } header: {
@@ -62,7 +68,13 @@ struct JoJoProfileView: View {
                     NavigationLink {
                         MailConnectionsView().environmentObject(dataManager)
                     } label: {
-                        Label("mail.connections.title".localized, systemImage: "envelope")
+                        Label {
+                            Text("mail.connections.title".localized)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "envelope")
+                        }
+                        .font(.body)
                     }
                 }
                 NavigationLink {
@@ -86,6 +98,7 @@ struct JoJoProfileView: View {
                 Text(LocalizedStrings.profileSettings.localized)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .listStyle(.insetGrouped)

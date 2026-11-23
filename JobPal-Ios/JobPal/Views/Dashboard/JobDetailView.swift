@@ -129,6 +129,7 @@ struct JobDetailView: View {
                         }
                         .padding(.vertical, 6)
                     }
+                    .accessibilityIdentifier("tracker.detail.interview.row")
                 }
                 if !job.isArchived {
                     if dataManager.canAddInterview(forJobId: job.id) {

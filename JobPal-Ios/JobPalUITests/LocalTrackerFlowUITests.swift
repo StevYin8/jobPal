@@ -413,6 +413,14 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let filename = app.textFields["DOCPicker.filenameTextField"]
         var filenameReady = filename.waitForExistence(timeout: 10)
         if !filenameReady {
+            let picker = app.otherElements["Browse View (Picker)"]
+            let navigation = app.navigationBars["FullDocumentManagerViewControllerNavigationBar"]
+            let save = navigation.buttons.matching(NSPredicate(format: "label IN %@", ["保存", "Save"])).firstMatch
+            if picker.exists && save.isHittable {
+                // The iOS 26 Files bottom bar can render before publishing its text field to accessibility.
+                let nameArea = CGVector(dx: picker.frame.width * 0.40, dy: picker.frame.height - 54)
+                picker.coordinate(withNormalizedOffset: .zero).withOffset(nameArea).tap()
+            }
             let hierarchy = XCTAttachment(string: app.debugDescription)
             hierarchy.name = "backup-exporter-before-name-control"
             hierarchy.lifetime = .keepAlways
@@ -1900,6 +1908,47 @@ final class LocalTrackerFlowUITests: XCTestCase {
     }
 
     @MainActor
+    func testRescheduledInterviewKeepsNewDateAfterRelaunch() throws {
+        let app = launchLocalApp(contentSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        let name = createCalendarQAInterview(app)
+        let status = app.buttons["tracker.interview.status"]
+        scrollTo(app, element: status)
+        status.tap()
+        tapInnermostButton(app, identifier: "已改期")
+
+        let day = app.datePickers["tracker.interview.day"]
+        scrollTo(app, element: day)
+        let year = day.pickerWheels.element(boundBy: 0)
+        let original = try XCTUnwrap(year.value as? String)
+        let digits = try XCTUnwrap(original.range(of: "[0-9]+", options: .regularExpression))
+        let value = try XCTUnwrap(Int(original[digits]))
+        let nextYear = original.replacingCharacters(in: digits, with: String(value + 1))
+        year.adjust(toPickerWheelValue: nextYear)
+        XCTAssertEqual(year.value as? String, nextYear)
+        capture(app, name: "interview-actual-reschedule-date")
+        let save = app.buttons["tracker.interview.save"]
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+
+        app.terminate()
+        app.launch()
+        searchForRecord(app, name: name)
+        app.staticTexts[name].firstMatch.tap()
+        let interview = app.buttons["tracker.detail.interview.row"].firstMatch
+        scrollTo(app, element: interview)
+        interview.tap()
+        let savedStatus = app.staticTexts["tracker.interview.status.value"]
+        scrollTo(app, element: savedStatus)
+        XCTAssertTrue(savedStatus.label.hasSuffix("已改期"))
+        app.buttons["tracker.interview.edit"].tap()
+        scrollTo(app, element: day)
+        XCTAssertEqual(year.value as? String, nextYear)
+        capture(app, name: "interview-reschedule-date-after-relaunch")
+        app.buttons["tracker.interview.cancel"].tap()
+    }
+
+    @MainActor
     func testSystemCalendarDenialKeepsInterviewAndCanRetry() {
         let app = launchLocalApp()
         let name = createCalendarQAInterview(app)
@@ -1935,9 +1984,12 @@ final class LocalTrackerFlowUITests: XCTestCase {
         searchForRecord(app, name: name); app.staticTexts[name].firstMatch.tap()
         let add = app.buttons["tracker.detail.addInterview"]
         scrollTo(app, element: add, fromTop: true); add.tap()
-        XCTAssertTrue(app.buttons["tracker.interview.save"].waitForExistence(timeout: 5))
-        app.buttons["tracker.interview.save"].tap()
-        let interview = app.staticTexts["视频面试"].firstMatch
+        let save = app.buttons["tracker.interview.save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        let interview = app.buttons["tracker.detail.interview.row"].firstMatch
         scrollTo(app, element: interview); interview.tap()
         XCTAssertTrue(app.buttons["tracker.interview.edit"].waitForExistence(timeout: 5))
         return name

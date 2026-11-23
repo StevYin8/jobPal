@@ -433,18 +433,35 @@ struct NoSearchResultsView: View {
 }
 
 struct SearchBarView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var focused: Bool
     @Binding var text: String
     var placeholder: String
     
     var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if dynamicTypeSize.isAccessibilitySize {
+                Text(placeholder)
+                    .font(.body)
+                    .foregroundStyle(Color.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+            }
+            searchField
+        }
+    }
+
+    private var searchField: some View {
         HStack {
             Image(systemName: "magnifyingglass")
-                .foregroundColor(.gray)
+                .foregroundStyle(Color.secondaryText)
                 .padding(.leading, 8)
+                .accessibilityHidden(true)
             
             TextField(placeholder, text: $text,
-                      prompt: Text(placeholder).foregroundColor(.secondaryText))
+                      prompt: Text(dynamicTypeSize.isAccessibilitySize ? "" : placeholder)
+                        .foregroundColor(.secondaryText))
+                .font(.body)
                 .accessibilityIdentifier("tracker.search")
                 .accessibilityLabel(placeholder)
                 .focused($focused)
@@ -560,9 +577,15 @@ struct JobRecordSummary: View {
                         .foregroundStyle(Color.primaryAccent)
                         .accessibilityLabel("dashboard.pin".localized)
                 }
-                Text(job.companyName).font(.headline).foregroundStyle(Color.primaryText)
+                Text(job.companyName)
+                    .font(.headline)
+                    .foregroundStyle(Color.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text(job.position).font(.body).foregroundStyle(Color.secondaryText)
+            Text(job.position)
+                .font(.body)
+                .foregroundStyle(Color.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
             if showTrack { StageTrack(job: job, stage: job.detailedStage, customStageID: job.customStageID) }
             Text(stageName)
                 .font(.subheadline.weight(.medium))
