@@ -200,8 +200,10 @@ final class LocalTrackerFlowUITests: XCTestCase {
     @MainActor
     func testInterviewStatusArchiveRestoreAndDelete() {
         let app = launchLocalApp()
-        selectTab(app, identifier: "house.fill")
-        app.buttons["tracker.add"].tap()
+        goHome(app)
+        let add = app.navigationBars.buttons["tracker.add"].firstMatch
+        XCTAssertTrue(add.isHittable)
+        add.tap()
         let name = "归档闭环-\(UUID().uuidString.prefix(6))"
         let company = app.textFields["tracker.form.company"]
         XCTAssertTrue(company.waitForExistence(timeout: 5))
@@ -218,8 +220,12 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let addInterview = app.buttons["tracker.detail.addInterview"]
         scrollTo(app, element: addInterview, fromTop: true)
         addInterview.tap()
-        app.buttons["tracker.interview.save"].tap()
-        app.staticTexts["视频面试"].firstMatch.tap()
+        let saveInterview = app.buttons["tracker.interview.save"]
+        saveInterview.tap()
+        XCTAssertTrue(saveInterview.waitForNonExistence(timeout: 5))
+        let interview = app.buttons["tracker.detail.interview.row"]
+        scrollTo(app, element: interview, fromTop: true)
+        interview.tap()
 
         let status = app.buttons["tracker.interview.status"]
         for _ in 0..<8 where !status.isHittable { app.swipeUp() }
@@ -275,11 +281,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
         app.buttons["恢复"].tap()
         tapAlertButton(app, identifier: "tracker.record.confirm")
         XCTAssertFalse(archivedMore.exists)
-        home.tap()
+        searchForRecord(app, name: name)
         XCTAssertTrue(more.waitForExistence(timeout: 5))
-        app.staticTexts[name].firstMatch.tap()
-        let interview = app.staticTexts["视频面试"].firstMatch
-        for _ in 0..<8 where !interview.isHittable { app.swipeUp() }
+        let restoredRecord = app.buttons[more.identifier.replacingOccurrences(of: "tracker.job.actions.", with: "tracker.job.open.")]
+        scrollTo(app, element: restoredRecord, fromTop: true)
+        restoredRecord.tap()
+        XCTAssertTrue(app.navigationBars["职位详情"].waitForExistence(timeout: 5))
+        scrollTo(app, element: interview, fromTop: true)
         interview.tap()
         XCTAssertTrue(app.staticTexts["改期后的会议地点"].waitForExistence(timeout: 5))
         app.terminate()
@@ -1368,6 +1376,18 @@ final class LocalTrackerFlowUITests: XCTestCase {
         tapAlertButton(app, identifier: "tracker.record.confirm")
         XCTAssertTrue(app.buttons["更多操作，" + names[2]].waitForNonExistence(timeout: 5))
 
+        let periodPicker = large ? app.buttons["tracker.review.period"] : app.segmentedControls["tracker.review.period"]
+        func selectPeriod(_ period: String) {
+            if large {
+                periodPicker.tap()
+                tapInnermostButton(app, identifier: period)
+                XCTAssertTrue(periodPicker.waitForExistence(timeout: 5))
+            } else {
+                let option = periodPicker.buttons[period]
+                option.tap()
+                XCTAssertTrue(option.isSelected)
+            }
+        }
         func root() {
             selectTab(app, identifier: "chart.pie.fill")
             for _ in 0..<4 {
@@ -1375,8 +1395,8 @@ final class LocalTrackerFlowUITests: XCTestCase {
                 if !back.exists { break }
                 back.tap()
             }
-            for _ in 0..<12 where !app.segmentedControls["tracker.review.period"].isHittable { app.swipeDown() }
-            scrollTo(app, element: app.segmentedControls["tracker.review.period"], fromTop: true)
+            for _ in 0..<12 where !periodPicker.isHittable { app.swipeDown() }
+            scrollTo(app, element: periodPicker, fromTop: true)
         }
         func drill(_ id: String, expected: [String], archived: Bool = false, detail: Bool = false) {
             let row = app.buttons["tracker.review." + id]
@@ -1421,8 +1441,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         }
         root()
         for (period, expected) in [("近7天", [names[0]]), ("近30天", Array(names[0...1])), ("全部", names)] {
-            app.segmentedControls["tracker.review.period"].buttons[period].tap()
-            XCTAssertTrue(app.segmentedControls["tracker.review.period"].buttons[period].isSelected)
+            selectPeriod(period)
             capture(app, name: key + "-" + period)
             drill("activity.applied", expected: expected, detail: period == "近7天")
         }
@@ -1432,7 +1451,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         drill("distribution.interview", expected: [names[1]])
         XCTAssertFalse(app.buttons["tracker.review.distribution.offer"].exists, "Archived offers are history, not current opportunity distribution")
         app.terminate(); app.launch(); root()
-        app.segmentedControls["tracker.review.period"].buttons["全部"].tap()
+        selectPeriod("全部")
         drill("activity.applied", expected: names)
         drill("activity.offer", expected: [names[2]], archived: true)
         clearReviewQAArchive(app)
@@ -1708,11 +1727,8 @@ final class LocalTrackerFlowUITests: XCTestCase {
             let removedIdentifier = more.identifier
             more.tap()
             // iOS 26 uses a sheet on SE and a popover on regular iPhones.
-            let delete = app.buttons.matching(NSPredicate(format: "label == %@", "删除")).firstMatch
-            XCTAssertTrue(delete.waitForExistence(timeout: 5), "The native action menu must finish presenting its delete control")
-            let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: delete)
-            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
-            delete.tap(); tapAlertButton(app, identifier: "tracker.record.confirm")
+            tapInnermostButton(app, identifier: "删除")
+            tapAlertButton(app, identifier: "tracker.record.confirm")
             XCTAssertTrue(app.buttons[removedIdentifier].waitForNonExistence(timeout: 5), "The confirmed QA row must disappear before deleting the next row")
         }
         XCTFail("Owned QA cleanup did not reach the empty state")

@@ -2,6 +2,37 @@ import XCTest
 
 final class LocalReviewUITests: XCTestCase {
     @MainActor
+    func testStatusAndPeriodControlsAtMaximumText() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        if app.buttons["onboarding.skip"].waitForExistence(timeout: 3) { app.buttons["onboarding.skip"].tap() }
+
+        let filter = app.buttons["tracker.status.filter"]
+        for _ in 0..<8 where !filter.isHittable { app.swipeUp() }
+        XCTAssertTrue(filter.isHittable)
+        filter.tap()
+        let offer = app.buttons["已录用"].firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 5))
+        offer.tap()
+        XCTAssertTrue(filter.label.contains("已录用") || (filter.value as? String) == "已录用")
+
+        app.trackerTab("chart.pie.fill").tap()
+        let period = app.buttons["tracker.review.period"]
+        XCTAssertTrue(period.waitForExistence(timeout: 5))
+        XCTAssertTrue(period.isHittable)
+        period.tap()
+        let month = app.buttons["近30天"].firstMatch
+        XCTAssertTrue(month.waitForExistence(timeout: 5))
+        month.tap()
+        if !period.isHittable { app.navigationBars.buttons["BackButton"].firstMatch.tap() }
+        XCTAssertTrue(period.waitForExistence(timeout: 5))
+        XCTAssertTrue(period.label.contains("近30天") || (period.value as? String) == "近30天")
+    }
+
+    @MainActor
     func testReviewPeriodAndBrandEntryAreReachable() {
         continueAfterFailure = false
         let app = XCUIApplication()

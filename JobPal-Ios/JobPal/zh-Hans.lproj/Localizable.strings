@@ -2074,7 +2074,9 @@
 
 "jojo.next.reminder.settings" = "前往系统设置";
 
-"jojo.next.reminder.settings.failed" = "未能打开系统设置。请手动打开“设置”，在“通知”中找到 JobPal 并允许通知。行动仍保存在本机，你也可以再次尝试打开设置。";
+"jojo.next.reminder.settings.path" = "在「设置 → App → JobPal → 通知」中打开「允许通知」。";
+
+"jojo.next.reminder.settings.failed" = "未能打开系统设置。请在「设置 → App → JobPal → 通知」中打开「允许通知」。";
 
 "jojo.next.local" = "提醒可选；关闭提醒不影响保存记录。完成或删除行动后将取消相关提醒。";
 
@@ -2340,6 +2342,7 @@
 
 "review.title" = "求职复盘";
 "review.period" = "周期";
+"dashboard.filter.status" = "求职状态";
 "review.period.week" = "近7天";
 "review.period.month" = "近30天";
 "review.period.all" = "全部";
