@@ -76,6 +76,7 @@ final class LocalReviewLanguageUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["求职复盘"].exists)
         let english = XCTAttachment(screenshot: app.screenshot())
         english.name = "review-language-english"; english.lifetime = .keepAlways; add(english)
+        tryEnglishRecordFlow(app)
         app.terminate(); app.launch()
         tabTitles(["Home", "Mail", "Analytics", "Profile"], name: "tabs-english-after-relaunch")
         review("Job search review", period: "All time")
@@ -85,5 +86,88 @@ final class LocalReviewLanguageUITests: XCTestCase {
         review("求职复盘", period: "全部")
         let chinese = XCTAttachment(screenshot: app.screenshot())
         chinese.name = "review-language-chinese-relaunched"; chinese.lifetime = .keepAlways; add(chinese)
+    }
+
+    @MainActor
+    private func tryEnglishRecordFlow(_ app: XCUIApplication) {
+        app.trackerTab("house.fill").tap()
+        app.buttons["tracker.add"].tap()
+        let company = app.textFields["tracker.form.company"]
+        XCTAssertTrue(company.waitForExistence(timeout: 5))
+        XCTAssertEqual(company.placeholderValue, "Enter company name")
+        let position = app.textFields["tracker.form.position"]
+        XCTAssertEqual(position.placeholderValue, "Enter position title")
+        let progress = app.staticTexts["Application progress"]
+        for _ in 0..<5 where !progress.isHittable { app.swipeUp() }
+        XCTAssertTrue(progress.isHittable)
+        recordScreenshot(app, name: "job-form-english-progress")
+        for _ in 0..<5 where !company.isHittable { app.swipeDown() }
+        let name = "JoJoQA-English-" + String(UUID().uuidString.prefix(8))
+        company.tap()
+        company.typeText(name)
+        position.tap()
+        position.typeText("Product Designer")
+        app.buttons["tracker.form.save"].tap()
+
+        let search = app.textFields["tracker.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText(name + "\n")
+        app.staticTexts[name].firstMatch.tap()
+        let addInterview = app.buttons["tracker.detail.addInterview"]
+        for _ in 0..<8 where !addInterview.isHittable { app.swipeUp() }
+        XCTAssertTrue(addInterview.isHittable)
+        addInterview.tap()
+        let saveInterview = app.buttons["tracker.interview.save"]
+        XCTAssertTrue(saveInterview.waitForExistence(timeout: 5))
+        XCTAssertTrue(saveInterview.isEnabled)
+        saveInterview.tap()
+        XCTAssertTrue(saveInterview.waitForNonExistence(timeout: 5))
+        let interview = app.buttons["tracker.detail.interview.row"].firstMatch
+        let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.55))
+        let below = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.70))
+        for _ in 0..<6 where !interview.isHittable {
+            origin.press(forDuration: 0.05, thenDragTo: below)
+        }
+        XCTAssertTrue(interview.isHittable)
+        interview.tap()
+        XCTAssertTrue(app.navigationBars["Interview Details"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Video Interview"].exists)
+        let result = app.buttons["tracker.interview.result"]
+        for _ in 0..<8 where !result.isHittable { app.swipeUp() }
+        XCTAssertTrue(result.isHittable)
+        result.tap()
+        XCTAssertTrue(app.buttons["tracker.interview.result.choice.failure"].waitForExistence(timeout: 5))
+        let explanation = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "Withdrawn applications stay withdrawn.")
+        ).firstMatch
+        for _ in 0..<5 where !explanation.isHittable { app.swipeUp() }
+        XCTAssertTrue(explanation.isHittable)
+        XCTAssertTrue(explanation.label.contains("the application rejected"))
+        recordScreenshot(app, name: "interview-result-english-explanation")
+        app.buttons["tracker.interview.result.cancel"].tap()
+        XCTAssertTrue(app.staticTexts["tracker.interview.result.value"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["tracker.interview.result.value"].label, "No result")
+        app.terminate()
+        app.launch()
+        app.trackerTab("house.fill").tap()
+        let reloadedSearch = app.textFields["tracker.search"]
+        XCTAssertTrue(reloadedSearch.waitForExistence(timeout: 5))
+        reloadedSearch.tap()
+        reloadedSearch.typeText(name + "\n")
+        app.buttons["More actions, " + name].tap()
+        app.buttons["Delete"].tap()
+        let confirmations = app.alerts.buttons.matching(identifier: "tracker.record.confirm")
+        XCTAssertTrue(confirmations.firstMatch.waitForExistence(timeout: 5))
+        confirmations.element(boundBy: confirmations.count - 1).tap()
+        XCTAssertTrue(app.staticTexts[name].firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func recordScreenshot(_ app: XCUIApplication, name: String) {
+        let image = XCTAttachment(screenshot: app.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
     }
 }

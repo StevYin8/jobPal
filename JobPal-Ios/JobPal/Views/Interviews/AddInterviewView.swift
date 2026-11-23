@@ -137,6 +137,7 @@ struct AddInterviewView: View {
                     if hasChanges { showingDiscardConfirmation = true }
                     else { dismiss() }
                 }
+                .accessibilityIdentifier("tracker.interview.cancel")
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("profile.save.button".localized, action: save)

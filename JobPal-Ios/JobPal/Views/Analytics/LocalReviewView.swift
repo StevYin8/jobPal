@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LocalReviewView: View {
     @EnvironmentObject private var manager: DataManager
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var days = 7
     @State private var staleDays = 14
     @State private var adding = false
@@ -122,7 +123,7 @@ struct LocalReviewView: View {
                         if !jobs.isEmpty {
                             NavigationLink { jobList(stage.displayName, jobs) } label: {
                                 VStack(alignment: .leading) {
-                                    HStack { Text(stage.displayName); Spacer(); Text("\(jobs.count)") }
+                                    countLabel(stage.displayName, count: jobs.count)
                                     ProgressView(value: Double(jobs.count), total: Double(max(active.count, 1))).tint(.primaryAccent)
                                 }
                             }
@@ -136,9 +137,16 @@ struct LocalReviewView: View {
                         .foregroundStyle(Color.secondaryText)
                 }
                 Section {
-                    Picker("review.revisit.days".localized, selection: $staleDays) {
-                        Text("review.revisit.fortnight".localized).tag(14); Text("review.revisit.month".localized).tag(30)
+                    Picker(selection: $staleDays) {
+                        Text("review.revisit.fortnight".localized).tag(14)
+                        Text("review.revisit.month".localized).tag(30)
+                    } label: {
+                        Text("review.revisit.days".localized)
+                            .font(.body)
+                            .foregroundStyle(Color.primaryText)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    .pickerStyle(.navigationLink)
                     records("review.revisit.stale".localized, active.filter { ($0.statusUpdatedAt ?? $0.createdAt) < Calendar.current.date(byAdding: .day, value: -staleDays, to: Date())! })
                     records("review.revisit.feedback".localized, active.filter { job in
                         manager.interviews.contains { $0.jobId == job.id && $0.status == .completed && $0.date <= Date() && ($0.feedback?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) }
@@ -161,10 +169,26 @@ struct LocalReviewView: View {
     }
     private func records(_ title: String, _ jobs: [Job], id: String? = nil) -> some View {
         NavigationLink { jobList(title, jobs) } label: {
-            HStack { Text(title); Spacer(); Text("\(jobs.count)").monospacedDigit().foregroundStyle(Color.secondaryText) }
+            countLabel(title, count: jobs.count)
         }
         .accessibilityIdentifier("tracker.review." + (id ?? title))
         .accessibilityValue("review.records.count".localized(with: jobs.count))
+    }
+
+    private func countLabel(_ title: String, count: Int) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        return layout {
+            Text(title)
+                .foregroundStyle(Color.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(count, format: .number)
+                .monospacedDigit()
+                .foregroundStyle(Color.secondaryText)
+        }
+        .font(.body)
     }
     private func jobList(_ title: String, _ jobs: [Job]) -> some View {
         List {
