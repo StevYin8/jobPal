@@ -2076,7 +2076,9 @@
 
 "jojo.next.reminder.settings" = "Open Settings";
 
-"jojo.next.reminder.settings.failed" = "System settings could not be opened. Open Settings, find JobPal under Notifications, and allow notifications. Your action is still saved; you can try opening settings again.";
+"jojo.next.reminder.settings.path" = "In Settings, go to Apps → JobPal → Notifications and turn on Allow Notifications.";
+
+"jojo.next.reminder.settings.failed" = "Couldn’t open Settings. Go to Settings → Apps → JobPal → Notifications and turn on Allow Notifications.";
 
 "jojo.next.local" = "Reminders are optional. Completing or deleting an action cancels its reminders.";
 
@@ -2342,6 +2344,7 @@
 
 "review.title" = "Job search review";
 "review.period" = "Period";
+"dashboard.filter.status" = "Application status";
 "review.period.week" = "Last 7 days";
 "review.period.month" = "Last 30 days";
 "review.period.all" = "All time";

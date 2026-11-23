@@ -52,14 +52,20 @@ final class NextActionSystemUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[title].exists)
         capture(app, name: "notification-denial-action-retained")
         scroll(app, to: edit, fromTop: true); edit.tap()
-        let settings = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "前往系统设置")).firstMatch
+        let settingsPath = app.staticTexts["tracker.next.settings.path"]
+        scroll(app, to: settingsPath)
+        XCTAssertTrue(settingsPath.label.contains("设置 → App → JobPal → 通知"))
+        capture(app, name: "notification-manual-settings-path")
+        let settings = app.buttons["tracker.next.settings"]
         scroll(app, to: settings); settings.tap()
         let preferences = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         XCTAssertTrue(preferences.wait(for: .runningForeground, timeout: 8))
         let authorization = preferences.switches.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS[c] %@", "允许通知", "Allow Notifications")).firstMatch
-        XCTAssertTrue(authorization.waitForExistence(timeout: 15), "The system notification permission control must appear, beyond opening the Settings home page")
-        XCTAssertEqual(authorization.value as? String, "0")
-        capture(preferences, name: "notification-real-settings-opened")
+        let openedNotificationSettings = authorization.waitForExistence(timeout: 15)
+        if openedNotificationSettings {
+            XCTAssertEqual(authorization.value as? String, "0")
+        }
+        capture(preferences, name: openedNotificationSettings ? "notification-real-settings-opened" : "notification-settings-fallback")
         app.activate()
         XCTAssertTrue(app.buttons["tracker.next.save"].waitForExistence(timeout: 5))
         chooseReminder(app, title: "不提醒")
@@ -67,6 +73,7 @@ final class NextActionSystemUITests: XCTestCase {
         XCTAssertTrue(warning.waitForNonExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts[title].exists, "Turning off a reminder must retain the saved action")
         capture(app, name: "notification-off-action-retained")
+        XCTAssertTrue(openedNotificationSettings, "The deep link must reach the notification permission switch directly")
     }
 
     @MainActor

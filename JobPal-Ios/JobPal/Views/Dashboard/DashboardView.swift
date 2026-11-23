@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DashboardView: View {
     @EnvironmentObject var dataManager: DataManager
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject private var mailManager = MailTrackingManager.shared
     @State private var searchText = ""
     @State private var selectedStatus: JobStatus? = nil
@@ -193,21 +194,7 @@ struct DashboardView: View {
                 .padding(.top, dataManager.hasSampleData() ? 0 : 8)
                 
                 // 过滤标签
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        FilterTagView(title: LocalizedStrings.dashboardAll.localized, isActive: selectedStatus == nil) {
-                            selectedStatus = nil
-                        }
-                        
-                        ForEach(JobStatus.allCases) { status in
-                            FilterTagView(title: status.displayName, isActive: selectedStatus == status) {
-                                selectedStatus = status
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 8)
-                }
+                statusFilters
                 
 
                 
@@ -316,6 +303,40 @@ struct DashboardView: View {
         dataManager.getActiveInterviews()
             .filter { ($0.status == .scheduled || $0.status == .rescheduled) && $0.date >= Calendar.current.startOfDay(for: Date()) }
             .min { $0.date < $1.date }
+    }
+
+    @ViewBuilder
+    private var statusFilters: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            Picker("dashboard.filter.status".localized, selection: $selectedStatus) {
+                Text(LocalizedStrings.dashboardAll.localized).tag(nil as JobStatus?)
+                ForEach(JobStatus.allCases) { status in
+                    Text(status.displayName).tag(Optional(status))
+                }
+            }
+            .pickerStyle(.menu)
+            .font(.body)
+            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+            .accessibilityIdentifier("tracker.status.filter")
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    FilterTagView(title: LocalizedStrings.dashboardAll.localized, isActive: selectedStatus == nil) {
+                        selectedStatus = nil
+                    }
+                    ForEach(JobStatus.allCases) { status in
+                        FilterTagView(title: status.displayName, isActive: selectedStatus == status) {
+                            selectedStatus = status
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+            }
+        }
     }
 
     private var companionCard: some View {

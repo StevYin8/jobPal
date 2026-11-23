@@ -21,9 +21,13 @@ struct LocalReviewView: View {
         List {
             Section {
                 Text("review.title".localized).font(.largeTitle.bold())
-                Picker("review.period".localized, selection: $days) {
-                    Text("review.period.week".localized).tag(7); Text("review.period.month".localized).tag(30); Text("review.period.all".localized).tag(0)
-                }.pickerStyle(.segmented).accessibilityIdentifier("tracker.review.period")
+                if dynamicTypeSize.isAccessibilitySize {
+                    periodPicker.pickerStyle(.navigationLink)
+                        .accessibilityIdentifier("tracker.review.period")
+                } else {
+                    periodPicker.pickerStyle(.segmented)
+                        .accessibilityIdentifier("tracker.review.period")
+                }
                 Text(days == 0 ? "review.all.history".localized(with: reviewDate(Date())) : "\(reviewDate(start)) – \(reviewDate(Date()))")
                     .font(.caption).foregroundStyle(Color.secondaryText)
             }
@@ -59,11 +63,7 @@ struct LocalReviewView: View {
                         ForEach(activity) { day in
                             NavigationLink { jobList(reviewDate(day.date), day.jobs) } label: {
                                 VStack(alignment: .leading) {
-                                    HStack {
-                                        Text(reviewDate(day.date))
-                                        Spacer()
-                                        Text("\(day.jobs.count)").monospacedDigit()
-                                    }
+                                    countLabel(reviewDate(day.date), count: day.jobs.count)
                                     ProgressView(value: Double(day.jobs.count), total: Double(activity.map { $0.jobs.count }.max() ?? 1))
                                         .tint(.primaryAccent)
                                 }
@@ -85,7 +85,7 @@ struct LocalReviewView: View {
                         ForEach(activity) { day in
                             NavigationLink { jobList(reviewDate(day.date), day.jobs) } label: {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    HStack { Text(reviewDate(day.date)); Spacer(); Text("\(day.jobs.count)").monospacedDigit() }
+                                    countLabel(reviewDate(day.date), count: day.jobs.count)
                                     ProgressView(value: Double(day.jobs.count), total: Double(activity.map { $0.jobs.count }.max() ?? 1)).tint(.primaryAccent)
                                 }
                             }
@@ -163,6 +163,17 @@ struct LocalReviewView: View {
         .scrollContentBackground(.hidden).background(Color.background)
         .sheet(isPresented: $adding) { NavigationView { AddJobView() } }
     }
+    private var periodPicker: some View {
+        Picker(selection: $days) {
+            Text("review.period.week".localized).tag(7)
+            Text("review.period.month".localized).tag(30)
+            Text("review.period.all".localized).tag(0)
+        } label: {
+            Text("review.period".localized)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private func reviewDate(_ date: Date) -> String {
         date.formatted(Date.FormatStyle(date: .numeric, time: .omitted)
             .locale(Locale(identifier: LanguageManager.shared.actualLanguage.rawValue)))

@@ -367,6 +367,11 @@ private struct NextActionEditor: View {
                                 .disabled(openingSettings)
                                 .accessibilityIdentifier("tracker.next.settings")
                             }
+                            Text("jojo.next.reminder.settings.path".localized)
+                                .font(.footnote)
+                                .foregroundStyle(Color.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("tracker.next.settings.path")
                         }
                     }
                 } footer: { Text("jojo.next.local".localized) }
