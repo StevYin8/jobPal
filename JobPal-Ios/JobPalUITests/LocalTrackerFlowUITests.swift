@@ -1379,7 +1379,11 @@ final class LocalTrackerFlowUITests: XCTestCase {
             if large {
                 periodPicker.tap()
                 tapInnermostButton(app, identifier: period)
+                if !periodPicker.isHittable {
+                    app.navigationBars.buttons["BackButton"].firstMatch.tap()
+                }
                 XCTAssertTrue(periodPicker.waitForExistence(timeout: 5))
+                XCTAssertTrue(periodPicker.label.contains(period) || (periodPicker.value as? String) == period)
             } else {
                 let option = periodPicker.buttons[period]
                 option.tap()
@@ -2076,9 +2080,12 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let company = app.textFields["tracker.form.company"]
         XCTAssertTrue(company.waitForExistence(timeout: 5))
         replaceInput(company, with: name)
+        let keyboardDone = app.buttons["tracker.form.keyboard.done"]
+        if keyboardDone.exists { keyboardDone.tap() }
         let position = app.textFields["tracker.form.position"]
         scrollTo(app, element: position, fullyVisible: true)
         replaceInput(position, with: "Calendar QA")
+        if keyboardDone.exists { keyboardDone.tap() }
         app.buttons["tracker.form.save"].tap()
         searchForRecord(app, name: name); app.staticTexts[name].firstMatch.tap()
         let add = app.buttons["tracker.detail.addInterview"]
