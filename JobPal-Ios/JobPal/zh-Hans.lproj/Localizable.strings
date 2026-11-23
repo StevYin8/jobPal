@@ -1923,6 +1923,8 @@
 "jojo.home.title" = "我的求职";
 "jojo.empty.title" = "第一份记录，从这里开始";
 "jojo.empty.message" = "把公司、职位和下一步记下来，JoJo 陪你慢慢推进。";
+"jojo.empty.archived.title" = "暂无进行中的求职记录";
+"jojo.empty.archived.message" = "你可以添加新记录，也可以在「我的 → 求职归档」查看以前的记录。";
 "jojo.add.record" = "添加求职记录";
 "jojo.companion.title" = "下一站，一起出发";
 "jojo.companion.message" = "留住值得了解的机会，再一步步做好准备。";

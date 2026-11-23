@@ -417,9 +417,11 @@ final class LocalTrackerFlowUITests: XCTestCase {
             let navigation = app.navigationBars["FullDocumentManagerViewControllerNavigationBar"]
             let save = navigation.buttons.matching(NSPredicate(format: "label IN %@", ["保存", "Save"])).firstMatch
             if picker.exists && save.isHittable {
-                // The iOS 26 Files bottom bar can render before publishing its text field to accessibility.
-                let nameArea = CGVector(dx: picker.frame.width * 0.40, dy: picker.frame.height - 54)
-                picker.coordinate(withNormalizedOffset: .zero).withOffset(nameArea).tap()
+                // Files places the filename in a separate bottom overlay on iOS 26.
+                capture(app, name: "backup-native-filename-bottom-bar")
+                let window = app.windows.firstMatch
+                let nameArea = CGVector(dx: window.frame.width * 0.42, dy: window.frame.height - 54)
+                window.coordinate(withNormalizedOffset: .zero).withOffset(nameArea).tap()
             }
             let hierarchy = XCTAttachment(string: app.debugDescription)
             hierarchy.name = "backup-exporter-before-name-control"
@@ -456,9 +458,14 @@ final class LocalTrackerFlowUITests: XCTestCase {
         selectTab(app, identifier: "person.fill")
         app.buttons["tracker.backup.import"].tap()
         chooseLocalFile(app, filename: uniqueFilename + ".json", selectedPrefix: "tracker.backup.restore", selectionTimeout: 10)
-        XCTAssertTrue(app.buttons["tracker.backup.restore"].waitForExistence(timeout: 10))
+        let reviewNavigation = app.navigationBars["核对备份内容"]
+        let restore = reviewNavigation.buttons["tracker.backup.restore"].firstMatch
+        XCTAssertTrue(restore.waitForExistence(timeout: 10))
         capture(app, name: "backup-review-real-file")
-        app.buttons["tracker.backup.restore"].tap()
+        XCTAssertTrue(restore.isHittable)
+        let restoreFrame = restore.frame
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: restoreFrame.midX, dy: restoreFrame.midY)).tap()
         let restored = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "恢复完成：")).firstMatch
         XCTAssertTrue(restored.waitForExistence(timeout: 10))
         tapAlertButton(app, identifier: "tracker.backup.alert.close")
@@ -1492,6 +1499,56 @@ final class LocalTrackerFlowUITests: XCTestCase {
     func testEmptyHomePrimaryActionMaximumText() { emptyHomePrimaryAction(large: true) }
 
     @MainActor
+    func testOnlyArchivedJobsShowEmptyHomeAndCanBeRestored() {
+        let app = launchLocalApp()
+        clearOwnedQARecords(app)
+        app.buttons["tracker.add"].tap()
+        let company = app.textFields["tracker.form.company"]
+        let name = "JoJoQA-Archived-" + String(UUID().uuidString.prefix(8))
+        XCTAssertTrue(company.waitForExistence(timeout: 5))
+        company.tap()
+        company.typeText(name)
+        let position = app.textFields["tracker.form.position"]
+        position.tap()
+        position.typeText("Archive QA")
+        let save = app.buttons["tracker.form.save"]
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        searchForRecord(app, name: name)
+        let more = app.buttons["更多操作，" + name]
+        scrollTo(app, element: more)
+        more.tap()
+        app.buttons["归档"].tap()
+        tapAlertButton(app, identifier: "tracker.record.confirm")
+
+        let empty = app.buttons["tracker.empty.add"]
+        scrollTo(app, element: empty)
+        XCTAssertTrue(app.staticTexts["暂无进行中的求职记录"].exists)
+        capture(app, name: "home-with-archived-records")
+        empty.tap()
+        XCTAssertTrue(company.waitForExistence(timeout: 5))
+        app.buttons["tracker.form.cancel"].tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+
+        selectTab(app, identifier: "person.fill")
+        let archive = app.buttons["tracker.profile.archive"]
+        scrollTo(app, element: archive)
+        archive.tap()
+        let archivedRecord = app.staticTexts[name].firstMatch
+        scrollTo(app, element: archivedRecord)
+        XCTAssertTrue(archivedRecord.exists)
+        scrollTo(app, element: more)
+        more.tap()
+        app.buttons["恢复"].tap()
+        tapAlertButton(app, identifier: "tracker.record.confirm")
+        searchForRecord(app, name: name)
+        XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 5))
+        more.tap()
+        app.buttons["删除"].tap()
+        tapAlertButton(app, identifier: "tracker.record.confirm")
+    }
+
+    @MainActor
     func testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail() {
         let app = launchLocalApp()
         for index in 1...3 {
@@ -1624,11 +1681,26 @@ final class LocalTrackerFlowUITests: XCTestCase {
         goHome(app)
         let prefixes = ["MatrixQA-", "本地闭环验证-", "面试流程-", "归档闭环-", "备份往返-", "JD闭环-", "JoJoQA-"]
         let search = app.textFields["tracker.search"]
-        scrollTo(app, element: search, fromTop: true); replaceInput(search, with: ""); search.typeText("\n")
+        scrollTo(app, element: search, fromTop: true)
+        let clear = app.buttons["tracker.search.clear"]
+        if clear.exists {
+            scrollTo(app, element: clear)
+            clear.tap()
+            XCTAssertTrue(clear.waitForNonExistence(timeout: 5))
+        }
+        let empty = app.buttons["tracker.empty.add"]
+        let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "更多操作，")).firstMatch
         for _ in 0..<20 {
-            if app.buttons["tracker.empty.add"].exists { return }
-            let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "更多操作，")).firstMatch
+            if empty.exists { return }
+            // After the final removal, the first visible row and the empty view
+            // are updated on different layout passes.
+            if !more.exists, empty.waitForExistence(timeout: 2) { return }
             scrollTo(app, element: more, fromTop: true)
+            if empty.exists { return }
+            guard more.exists else {
+                XCTFail("Expected a remaining QA row or the empty state")
+                return
+            }
             let name = String(more.label.dropFirst("更多操作，".count))
             guard prefixes.contains(where: { name.hasPrefix($0) }) else {
                 XCTFail("Refusing to delete a row not owned by QA: " + name); return
@@ -1763,8 +1835,13 @@ final class LocalTrackerFlowUITests: XCTestCase {
                 capture(app, name: key + "-result-choices-" + choice)
             }
         }
-        app.buttons["tracker.interview.result.cancel"].tap()
-        XCTAssertTrue(app.buttons["tracker.interview.result.cancel"].waitForNonExistence(timeout: 5))
+        let resultNavigation = app.navigationBars["确认更新面试结果？"]
+        let cancelResult = resultNavigation.buttons["tracker.interview.result.cancel"].firstMatch
+        XCTAssertTrue(cancelResult.isHittable)
+        let cancelFrame = cancelResult.frame
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: cancelFrame.midX, dy: cancelFrame.midY)).tap()
+        XCTAssertTrue(resultNavigation.waitForNonExistence(timeout: 5))
         let unchangedResult = app.staticTexts["tracker.interview.result.value"]
         scrollTo(app, element: unchangedResult)
         XCTAssertEqual(unchangedResult.label, "无结果", "取消不能写入面试结果")
