@@ -576,6 +576,76 @@ enum JobRecordConfirmation: Identifiable {
 
 }
 
+struct JobRecordActions: View {
+    struct Action {
+        let title: String
+        var role: ButtonRole?
+        let perform: () -> Void
+    }
+
+    let job: Job
+    var showsSummary = true
+    let actions: [Action]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isPresented = false
+    @State private var selectedAction: (() -> Void)?
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            trigger.sheet(isPresented: $isPresented, onDismiss: performSelection) {
+                NavigationStack {
+                    List {
+                        Section {
+                            ForEach(actions, id: \.title) { action in
+                                Button(action.title, role: action.role) {
+                                    selectedAction = action.perform
+                                    isPresented = false
+                                }
+                            }
+                        } header: {
+                            Text(job.companyName)
+                                .font(.headline)
+                                .textCase(nil)
+                        }
+                    }
+                    .navigationTitle(LocalizedStrings.dashboardSelectAction.localized)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("common.cancel".localized) { isPresented = false }
+                        }
+                    }
+                }
+            }
+        } else {
+            trigger.confirmationDialog(LocalizedStrings.dashboardSelectAction.localized,
+                                       isPresented: $isPresented, titleVisibility: .visible) {
+                ForEach(actions, id: \.title) { action in
+                    Button(action.title, role: action.role, action: action.perform)
+                }
+                Button("common.cancel".localized, role: .cancel) { }
+            } message: {
+                if showsSummary { Text("\(job.companyName) · \(job.position)") }
+            }
+        }
+    }
+
+    private var trigger: some View {
+        Button { isPresented = true } label: {
+            Image(systemName: "ellipsis").frame(width: 44, height: 44)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(String(format: "jojo.record.actions".localized, job.companyName))
+        .accessibilityIdentifier("tracker.job.actions.\(job.id)")
+    }
+
+    private func performSelection() {
+        let action = selectedAction
+        selectedAction = nil
+        action?()
+    }
+}
+
 /// 首页与归档共用的记录摘要，不将阶段节点伪装为可点击控件。
 struct JobRecordSummary: View {
     let job: Job
@@ -623,7 +693,6 @@ struct JobCardView: View {
     let onArchive: () -> Void
     let onDelete: () -> Void
     @EnvironmentObject private var dataManager: DataManager
-    @State private var showingActions = false
     @State private var showingEdit = false
 
     var body: some View {
@@ -642,26 +711,19 @@ struct JobCardView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("tracker.job.open.\(job.id)")
-            Button { showingActions = true } label: {
-                Image(systemName: "ellipsis").frame(width: 44, height: 44)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(String(format: "jojo.record.actions".localized, job.companyName))
-            .accessibilityIdentifier("tracker.job.actions.\(job.id)")
+            JobRecordActions(job: job, actions: [
+                .init(title: (job.isPinned ? LocalizedStrings.dashboardUnpin : LocalizedStrings.dashboardPin).localized) {
+                    guard var current = dataManager.getJob(byId: job.id) else { return }
+                    current.isPinned.toggle()
+                    dataManager.updateJob(current)
+                },
+                .init(title: LocalizedStrings.dashboardEdit.localized) { showingEdit = true },
+                .init(title: "dashboard.archive".localized, perform: onArchive),
+                .init(title: LocalizedStrings.dashboardDelete.localized, role: .destructive, perform: onDelete)
+            ])
         }
         .padding(16)
         .background(Color.secondaryBackground, in: RoundedRectangle(cornerRadius: 16))
-        .confirmationDialog(LocalizedStrings.dashboardSelectAction.localized, isPresented: $showingActions, titleVisibility: .visible) {
-            Button(job.isPinned ? LocalizedStrings.dashboardUnpin.localized : LocalizedStrings.dashboardPin.localized) {
-                guard var current = dataManager.getJob(byId: job.id) else { return }
-                current.isPinned.toggle()
-                dataManager.updateJob(current)
-            }
-            Button(LocalizedStrings.dashboardEdit.localized) { showingEdit = true }
-            Button("dashboard.archive".localized, action: onArchive)
-            Button(LocalizedStrings.dashboardDelete.localized, role: .destructive, action: onDelete)
-            Button("common.cancel".localized, role: .cancel) { }
-        } message: { Text("\(job.companyName) · \(job.position)") }
         .sheet(isPresented: $showingEdit) {
             NavigationView { AddJobView(job: job).environmentObject(dataManager) }
         }

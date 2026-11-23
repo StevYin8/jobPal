@@ -59,9 +59,7 @@ final class LocalTrackerFlowUITests: XCTestCase {
         let field = app.textFields["tracker.profile.name"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let name = "本机同学-\(UUID().uuidString.prefix(4))"
-        field.tap()
-        let existing = field.value as? String ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count) + name)
+        replaceInput(field, with: name)
         app.buttons["tracker.profile.save"].tap()
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5))
         capture(app, name: "profile-saved-locally")
@@ -1726,7 +1724,9 @@ final class LocalTrackerFlowUITests: XCTestCase {
             }
             let removedIdentifier = more.identifier
             more.tap()
-            // iOS 26 uses a sheet on SE and a popover on regular iPhones.
+            if app.navigationBars["选择操作"].exists {
+                scrollTo(app, element: app.buttons["删除"].firstMatch)
+            }
             tapInnermostButton(app, identifier: "删除")
             tapAlertButton(app, identifier: "tracker.record.confirm")
             XCTAssertTrue(app.buttons[removedIdentifier].waitForNonExistence(timeout: 5), "The confirmed QA row must disappear before deleting the next row")
@@ -1758,7 +1758,10 @@ final class LocalTrackerFlowUITests: XCTestCase {
             guard prefixes.contains(where: { name.hasPrefix($0) }) else {
                 XCTFail("Refusing to delete a row not owned by QA: " + name); return
             }
-            more.tap(); app.buttons["删除"].tap(); tapAlertButton(app, identifier: "tracker.record.confirm")
+            more.tap()
+            if large { scrollTo(app, element: app.buttons["删除"].firstMatch) }
+            tapInnermostButton(app, identifier: "删除")
+            tapAlertButton(app, identifier: "tracker.record.confirm")
         }
         XCTAssertTrue(app.buttons["tracker.empty.add"].exists)
         capture(app, name: key + "-home-empty")
@@ -2071,8 +2074,11 @@ final class LocalTrackerFlowUITests: XCTestCase {
         app.buttons["tracker.add"].tap()
         let name = "JoJoQA-Calendar-" + String(UUID().uuidString.prefix(8))
         let company = app.textFields["tracker.form.company"]
-        XCTAssertTrue(company.waitForExistence(timeout: 5)); company.tap(); company.typeText(name)
-        app.textFields["tracker.form.position"].tap(); app.textFields["tracker.form.position"].typeText("Calendar QA")
+        XCTAssertTrue(company.waitForExistence(timeout: 5))
+        replaceInput(company, with: name)
+        let position = app.textFields["tracker.form.position"]
+        scrollTo(app, element: position, fullyVisible: true)
+        replaceInput(position, with: "Calendar QA")
         app.buttons["tracker.form.save"].tap()
         searchForRecord(app, name: name); app.staticTexts[name].firstMatch.tap()
         let add = app.buttons["tracker.detail.addInterview"]
