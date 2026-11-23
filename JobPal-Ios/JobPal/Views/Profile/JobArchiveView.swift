@@ -58,27 +58,20 @@ private struct ArchivedRecordRow: View {
     let onRestore: () -> Void
     let onDelete: () -> Void
     @EnvironmentObject private var dataManager: DataManager
-    @State private var showingActions = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             NavigationLink {
                 JobDetailView(job: job).environmentObject(dataManager)
             } label: { JobRecordSummary(job: job).padding(.vertical, 8) }
-            Button { showingActions = true } label: {
-                Image(systemName: "ellipsis").frame(width: 44, height: 44)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(String(format: "jojo.record.actions".localized, job.companyName))
+            JobRecordActions(job: job, showsSummary: false, actions: [
+                .init(title: "jobarchive.restore".localized, perform: onRestore),
+                .init(title: "common.delete".localized, role: .destructive, perform: onDelete)
+            ])
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button { onRestore() } label: { Label("jobarchive.restore".localized, systemImage: "arrow.uturn.backward") }.tint(Color.primaryAccent)
             Button(role: .destructive) { onDelete() } label: { Label("common.delete".localized, systemImage: "trash") }
-        }
-        .confirmationDialog(LocalizedStrings.dashboardSelectAction.localized, isPresented: $showingActions, titleVisibility: .visible) {
-            Button("jobarchive.restore".localized) { onRestore() }
-            Button("common.delete".localized, role: .destructive) { onDelete() }
-            Button("common.cancel".localized, role: .cancel) { }
         }
     }
 }
