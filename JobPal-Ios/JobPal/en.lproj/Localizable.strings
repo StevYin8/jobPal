@@ -1925,6 +1925,8 @@
 "jojo.home.title" = "My job search";
 "jojo.empty.title" = "Start with your first record";
 "jojo.empty.message" = "Save a company, a role and your next step. JoJo is here to help you keep moving.";
+"jojo.empty.archived.title" = "No active applications";
+"jojo.empty.archived.message" = "Add a new record or view past applications in Profile → Job Archive.";
 "jojo.add.record" = "Add job record";
 "jojo.companion.title" = "Your next step starts here";
 "jojo.companion.message" = "Keep track of opportunities and prepare one step at a time.";

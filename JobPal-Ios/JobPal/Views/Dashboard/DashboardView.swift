@@ -54,11 +54,10 @@ struct DashboardView: View {
         return .none
     }
     
+    private var activeJobs: [Job] { dataManager.jobs.filter { !$0.isArchived } }
+
     var filteredJobs: [Job] {
-        var jobs = dataManager.jobs
-        
-        // 过滤已归档的职位（首页不显示已归档的职位）
-        jobs = jobs.filter { !$0.isArchived }
+        var jobs = activeJobs
         
         // 过滤状态
         if let status = selectedStatus {
@@ -213,12 +212,11 @@ struct DashboardView: View {
 
                 
                 // 职位列表或空状态
-                if dataManager.jobs.isEmpty {
-                    // 空状态视图
+                if activeJobs.isEmpty {
                     EmptyStateView(showingUpgradePrompt: $showingUpgradePrompt, showingAddJobView: $showingAddJobView,
-                                   compactLayout: viewport.size.height < 560)
+                                   compactLayout: viewport.size.height < 560, hasArchivedJobs: !dataManager.jobs.isEmpty)
                         .transition(.opacity)
-                        .animation(.easeInOut(duration: 0.3), value: dataManager.jobs.isEmpty)
+                        .animation(.easeInOut(duration: 0.3), value: activeJobs.isEmpty)
                 } else if filteredJobs.isEmpty {
                     // 搜索无结果视图
                     NoSearchResultsView(searchText: searchText, selectedStatus: selectedStatus)
@@ -364,15 +362,16 @@ struct EmptyStateView: View {
     @Binding var showingUpgradePrompt: Bool
     @Binding var showingAddJobView: Bool
     var compactLayout = false
+    var hasArchivedJobs = false
 
     var body: some View {
             VStack(spacing: compactLayout ? 16 : 20) {
                 JoJoIllustration(pose: .welcome, size: compactLayout ? 104 : 144)
-                Text("jojo.empty.title".localized)
+                Text((hasArchivedJobs ? "jojo.empty.archived.title" : "jojo.empty.title").localized)
                     .font(.title2.bold())
                     .foregroundStyle(Color.primaryText)
                     .multilineTextAlignment(.center)
-                Text("jojo.empty.message".localized)
+                Text((hasArchivedJobs ? "jojo.empty.archived.message" : "jojo.empty.message").localized)
                     .font(.body)
                     .foregroundStyle(Color.secondaryText)
                     .multilineTextAlignment(.center)
