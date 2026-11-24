@@ -1,0 +1,9 @@
+{
+  "revision": "d0a3ffdb32feaf86dc3e6033de7d3a5a422c60a4",
+  "project_inputs": 305,
+  "changes_from_d476": [
+    "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift"
+  ],
+  "App214_identical_to_d476": true,
+  "scope": "Only a bounded native filename wait and missing-control hierarchy diagnostics changed. No product export rewrite or causal-fix claim. Old compiled Products105 sealed; tests-only rebuild must keep original App48 identical."
+}

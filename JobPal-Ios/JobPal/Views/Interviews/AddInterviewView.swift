@@ -98,12 +98,9 @@ struct AddInterviewView: View {
                 Section { Text("jojo.detail.interview.limit".localized).font(.subheadline).foregroundStyle(.secondary) }
             }
             Section("jojo.interview.schedule".localized) {
-                DatePicker("jojo.interview.day".localized, selection: $day, displayedComponents: .date)
-                    .accessibilityIdentifier("tracker.interview.day")
-                DatePicker("addinterview.start.time".localized, selection: $start, displayedComponents: .hourAndMinute)
-                    .accessibilityIdentifier("tracker.interview.start")
-                DatePicker("addinterview.end.time".localized, selection: $end, displayedComponents: .hourAndMinute)
-                    .accessibilityIdentifier("tracker.interview.end")
+                AccessibleInterviewDatePicker(title: "jojo.interview.day".localized, selection: $day, components: .date, identifier: "tracker.interview.day")
+                AccessibleInterviewDatePicker(title: "addinterview.start.time".localized, selection: $start, components: .hourAndMinute, identifier: "tracker.interview.start")
+                AccessibleInterviewDatePicker(title: "addinterview.end.time".localized, selection: $end, components: .hourAndMinute, identifier: "tracker.interview.end")
                 if interval == nil {
                     Label("jojo.interview.invalid.time".localized, systemImage: "exclamationmark.circle")
                         .font(.footnote).foregroundStyle(.red)
@@ -117,7 +114,9 @@ struct AddInterviewView: View {
                 if usesCustomType {
                     TextField("jojo.interview.custom.name".localized, text: $customType)
                 }
-                TextField("jojo.interview.location".localized, text: $location, axis: .vertical)
+                TextField("jojo.interview.location".localized, text: $location,
+                          prompt: Text("jojo.interview.location".localized).foregroundColor(.secondaryText),
+                          axis: .vertical)
                     .accessibilityIdentifier("tracker.interview.location")
             }
             Section("jojo.interview.preparation".localized) {
@@ -138,6 +137,7 @@ struct AddInterviewView: View {
                     if hasChanges { showingDiscardConfirmation = true }
                     else { dismiss() }
                 }
+                .accessibilityIdentifier("tracker.interview.cancel")
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("profile.save.button".localized, action: save)
@@ -556,6 +556,28 @@ struct AddInterviewView_Previews: PreviewProvider {
         return NavigationView {
             AddInterviewView(jobId: jobId)
                 .environmentObject(dataManager)
+        }
+    }
+}
+
+private struct AccessibleInterviewDatePicker: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let title: String
+    @Binding var selection: Date
+    let components: DatePickerComponents
+    let identifier: String
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.headline)
+                DatePicker(title, selection: $selection, displayedComponents: components)
+                    .datePickerStyle(.wheel).labelsHidden()
+                    .frame(maxWidth: .infinity).clipped()
+                    .accessibilityLabel(title).accessibilityIdentifier(identifier)
+            }
+        } else {
+            DatePicker(title, selection: $selection, displayedComponents: components)
+                .accessibilityIdentifier(identifier)
         }
     }
 }

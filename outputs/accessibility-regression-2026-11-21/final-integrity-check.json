@@ -1,0 +1,15 @@
+{
+  "verified_utc": "2026-11-21T11:44:49.742225+00:00",
+  "source_revision": "8c265d44097248a752b22fc5b356e1344454d995",
+  "project_inputs_verified": 305,
+  "project_input_differences": [],
+  "approved_logo_files_verified": 6,
+  "ordinary_unique_cases": 209,
+  "original_eight_passed": 8,
+  "native_PNG_verified": 244,
+  "matrix_PNG": 132,
+  "manually_viewed_distinct_matrix_SHA": 68,
+  "physical_device": "Paired iPhone unavailable on final read-only inventory; no installation.",
+  "main_rendering_candidate_promoted": false,
+  "scope": "Report-only delivery preserves every frozen project input; no release or independent QA approval."
+}

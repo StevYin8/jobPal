@@ -9,11 +9,11 @@ struct JobStageEditor: View {
     @State private var customStageID: UUID?
     @State private var message: String?
 
-    init(job: Job) {
+    init(job: Job, initialStage: ApplicationStage? = nil, initialCustomStageID: UUID? = nil) {
         self.job = job
-        _stage = State(initialValue: job.detailedStage)
+        _stage = State(initialValue: initialStage ?? job.detailedStage)
         let workflow = CustomWorkflowManager.shared.workflow(id: job.customWorkflowID)
-        _customStageID = State(initialValue: workflow?.stages.first(where: { $0.id == job.customStageID })?.id)
+        _customStageID = State(initialValue: initialCustomStageID ?? workflow?.stages.first(where: { $0.id == job.customStageID })?.id)
     }
 
     private var workflow: CustomWorkflow? { workflows.workflow(id: job.customWorkflowID) }
@@ -23,30 +23,25 @@ struct JobStageEditor: View {
             Form {
                 Section {
                     Text(job.companyName).font(.headline)
-                    Text(job.position).foregroundStyle(.secondary)
+                    Text(job.position).foregroundStyle(Color.secondaryText)
                 }
                 Section("jojo.interview.stage.current".localized) {
-                    if let workflow {
-                        Picker("jojo.interview.stage.current".localized, selection: $customStageID) {
-                            if customStageID == nil { Text("jojo.form.workflow.select.stage".localized).tag(UUID?.none) }
-                            ForEach(workflow.stages.sorted(by: { $0.order < $1.order })) {
-                                Text($0.name).tag(UUID?.some($0.id))
-                            }
-                        }
-                        .accessibilityIdentifier("tracker.stage.selection")
-                    } else {
-                        Picker("jojo.interview.stage.current".localized, selection: $stage) {
-                            ForEach(ApplicationStage.allCases) { Text($0.displayName).tag($0) }
-                        }
-                        .accessibilityIdentifier("tracker.stage.selection")
+                    StageTrack(job: job, stage: stage, customStageID: customStageID) { selected, custom in
+                        stage = selected
+                        customStageID = custom
                     }
+                    Text("点选只修改草稿，保存后生效；回退保留面试、附件和历史。")
+                        .font(.caption).foregroundStyle(Color.secondaryText)
+
                 }
             }
+            .accessibilityIdentifier("tracker.stage.editor")
             .navigationTitle("jojo.interview.stage".localized)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("common.cancel".localized) { dismiss() }
+                        .accessibilityIdentifier("tracker.stage.cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("jojo.interview.stage.save".localized) {

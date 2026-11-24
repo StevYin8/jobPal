@@ -1,0 +1,6 @@
+{
+  "source_revision": "5c7cb7885dadbd8e351b3c86d643318e6fa3b440",
+  "tracked_project_files": 296,
+  "all_current_bytes_equal_to_commit": true,
+  "scope": "Full ordinary Regression on dedicated SE, current native file helper plus accurate backup-scope copy. No CLI case selection. Earlier 5c2ec41 build retained and superseded before any test execution."
+}

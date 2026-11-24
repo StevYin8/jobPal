@@ -1,0 +1,75 @@
+{
+  "source_revision": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "test": "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()",
+  "native_result": "Failed",
+  "whole_run": {
+    "passed": 208,
+    "failed": 1,
+    "skipped": 0,
+    "unique_cases": 209,
+    "expected_case_set_equal": true
+  },
+  "recording_sha256": "085092af7e0bdf33e6e23519c0cd8930a938c2b070adc1d23140690f1407a464",
+  "recording_duration_seconds": 26.255,
+  "frames": [
+    {
+      "file": "failure-frames/frame-19.png",
+      "sha256": "ed0a1707112a0e871a6dba71b5bc20fe300b26d63262a2f397710364a026ebd8",
+      "requested_seconds": 19,
+      "actual_seconds": 18.985,
+      "observation": "Form visible before first space input; untranslated progress section key is visible."
+    },
+    {
+      "file": "failure-frames/frame-20_8.png",
+      "sha256": "3dc53666f10e209b0e56b367273733cc0bafeb561b81226bd743429e10adb7ea",
+      "requested_seconds": 20.8,
+      "actual_seconds": 20.786666666666665,
+      "observation": "Position contains 产品设计实习生, company is whitespace-only and Save remains disabled."
+    },
+    {
+      "file": "failure-frames/frame-22_3.png",
+      "sha256": "4067d3377655529296c785f5e78897fb84dc08594d4c746acbca7ea182ed2cfa",
+      "requested_seconds": 22.3,
+      "actual_seconds": 22.291666666666668,
+      "observation": "Company caret is visible after the second recorded short tap; form still visible and keyboard hidden."
+    },
+    {
+      "file": "failure-frames/frame-23_5.png",
+      "sha256": "ffe214076bbb7f5a6832745495a6f6db4ac674d2ff91f70cacb98942e3e862b9",
+      "requested_seconds": 23.5,
+      "actual_seconds": 23.498333333333335,
+      "observation": "Native form is visibly moving down toward dismissal; no valid company name/save has occurred."
+    },
+    {
+      "file": "failure-frames/frame-24_5.png",
+      "sha256": "5cb761623186ebe168857d5d5ecbe36f9b93175d1ae6372c5c94fc45380ef52a",
+      "requested_seconds": 24.5,
+      "actual_seconds": 23.973333333333333,
+      "observation": "Home visible after form dismissal; source frame time differs from requested time and is preserved exactly."
+    }
+  ],
+  "recorded_second_company_tap": {
+    "synthesized_event_sha256": "4fb938bb3c9390f7a7629fdddf383d8e14c2106ce8f03f23c251733c8ae87bf8",
+    "down_point": {
+      "x": 201.0,
+      "y": 228.33333333333334
+    },
+    "up_point": {
+      "x": 201.0,
+      "y": 228.33333333333334
+    },
+    "up_offset_seconds": 0.05,
+    "drag_delta": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "observations": [
+    "Company/position form opened and whitespace validation was exercised.",
+    "Position text is visible and company receives focus after the second tap.",
+    "The form later visibly dismisses before valid company input/save/relaunch assertions.",
+    "The final native query has only the Home search TextField."
+  ],
+  "cause": "Unproven. Native frames and short tap do not identify why dismissal occurred or establish whether a product or automation change is required. Reproduce with existing compiled inputs after serial SE execution before a speculative fix.",
+  "scope": "Five actually viewed original recording frames decoded natively without scaling/compositing. Full video, snapshots and logs remain private. No failure converted to pass."
+}

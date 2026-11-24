@@ -1,0 +1,45 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+        "deviceName": "JobPal117-VisibleQA",
+        "modelName": "iPhone 17 Pro",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 0,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription": "JobPal · Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1795159287.149,
+  "passedTests": 0,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1795159060,
+  "statistics": [],
+  "testFailures": [
+    {
+      "failureText": "Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type Cell` -> `Elements containing elements matching type StaticText with identifier 'JoJoQA-Review-43CD3-Recent application received'` -> `Descendants matching type Button` -> `Elements matching predicate 'identifier BEGINSWITH \"tracker.mail.candidate.ignore.\"'`, given input App element pid: 764\nPossibly caused by runtime issues:\nAutomation type mismatch: computed Other from legacy attributes vs StaticText from modern attribute. Input attributes and values: {\n    \"XC_kAXXCAttributeAutomationType\" = 48;\n    \"XC_kAXXCAttributeElementBaseType\" = UILabel;\n    \"XC_kAXXCAttributeElementType\" = UILabel;\n    \"XC_kAXXCAttributeTraits\" = 8590000128;\n}\nSee test report attachments for more detail.",
+      "targetName": "JobPalUITests",
+      "testIdentifier": 1,
+      "testIdentifierString": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText",
+      "testName": "testReviewPeriodsDrillThroughAtMaximumText()"
+    }
+  ],
+  "title": "Test - JobPal",
+  "topInsights": [],
+  "totalTestCount": 1
+}

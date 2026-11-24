@@ -1,0 +1,10 @@
+{
+  "verified_utc": "2026-11-21T15:39:44.189640+00:00",
+  "source_revision": "d0a3ffdb32feaf86dc3e6033de7d3a5a422c60a4",
+  "test_binary_relative_path": "PlugIns/JobPalUITests.xctest/JobPalUITests",
+  "compiled_and_installed_sha256": "7519f707ad6cf793e3aa50ea82b1a8b010b92cdc78698989396d9734141f864d",
+  "new_diagnostic_literal_present": true,
+  "old_sealed_binary_literal_absent": true,
+  "installed_test_binary_matches_compiled": true,
+  "scope": "Read-only compiled/installed test plugin identity check after the two-case native pass, before new full execution. Product App48 identity is checked separately."
+}

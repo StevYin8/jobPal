@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DashboardView: View {
     @EnvironmentObject var dataManager: DataManager
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject private var mailManager = MailTrackingManager.shared
     @State private var searchText = ""
     @State private var selectedStatus: JobStatus? = nil
@@ -54,11 +55,10 @@ struct DashboardView: View {
         return .none
     }
     
+    private var activeJobs: [Job] { dataManager.jobs.filter { !$0.isArchived } }
+
     var filteredJobs: [Job] {
-        var jobs = dataManager.jobs
-        
-        // 过滤已归档的职位（首页不显示已归档的职位）
-        jobs = jobs.filter { !$0.isArchived }
+        var jobs = activeJobs
         
         // 过滤状态
         if let status = selectedStatus {
@@ -107,6 +107,8 @@ struct DashboardView: View {
             Color.background
                 .ignoresSafeArea(.all, edges: .bottom)
             
+            GeometryReader { viewport in
+            ScrollView {
             VStack(spacing: 0) {
                 if dataManager.migrationRecoveryError != nil {
                     Label("数据升级备份失败，已保留旧数据且暂停迁移；请先在“我的 > 数据同步”导出备份。", systemImage: "exclamationmark.triangle.fill")
@@ -175,7 +177,7 @@ struct DashboardView: View {
                     .padding(.top, 8)
                 }
 
-                if !dataManager.jobs.isEmpty {
+                if nextInterview != nil {
                     companionCard
                         .padding(.horizontal, 16)
                         .padding(.top, 12)
@@ -192,38 +194,23 @@ struct DashboardView: View {
                 .padding(.top, dataManager.hasSampleData() ? 0 : 8)
                 
                 // 过滤标签
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        FilterTagView(title: LocalizedStrings.dashboardAll.localized, isActive: selectedStatus == nil) {
-                            selectedStatus = nil
-                        }
-                        
-                        ForEach(JobStatus.allCases) { status in
-                            FilterTagView(title: status.displayName, isActive: selectedStatus == status) {
-                                selectedStatus = status
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 8)
-                }
+                statusFilters
                 
 
                 
                 // 职位列表或空状态
-                if dataManager.jobs.isEmpty {
-                    // 空状态视图
-                    EmptyStateView(showingUpgradePrompt: $showingUpgradePrompt, showingAddJobView: $showingAddJobView)
+                if activeJobs.isEmpty {
+                    EmptyStateView(showingUpgradePrompt: $showingUpgradePrompt, showingAddJobView: $showingAddJobView,
+                                   compactLayout: viewport.size.height < 560, hasArchivedJobs: !dataManager.jobs.isEmpty)
                         .transition(.opacity)
-                        .animation(.easeInOut(duration: 0.3), value: dataManager.jobs.isEmpty)
+                        .animation(.easeInOut(duration: 0.3), value: activeJobs.isEmpty)
                 } else if filteredJobs.isEmpty {
                     // 搜索无结果视图
                     NoSearchResultsView(searchText: searchText, selectedStatus: selectedStatus)
                         .transition(.opacity)
                         .animation(.easeInOut(duration: 0.3), value: filteredJobs.isEmpty)
                 } else {
-                    // 职位列表
-                    ScrollView {
+                    // The header, search and records share one vertical scroll area.
                         LazyVStack(spacing: 16) {
                             ForEach(filteredJobs) { job in
                                 JobCardView(job: job, onSelectDetail: { selectedJob in
@@ -239,8 +226,9 @@ struct DashboardView: View {
                         .padding(.top, 8)
                         .padding(.bottom, 24)
                         .animation(.easeInOut(duration: 0.2), value: filteredJobs.count)
-                    }
                 }
+            }
+            }
             }
         }
         // 全局 NavigationLink，不受 filteredJobs 变化影响
@@ -317,6 +305,40 @@ struct DashboardView: View {
             .min { $0.date < $1.date }
     }
 
+    @ViewBuilder
+    private var statusFilters: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            Picker("dashboard.filter.status".localized, selection: $selectedStatus) {
+                Text(LocalizedStrings.dashboardAll.localized).tag(nil as JobStatus?)
+                ForEach(JobStatus.allCases) { status in
+                    Text(status.displayName).tag(Optional(status))
+                }
+            }
+            .pickerStyle(.menu)
+            .font(.body)
+            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+            .accessibilityIdentifier("tracker.status.filter")
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    FilterTagView(title: LocalizedStrings.dashboardAll.localized, isActive: selectedStatus == nil) {
+                        selectedStatus = nil
+                    }
+                    ForEach(JobStatus.allCases) { status in
+                        FilterTagView(title: status.displayName, isActive: selectedStatus == status) {
+                            selectedStatus = status
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+            }
+        }
+    }
+
     private var companionCard: some View {
         JoJoCompanionCard(
             pose: nextInterview == nil ? .welcome : .thinking,
@@ -360,16 +382,17 @@ struct EmptyStateView: View {
     @EnvironmentObject var dataManager: DataManager
     @Binding var showingUpgradePrompt: Bool
     @Binding var showingAddJobView: Bool
+    var compactLayout = false
+    var hasArchivedJobs = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                JoJoIllustration(pose: .welcome, size: 144)
-                Text("jojo.empty.title".localized)
+            VStack(spacing: compactLayout ? 16 : 20) {
+                JoJoIllustration(pose: .welcome, size: compactLayout ? 104 : 144)
+                Text((hasArchivedJobs ? "jojo.empty.archived.title" : "jojo.empty.title").localized)
                     .font(.title2.bold())
                     .foregroundStyle(Color.primaryText)
                     .multilineTextAlignment(.center)
-                Text("jojo.empty.message".localized)
+                Text((hasArchivedJobs ? "jojo.empty.archived.message" : "jojo.empty.message").localized)
                     .font(.body)
                     .foregroundStyle(Color.secondaryText)
                     .multilineTextAlignment(.center)
@@ -381,14 +404,14 @@ struct EmptyStateView: View {
                     }
                 } label: {
                     Label("jojo.add.record".localized, systemImage: "plus")
+                        .foregroundStyle(Color.primaryButtonText)
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.primaryAccent)
                 .accessibilityIdentifier("tracker.empty.add")
             }
-            .padding(24)
-        }
+            .padding(compactLayout ? 20 : 24)
     }
 }
 
@@ -430,18 +453,37 @@ struct NoSearchResultsView: View {
 }
 
 struct SearchBarView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var focused: Bool
     @Binding var text: String
     var placeholder: String
     
     var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if dynamicTypeSize.isAccessibilitySize {
+                Text(placeholder)
+                    .font(.body)
+                    .foregroundStyle(Color.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+            }
+            searchField
+        }
+    }
+
+    private var searchField: some View {
         HStack {
             Image(systemName: "magnifyingglass")
-                .foregroundColor(.gray)
+                .foregroundStyle(Color.secondaryText)
                 .padding(.leading, 8)
+                .accessibilityHidden(true)
             
-            TextField(placeholder, text: $text)
+            TextField(placeholder, text: $text,
+                      prompt: Text(dynamicTypeSize.isAccessibilitySize ? "" : placeholder)
+                        .foregroundColor(.secondaryText))
+                .font(.body)
                 .accessibilityIdentifier("tracker.search")
+                .accessibilityLabel(placeholder)
                 .focused($focused)
                 .submitLabel(.search)
                 .onSubmit { focused = false }
@@ -453,7 +495,11 @@ struct SearchBarView: View {
                 }) {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundColor(.gray)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
+                .accessibilityLabel("dashboard.search.clear".localized)
+                .accessibilityIdentifier("tracker.search.clear")
                 .padding(.trailing, 8)
             }
         }
@@ -530,9 +576,80 @@ enum JobRecordConfirmation: Identifiable {
 
 }
 
+struct JobRecordActions: View {
+    struct Action {
+        let title: String
+        var role: ButtonRole?
+        let perform: () -> Void
+    }
+
+    let job: Job
+    var showsSummary = true
+    let actions: [Action]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isPresented = false
+    @State private var selectedAction: (() -> Void)?
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            trigger.sheet(isPresented: $isPresented, onDismiss: performSelection) {
+                NavigationStack {
+                    List {
+                        Section {
+                            ForEach(actions, id: \.title) { action in
+                                Button(action.title, role: action.role) {
+                                    selectedAction = action.perform
+                                    isPresented = false
+                                }
+                            }
+                        } header: {
+                            Text(job.companyName)
+                                .font(.headline)
+                                .textCase(nil)
+                        }
+                    }
+                    .navigationTitle(LocalizedStrings.dashboardSelectAction.localized)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("common.cancel".localized) { isPresented = false }
+                        }
+                    }
+                }
+            }
+        } else {
+            trigger.confirmationDialog(LocalizedStrings.dashboardSelectAction.localized,
+                                       isPresented: $isPresented, titleVisibility: .visible) {
+                ForEach(actions, id: \.title) { action in
+                    Button(action.title, role: action.role, action: action.perform)
+                }
+                Button("common.cancel".localized, role: .cancel) { }
+            } message: {
+                if showsSummary { Text("\(job.companyName) · \(job.position)") }
+            }
+        }
+    }
+
+    private var trigger: some View {
+        Button { isPresented = true } label: {
+            Image(systemName: "ellipsis").frame(width: 44, height: 44)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(String(format: "jojo.record.actions".localized, job.companyName))
+        .accessibilityIdentifier("tracker.job.actions.\(job.id)")
+    }
+
+    private func performSelection() {
+        let action = selectedAction
+        selectedAction = nil
+        action?()
+    }
+}
+
 /// 首页与归档共用的记录摘要，不将阶段节点伪装为可点击控件。
 struct JobRecordSummary: View {
     let job: Job
+    var showTrack = true
 
     private var stageName: String {
         if let workflow = CustomWorkflowManager.shared.workflow(id: job.customWorkflowID),
@@ -550,9 +667,16 @@ struct JobRecordSummary: View {
                         .foregroundStyle(Color.primaryAccent)
                         .accessibilityLabel("dashboard.pin".localized)
                 }
-                Text(job.companyName).font(.headline).foregroundStyle(Color.primaryText)
+                Text(job.companyName)
+                    .font(.headline)
+                    .foregroundStyle(Color.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text(job.position).font(.body).foregroundStyle(Color.secondaryText)
+            Text(job.position)
+                .font(.body)
+                .foregroundStyle(Color.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            if showTrack { StageTrack(job: job, stage: job.detailedStage, customStageID: job.customStageID) }
             Text(stageName)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.primaryAccent)
@@ -569,7 +693,6 @@ struct JobCardView: View {
     let onArchive: () -> Void
     let onDelete: () -> Void
     @EnvironmentObject private var dataManager: DataManager
-    @State private var showingActions = false
     @State private var showingEdit = false
 
     var body: some View {
@@ -588,26 +711,19 @@ struct JobCardView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("tracker.job.open.\(job.id)")
-            Button { showingActions = true } label: {
-                Image(systemName: "ellipsis").frame(width: 44, height: 44)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(String(format: "jojo.record.actions".localized, job.companyName))
-            .accessibilityIdentifier("tracker.job.actions.\(job.id)")
+            JobRecordActions(job: job, actions: [
+                .init(title: (job.isPinned ? LocalizedStrings.dashboardUnpin : LocalizedStrings.dashboardPin).localized) {
+                    guard var current = dataManager.getJob(byId: job.id) else { return }
+                    current.isPinned.toggle()
+                    dataManager.updateJob(current)
+                },
+                .init(title: LocalizedStrings.dashboardEdit.localized) { showingEdit = true },
+                .init(title: "dashboard.archive".localized, perform: onArchive),
+                .init(title: LocalizedStrings.dashboardDelete.localized, role: .destructive, perform: onDelete)
+            ])
         }
         .padding(16)
         .background(Color.secondaryBackground, in: RoundedRectangle(cornerRadius: 16))
-        .confirmationDialog(LocalizedStrings.dashboardSelectAction.localized, isPresented: $showingActions, titleVisibility: .visible) {
-            Button(job.isPinned ? LocalizedStrings.dashboardUnpin.localized : LocalizedStrings.dashboardPin.localized) {
-                guard var current = dataManager.getJob(byId: job.id) else { return }
-                current.isPinned.toggle()
-                dataManager.updateJob(current)
-            }
-            Button(LocalizedStrings.dashboardEdit.localized) { showingEdit = true }
-            Button("dashboard.archive".localized, action: onArchive)
-            Button(LocalizedStrings.dashboardDelete.localized, role: .destructive, action: onDelete)
-            Button("common.cancel".localized, role: .cancel) { }
-        } message: { Text("\(job.companyName) · \(job.position)") }
         .sheet(isPresented: $showingEdit) {
             NavigationView { AddJobView(job: job).environmentObject(dataManager) }
         }

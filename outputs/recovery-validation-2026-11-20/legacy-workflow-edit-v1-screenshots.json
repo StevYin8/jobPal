@@ -1,0 +1,102 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testMembershipCatalogDefaultTextCanRetryAndCloseWithoutPurchase()",
+    "name": "membership-default-actions_0_BDA509FB-7E82-4E46-B9B5-250E48F8A178.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/9882DC51-ECC8-4B49-A6CA-6F8F50D53D44.png",
+    "sha256": "89309c27263d611095c7fc198e04c779f288ef634b3cabc3e702e84631555066"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testMembershipCatalogDefaultTextCanRetryAndCloseWithoutPurchase()",
+    "name": "membership-default-catalog_0_0EC0B0D2-8395-4281-9EDD-1EA4565DA5A9.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/2524E435-DEF3-4AC5-8752-DA1B65696614.png",
+    "sha256": "e7b1b4fe4107465a228938bc7e00d22ef2a58986a20d5d0e975d88a41b7be5dd"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testMembershipCatalogMaximumTextCanRetryAndCloseWithoutPurchase()",
+    "name": "membership-maximum-actions_0_02B436A3-D6F7-447C-86A7-5E277C201160.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/677929C1-F5D8-443F-B73A-FB5CA2358290.png",
+    "sha256": "007fec95e4499b05bdb02a47ca5e714d922042ceca8046fe04f4fb55abd972ca"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testMembershipCatalogMaximumTextCanRetryAndCloseWithoutPurchase()",
+    "name": "membership-maximum-catalog_0_6A257FE1-4E65-4886-9BAD-02940243D71C.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/E810C17C-1098-4DF8-903A-7B8D9AD56A30.png",
+    "sha256": "d22ff249dfbb3c6402d68382550ed226284e83296a7ffdefdc47ff00e5b22df7"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+    "name": "workflow-legacy-editor-cancel-preserves-library_0_57890254-9E07-4AD6-9297-B03BFFF92CA2.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/4F512552-860F-4489-9B05-01E3EEE030D2.png",
+    "sha256": "cc0accc08d04c1c0b1b14a5cd39d220a71a2e688b44cec5784dcc50d9c3096b9",
+    "file": "screenshots/legacy-workflow-edit-v1/4F512552-860F-4489-9B05-01E3EEE030D2.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+    "name": "workflow-legacy-native-edit-mode-controls_0_F906F741-3609-42EF-83B1-84E69A851423.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/615DA02D-6BBC-4370-91CD-CDF100481ED1.png",
+    "sha256": "642c811510a20dcf4cac30f012f378826ce2f2014dfb0031296523cebb600d6d",
+    "file": "screenshots/legacy-workflow-edit-v1/615DA02D-6BBC-4370-91CD-CDF100481ED1.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+    "name": "workflow-legacy-existing-editor-data-contract_0_B980334C-64B9-4D0B-873A-7DE88869BE94.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/34668ACE-A446-449B-A2A8-1274ADA2E17A.png",
+    "sha256": "da8596760a42b6b1ffacc4654e76fec533166290a98847499eeb18cb89452b2d",
+    "file": "screenshots/legacy-workflow-edit-v1/34668ACE-A446-449B-A2A8-1274ADA2E17A.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testLegacyWorkflowCancelAndSaveRetainSelectedIdentity()",
+    "name": "workflow-legacy-saved-same-identity-after-relaunch_0_3DB225BF-9540-4F82-87E8-6D951A5CA428.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/C9C369E3-5ED0-461C-8732-885E89004A82.png",
+    "sha256": "33f33179c2d6592b4689b59afa3aeca2e779b5457c0de64422eb4abfcc7099a5",
+    "file": "screenshots/legacy-workflow-edit-v1/C9C369E3-5ED0-461C-8732-885E89004A82.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testLegacyWorkflowCancelAndSaveRetainSelectedIdentity()",
+    "name": "workflow-legacy-modified-draft-before-discard_0_7E75981F-91CA-4023-A03B-3D13243FC127.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/8A064E7E-2779-4153-973F-F7C0CA089F58.png",
+    "sha256": "66feb834b375a1c33ef88bfe032557d4e408efec80a049d118342b88c0e35f2a",
+    "file": "screenshots/legacy-workflow-edit-v1/8A064E7E-2779-4153-973F-F7C0CA089F58.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testLegacyWorkflowReordersSavedStagesAndDeletesOnlyOwnedFlow()",
+    "name": "workflow-legacy-delete-keeps-other-workflow-after-relaunch_0_35352EF1-BF92-4E25-916B-77613F4C0CCB.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/B0393151-EDAE-4C2C-AF49-052F42B8338F.png",
+    "sha256": "a5d052af05cd403a6cfe50a7b41cfb1ee9247b62ecec019bc324e87de6d97783",
+    "file": "screenshots/legacy-workflow-edit-v1/B0393151-EDAE-4C2C-AF49-052F42B8338F.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testLegacyWorkflowReordersSavedStagesAndDeletesOnlyOwnedFlow()",
+    "name": "workflow-legacy-delete-before-cancel_0_FDB87CE4-0792-442E-8A2B-4D618403026F.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/8CBB952C-A95B-4005-BFE8-A0629EA3ADE6.png",
+    "sha256": "6ff8ae8de5d4dff4f0ea8b9735704f30c095eb3782c88e12d2d0ac792390166e",
+    "file": "screenshots/legacy-workflow-edit-v1/8CBB952C-A95B-4005-BFE8-A0629EA3ADE6.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testLegacyWorkflowReordersSavedStagesAndDeletesOnlyOwnedFlow()",
+    "name": "workflow-legacy-reordered-stages-after-relaunch_0_F9352CDD-35F4-4F27-BE84-52EA774EBFF3.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/600335E6-B6F6-49D5-80B2-93E5B21E8D7E.png",
+    "sha256": "08c389630426dd0c0d0b04a0cb5f0c49cb6d223bbe4c3db8fe0abdc48cadc779",
+    "file": "screenshots/legacy-workflow-edit-v1/600335E6-B6F6-49D5-80B2-93E5B21E8D7E.png"
+  },
+  {
+    "test": "WorkflowProtectionUITests/testLegacyWorkflowReordersSavedStagesAndDeletesOnlyOwnedFlow()",
+    "name": "workflow-legacy-native-reorder-draft_0_489C28DA-9C01-4633-8351-0964B7F219C3.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/7349DF07-697A-48B0-91A0-D0D53D3C0B45.png",
+    "sha256": "ac1e71795af33794e7b3714324855f5f81eef38d1a662741aa04fd63b3779764",
+    "file": "screenshots/legacy-workflow-edit-v1/7349DF07-697A-48B0-91A0-D0D53D3C0B45.png"
+  }
+]

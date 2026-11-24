@@ -1,0 +1,8 @@
+{
+  "verified_utc": "2026-11-21T08:39:09.950245+00:00",
+  "savedJobs_decoded_equal_before_after": true,
+  "savedJobs_bytes_equal": false,
+  "jobs_count": 2,
+  "Documents_before_after": {},
+  "scope": "Read-only UI audits; no Pro/account/data injection. Raw preferences retained only locally."
+}

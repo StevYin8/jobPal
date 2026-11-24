@@ -1,0 +1,230 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_D04DBAAC-035E-41C6-8497-335069C8BE42.offer-1",
+    "file": "screenshots/review-pair-v1/4F2C2881-410E-44CF-A947-BCF86170CFA1.png",
+    "sha256": "2f64e71bcc7a73a17f56b6e53c5adf664a7e189ca09271c1f36541051fb4a5c5"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_449AC8C2-8DBF-4F08-ACA7-E3202633B760.applied-3",
+    "file": "screenshots/review-pair-v1/022F89A9-93F8-4960-A49D-350C5B094FE0.png",
+    "sha256": "9910d214517a500986baafbb26b5deb9a1753642e88f423eeb7decf10591967e"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_FE162FC2-439F-4E4D-B5D1-25512E58AAB8.applied-top",
+    "file": "screenshots/review-pair-v1/AD3D2DA1-959F-4D57-B2A6-B20B85095404.png",
+    "sha256": "5cfa85ed521fafb3c93ae16a8ef214d5c3b6ae5bf812956b18074dba1f942001"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-distribution_0_5EA16776-C7A5-47F7-8828-0D38394C5BC1.interview-1",
+    "file": "screenshots/review-pair-v1/80A14AF6-BF3F-4287-BF18-D92B611507F2.png",
+    "sha256": "61f926b7ca4b5c319173a5fb7261caab09053ec2330cc5628c6a02a2e0d09012"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-distribution_0_C866BEAB-4FB7-4F1E-B1F7-CA5BE9EB163E.applied-1",
+    "file": "screenshots/review-pair-v1/150D9DB2-993A-4F1F-9712-7A3294290C09.png",
+    "sha256": "870c9885c50f2440d204038e6816d0b8b792fb7bb7124da9b5e1ecf80cc9fa13"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_230AA5D5-FD1E-4B96-8EE2-61E9B0630229.offer-1",
+    "file": "screenshots/review-pair-v1/A0C98497-67EC-4CD2-94A6-265899B18425.png",
+    "sha256": "96ebce528de1bd9f64e3548733f863fad8ae36016bf9e33ee69c52bfd494fe35"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_3B142E33-D96D-488C-B736-B6A33682501C.interview-1",
+    "file": "screenshots/review-pair-v1/8F3CD073-33B4-4918-9178-AC18C579F574.png",
+    "sha256": "c9074383cb8806ad24ea55c36ab430bbff7da5d948ff894fbe6653c5751b4ff6"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_ED6594A1-1386-459E-97D4-7C89E875019B.applied-3",
+    "file": "screenshots/review-pair-v1/B07E9EA2-34F5-4041-9FEA-E3164B0A27A2.png",
+    "sha256": "d2870e4b97ac3c932a10ba6123f9463a7f90b2f2272929a5d049e332eab87bbb"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_B5328EB0-2853-4B6B-89A6-44631B8FE58D.applied-top",
+    "file": "screenshots/review-pair-v1/68904820-2F67-497D-8B0B-0F3344318615.png",
+    "sha256": "f3880528bbb7152aa6aeb3aef881813ad6ec939f5724e35bf2f9811507c80c3b"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-全部_0_CF6639BE-5104-47F0-B0B2-CA3968EF248C.png",
+    "file": "screenshots/review-pair-v1/477150C1-ED81-46EC-969B-8404A199AF94.png",
+    "sha256": "0710d49f1cbda8f8cbf903231e3f961e8c7abd0d3e8a821fc82ee1ddeca01500"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_0F8E6587-5F26-4A3F-8964-80A2CD0584DE.applied-2",
+    "file": "screenshots/review-pair-v1/8E824247-262A-4A9E-98A4-C4E6640B3A7E.png",
+    "sha256": "0cb0a5e00602d04810a0f7525d10fcd2914025b9ab502c853f6db85eb000220f"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_9672065A-DDFC-49FA-97B4-53687EFC7F3A.applied-top",
+    "file": "screenshots/review-pair-v1/A4F55943-25FF-4E34-8F1A-7C83EC259CBC.png",
+    "sha256": "cd3513f246381232cab4e8ec85e972eacef0365a6bc44bc6a987313e0745a122"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-近30天_0_A3D16FEF-4AF9-4D7E-90E3-3C24D0DAEFC9.png",
+    "file": "screenshots/review-pair-v1/ECED1A5C-A334-4E04-AB55-04C24A333C86.png",
+    "sha256": "c0f2e2ad0c4897e0ba30dbbf9d52c8598922a08da45e01f170de56dcacdc6e09"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-record-detail_0_E4F749EE-8F2D-4048-9120-7FA2710C0CC3.png",
+    "file": "screenshots/review-pair-v1/D060F171-BA90-48F4-AB90-B5D506E87D21.png",
+    "sha256": "b4006850c435027233ea9b8db8b670934c35f1e0ba9dcd5115aff915a327efe9"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_3133FEBA-15D9-43CE-895E-3F19F5BF6FF1.applied-1",
+    "file": "screenshots/review-pair-v1/3B8A34D8-7812-4BE0-94B4-FDEB505ED7C4.png",
+    "sha256": "6ddce8f7303da14f5db2c526c74205d9fd917994137a2013ea1aa44284ca0838"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-近7天_0_7F6F11C4-8894-4C5D-9B91-DE4842F2A81D.png",
+    "file": "screenshots/review-pair-v1/80755A85-3F0C-4FAF-8BE6-6B82C6272488.png",
+    "sha256": "450687c718e1ea9f64c26931b517a47299d8cd10081ee08d19fbd0fc76c202a4"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-received-45_0_E8753BB0-F034-4F23-A8D2-B412B6036D78.png",
+    "file": "screenshots/review-pair-v1/172BBE01-88F8-40DF-BA9E-0FDCE442CD50.png",
+    "sha256": "c89d8a8b91fe801e65e14596db7b346127a296e86590bbcf4915c3fb511fff68"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-received-20_0_74595D31-65CC-420B-98FE-E76DD3445B0A.png",
+    "file": "screenshots/review-pair-v1/E162A9CA-4D8F-46FF-98FF-562A83996972.png",
+    "sha256": "0dd3f33b2eebffe6c1381b5fe865e67e2d7d7497385c9884157e78500ce43471"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-received-2_0_9C85F041-DAFF-4F22-B6D1-D622DBF10628.png",
+    "file": "screenshots/review-pair-v1/47D21DEB-B9E8-4C38-8526-588A5C46758F.png",
+    "sha256": "a1c62871f6b4fc6692c5d03f739daea9f4e5037586aed6ac1f60e38714f040c0"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_BE3B1758-3248-4DD5-9970-2E352741CDAF.offer-1",
+    "file": "screenshots/review-pair-v1/94822CF8-F0C7-46E1-A5FC-E52CDF4B33D1.png",
+    "sha256": "c11d1d1a460b0614a75b3f9a586553d08120adce3fa4ff3151289c7fed74b4f6"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_099F8BFF-FBCB-4CD8-9E81-A2EED8C9388C.applied-3",
+    "file": "screenshots/review-pair-v1/CB46DC6C-8D73-4E01-8608-5C3A080ECEE7.png",
+    "sha256": "e738b4da9cc41dcda2090dcd30f489860ca56213b0c1d898991f3acf389f826b"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_E17CD9B0-D746-4F64-895A-F940EB51329C.applied-top",
+    "file": "screenshots/review-pair-v1/C62FA8B2-FB47-4952-AAFE-26924C935392.png",
+    "sha256": "e738b4da9cc41dcda2090dcd30f489860ca56213b0c1d898991f3acf389f826b"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-distribution_0_28E982CC-6604-4E8D-BF51-F78E991562DA.interview-1",
+    "file": "screenshots/review-pair-v1/A6A98A29-804E-40FD-8245-8E61D2340FAC.png",
+    "sha256": "0858dafb2fcd155438e0b1d0bd8f6ee8c9904f5cd2b17efe8299b272c029c4f9"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-distribution_0_44504331-E551-4278-B56A-A5F3EDEE10B8.applied-1",
+    "file": "screenshots/review-pair-v1/8A0A7EBA-0D9C-4601-834F-D324F84F3568.png",
+    "sha256": "36c28ab30c89b91b2e6be26f3069ea4937d77aa214d92a3ed979f7c4d39a2c31"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_5D7D1419-BCDA-4F65-B1D0-1D0492085F32.offer-1",
+    "file": "screenshots/review-pair-v1/01884CB7-E20D-4D78-9AE9-488248A200D9.png",
+    "sha256": "40811abec96434f2449f77a24f9f624d1d062ec01e3611e301cda562aafdef81"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_15D31D4F-1318-4738-8149-B9DC49D403CB.interview-1",
+    "file": "screenshots/review-pair-v1/600F32AA-45FE-4E92-A658-25E695F6E8A1.png",
+    "sha256": "9c1755b24cdad86a71aa570a96666bf4bed893ffeb2b7907ec14ab2f1a050a26"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_2B302FC5-31BA-41A3-A103-86EEC06C8F32.applied-3",
+    "file": "screenshots/review-pair-v1/638DEC4F-76A2-492A-8C3E-E83C2CF1B6C2.png",
+    "sha256": "1e6f3556293c672aacb01384fecb2ffa1a12f848e8fed4d699ace492a6acf885"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_A75765A6-6715-4A5E-A715-64908E8A1054.applied-top",
+    "file": "screenshots/review-pair-v1/F109B2C2-5B73-4D6B-BDA2-D70E56E3CC83.png",
+    "sha256": "1e6f3556293c672aacb01384fecb2ffa1a12f848e8fed4d699ace492a6acf885"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-全部_0_D01AFAA6-9666-41D5-9726-A1E75DCA3CC3.png",
+    "file": "screenshots/review-pair-v1/35A35F78-1034-42B6-B623-2CF46BED5664.png",
+    "sha256": "4e7d49db3e11b20088910d4e35cb23bde34f9c0e1ca915ba3cd6bbc914611d0a"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_6B0881FF-4B34-4120-9F16-36BD214671D8.applied-2",
+    "file": "screenshots/review-pair-v1/8289E8C2-795B-4E12-B349-4D80A250D2A4.png",
+    "sha256": "f9bf121753250b778bf217314576ca33922d9e844c64b19621a30fcdbd059323"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_CDE89E70-7F0E-4A20-AD64-4F34F615A142.applied-top",
+    "file": "screenshots/review-pair-v1/EBAF1A4E-7F48-457E-9D25-12537CBA8645.png",
+    "sha256": "f9bf121753250b778bf217314576ca33922d9e844c64b19621a30fcdbd059323"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-近30天_0_A59C167D-22CF-41C4-BFDE-6C192D659DCD.png",
+    "file": "screenshots/review-pair-v1/F975B749-E5AB-4B74-8617-D2F38A4717B9.png",
+    "sha256": "904e89194fb7d758041e24bea41a1eded3a27451e30fe723a15fdde36dbc684b"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-record-detail_0_C4C66E01-7E3E-4A13-9CE4-606077D34D9A.png",
+    "file": "screenshots/review-pair-v1/B5D3DFEA-EF04-4A64-B493-B04BDACF4E98.png",
+    "sha256": "83956810f7a76f0de71e2f7176fb47e36ad5437180755fc9d561c2df5c654086"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_CA6CC426-746A-4059-B373-1D8D20B48A6E.applied-1",
+    "file": "screenshots/review-pair-v1/34659921-F73B-4749-9913-BC4FE5C0BD5E.png",
+    "sha256": "e7c6b56e8fba0eec7ae8bdc784b65db43d0f0f736ddfd5680db23d9afe0439f0"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-近7天_0_061F001E-88A4-4F1C-86BC-CE101347CEAD.png",
+    "file": "screenshots/review-pair-v1/CEC7B1BF-4E99-4485-826B-7EFDF8637D11.png",
+    "sha256": "4917fcca55c13b55951ddd24f7a5c5a15ba3e7425746605ecaba4272d5fcd26b"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-received-45_0_3D793B56-B4E0-4CEC-BA95-5FE3D17C74D2.png",
+    "file": "screenshots/review-pair-v1/927DCB9F-AE3F-424C-83BC-E95BD8B90853.png",
+    "sha256": "d9e46a5d0e5c61586dd7302272d2441491a5b04dc4bfc5c5b1e52d1791ece855"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-received-20_0_FD66FC66-CEFB-43D7-9A8F-0DE9E877223C.png",
+    "file": "screenshots/review-pair-v1/D7BCD2E3-CFAF-4BFB-BC88-671D085F1B82.png",
+    "sha256": "e13ae94e601376a78a02772a3a64693daee733a0d33c087d05bbb571e17dfc85"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-received-2_0_8BA0D427-88BA-4CFC-9A22-2CD393FCB135.png",
+    "file": "screenshots/review-pair-v1/0EBF343E-E0AC-45D1-B9CD-DC13309E3796.png",
+    "sha256": "bb2e4f63fcb7aa5dbaad408cf96834e5c5d299dab411837f1c4e959c4b9826dd"
+  }
+]

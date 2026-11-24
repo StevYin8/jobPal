@@ -1,0 +1,36 @@
+{
+  "reviewed_utc": "2026-11-21T14:03:38.941679+00:00",
+  "reviewed_unique_images": 4,
+  "exported_native_images": 38,
+  "scope": "当前d476复盘专项仅实际人工查看四张不同SHA原生整屏；不混入产品八格或全包数量。",
+  "images": [
+    {
+      "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+      "name": "review-default-全部_0_D01AFAA6-9666-41D5-9726-A1E75DCA3CC3.png",
+      "file": "screenshots/review-pair-v1/35A35F78-1034-42B6-B623-2CF46BED5664.png",
+      "sha256": "4e7d49db3e11b20088910d4e35cb23bde34f9c0e1ca915ba3cd6bbc914611d0a",
+      "observation": "实际查看原生复盘整屏：全部历史新增投递3、进入面试1、收到Offer1，三条真实投递日期与范围说明可见；下方需滚动。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+      "name": "review-maximum-activity_0_D04DBAAC-035E-41C6-8497-335069C8BE42.offer-1",
+      "file": "screenshots/review-pair-v1/4F2C2881-410E-44CF-A947-BCF86170CFA1.png",
+      "sha256": "2f64e71bcc7a73a17f56b6e53c5adf664a7e189ca09271c1f36541051fb4a5c5",
+      "observation": "实际查看最大字号Offer列表：精确QA长公司/职位大幅换行，已归档标记可见；未以本图代替其他列表或整页覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+      "name": "review-default-activity_0_099F8BFF-FBCB-4CD8-9E81-A2EED8C9388C.applied-3",
+      "file": "screenshots/review-pair-v1/CB46DC6C-8D73-4E01-8608-5C3A080ECEE7.png",
+      "sha256": "e738b4da9cc41dcda2090dcd30f489860ca56213b0c1d898991f3acf389f826b",
+      "observation": "实际查看默认字号投递列表：三条不同QA记录及较早记录的已归档标记均可见。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+      "name": "review-maximum-record-detail_0_E4F749EE-8F2D-4048-9120-7FA2710C0CC3.png",
+      "file": "screenshots/review-pair-v1/D060F171-BA90-48F4-AB90-B5D506E87D21.png",
+      "sha256": "b4006850c435027233ea9b8db8b670934c35f1e0ba9dcd5115aff915a327efe9",
+      "observation": "实际查看最大字号真实记录详情：公司/职位/投递日期、已投递阶段和可调轨道可见；下方进度操作需继续滚动，不称单帧全页可见。"
+    }
+  ]
+}

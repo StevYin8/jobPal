@@ -1,0 +1,69 @@
+{
+  "source_revision": "d0a3ffdb32feaf86dc3e6033de7d3a5a422c60a4",
+  "source_manifest": "source-build-v1-sha256.json",
+  "project_inputs": 305,
+  "execution": {
+    "started_utc": "2026-11-21T15:36:20.796402+00:00",
+    "source_revision": "d0a3ffdb32feaf86dc3e6033de7d3a5a422c60a4",
+    "source_manifest": "source-build-v1-sha256.json",
+    "source_files": 305,
+    "command": [
+      "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+      "test-without-building",
+      "-project",
+      "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPal.xcodeproj",
+      "-scheme",
+      "JobPal",
+      "-testPlan",
+      "Regression",
+      "-configuration",
+      "Debug",
+      "-destination",
+      "platform=iOS Simulator,id=37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+      "-derivedDataPath",
+      "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/search-clear-regression-2026-11-21-r2/DerivedData",
+      "-parallel-testing-enabled",
+      "NO",
+      "-jobs",
+      "2",
+      "CODE_SIGNING_ALLOWED=NO",
+      "-resultBundlePath",
+      "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/backup-readiness-regression-2026-11-21/backup-pair-v1.xcresult",
+      "-only-testing:JobPalUITests/LocalTrackerFlowUITests/testAppearancePersistsAndDarkHomeRemainsUsable",
+      "-only-testing:JobPalUITests/LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord"
+    ],
+    "before": {
+      "QA_jobs": 4,
+      "documents": 93
+    },
+    "scope": "Tests-only incremental compile with sealed old Products; unchanged App48; dark prelude plus complete backup/ordinary209/SE four cells as specified by mode. Serial UI; no worker/queue. Old results retained, no account/Pro/data injection."
+  },
+  "exit": {
+    "finished_utc": "2026-11-21T15:38:38.330572+00:00",
+    "exit_code": 0,
+    "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/backup-readiness-regression-2026-11-21/backup-pair-v1.xcresult"
+  },
+  "unique_cases": 2,
+  "results": {
+    "Passed": 2
+  },
+  "expected_count": 2,
+  "expected_case_set_equal": true,
+  "original_eight": {
+    "AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots()": "Not selected in this run",
+    "AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots()": "Not selected in this run",
+    "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()": "Not selected in this run",
+    "LocalTrackerFlowUITests/testIntentionSavesLocallyAndDiscardKeepsSavedVersion()": "Not selected in this run",
+    "LocalTrackerFlowUITests/testInterviewStatusArchiveRestoreAndDelete()": "Not selected in this run",
+    "LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()": "Not selected in this run",
+    "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()": "Not selected in this run",
+    "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()": "Not selected in this run"
+  },
+  "matrix": {
+    "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()": "Not executed",
+    "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()": "Not executed",
+    "LocalTrackerFlowUITests/testVisualMatrixLightDefault()": "Not executed",
+    "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()": "Not executed"
+  },
+  "historical_failures_preserved": true
+}

@@ -1,0 +1,7 @@
+{
+  "device": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+  "removed_bundle": "com.stev.dev.JobPal.xctrunner",
+  "preserved_bundle": "com.stev.dev.JobPal",
+  "app_data_container_unchanged": true,
+  "reason": "SE reused old Runner; newly added About and review tests missing from test discovery. se-matrix-v3 was deliberately interrupted, not accepted as complete."
+}

@@ -1,0 +1,63 @@
+{
+  "source_revision": "10bafb2bd6d404e99ed973b974202aa8298ef0b1",
+  "ordinary_full": {
+    "passed": 208,
+    "failed": 1,
+    "skipped": 0,
+    "unique_cases": 209
+  },
+  "original_eight": [
+    {
+      "test": "AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots()",
+      "result": "Passed"
+    },
+    {
+      "test": "AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testIntentionSavesLocallyAndDiscardKeepsSavedVersion()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testInterviewStatusArchiveRestoreAndDelete()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+      "result": "Passed"
+    }
+  ],
+  "regular_matrix_four": [
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "result": "Passed"
+    }
+  ],
+  "only_failed_case": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+  "scope": "Completed pre-fix ordinary run; all original eight and four regular visual cases passed, whole bundle failed. Backup target was subsequently fixed and passed focused native roundtrip; later workflow sheet bug is not covered by this old source."
+}

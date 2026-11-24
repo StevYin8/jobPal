@@ -1,0 +1,42 @@
+{
+  "checked_original_native_pngs": [
+    {
+      "file": "screenshots/deadline-cancel-v1/BD09F643-6FE4-4969-AF37-A45D579D8ABB.png",
+      "sha256": "8f96f09e995dca1546445012dfe44029307016ae57da20ef0c7d4611c8effa98"
+    },
+    {
+      "file": "screenshots/deadline-cancel-v1/E7B4AA86-6F80-43BD-ABEB-D6C4AEBFBE2A.png",
+      "sha256": "27094ed4ebd85c2a4bb2e48a77f44bd316e8384e173e596905aab41504164601"
+    },
+    {
+      "file": "screenshots/calendar-allowed-v3/EB3293EC-857A-4A6A-9095-4D607A18F37D.png",
+      "sha256": "601564ea5a71ea52d600a03e2e1c5068bea68e6d679ebb10390292940e49c0e3"
+    },
+    {
+      "file": "screenshots/calendar-allowed-v5/AEFA449A-3281-4F07-9618-6ADEDFA5D5BF.png",
+      "sha256": "b0be9ba95d49a731fa8d156cf5434b3cc07bb98659df1fe403227a0c89624a53"
+    },
+    {
+      "file": "screenshots/notification-allowed-v4/85811754-AAE7-4732-B523-93BF53E73F56.png",
+      "sha256": "c7b2ce4815d77b2b46fb9b54cc565d679d3dd1132915a1f1723ca7db1632e4bc"
+    },
+    {
+      "file": "screenshots/notification-allowed-v4/84C68BB9-CEA5-45DA-AD00-87B414ABB2CE.png",
+      "sha256": "66aaf043bfb37e47ea90ba23c7d63ae40fc4dcc016a31d410e20cf0f00f69cdd"
+    },
+    {
+      "file": "screenshots/calendar-allowed-v6/B4148905-4DB6-41B8-878F-B2676D9D8B9B.png",
+      "sha256": "1a2112ba0bb8b44b708276d36739085f8556bdbd863ca45a0621d89a194546f7"
+    },
+    {
+      "file": "screenshots/calendar-allowed-v6/E075727E-F2B8-4BE4-9A85-971ADCF3FA6A.png",
+      "sha256": "b1a3455523aca32b7b18910c9b957b888f82b56d1ec4abf538a27e82ae554e24"
+    },
+    {
+      "file": "screenshots/calendar-allowed-v6/B5F1C812-0E56-4411-AF6B-1E267020C2F8.png",
+      "sha256": "674e11c4a75585d3725ea0d56390493395f3db3004e0ea1f39099c524bb59a35"
+    }
+  ],
+  "observations": "Native calendar/date/time controls are real; regular Calendar popover omits separate Cancel row. Actual Calendar contains three exact owned QA event titles. Native notification Allow prompt and unique body at 21:20 are visible; approved envelope icon retained. Calendar v6 shows exact QA title before real Delete Event confirmation, intermediate remaining copies, and final empty native timeline after all four exact QA copies were removed.",
+  "limits": "Only these nine unmodified native frames inspected here; no all-state, real-device, VoiceOver or notification-settings-pane approval."
+}

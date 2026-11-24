@@ -1,0 +1,176 @@
+{
+  "reviewed_utc": "2026-11-21T11:38:32.186254+00:00",
+  "reviewed_unique_images": 24,
+  "exported_native_images": 178,
+  "scope": "四配置各实际查看六类页面/状态，共24张不同SHA原图。Logo注释经原始PNG像素复核已纠正；当前视口及有限人工检查不代替全页面验收。",
+  "images": [
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-approved-envelope-logo_0_E3E6F95D-8B03-46A8-B8B7-3C5DF49A428D.png",
+      "sha256": "60bc1040697cb92ca6717e7681eb20820732965e1c333d60bd9f12e469bff0a8",
+      "file": "screenshots/regular-full-v2/81476628-C6D5-4507-8AE7-030C03CB748C.png",
+      "observation": "原图保留。先前空白/视口外注释撤回：专项每种主题的前后帧字节相同，四份Logo元素PNG解码均有8626个蓝色像素、中心RGB相同；不凭工具预览差异推断产品缺图。见brand-viewport-validation报告。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-result-choices-success_0_9E284BFD-1CFB-4D7F-9AF0-8751D6842558.png",
+      "sha256": "a0d6a0fa93ef2c02ab119d29a310690a53630a1da525e96dba6c6b97f6b12795",
+      "file": "screenshots/regular-full-v2/73F2B230-D105-4940-915A-767EF20C08BF.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-stage-draft_0_E597C0E4-113D-4CFA-A2FA-0884A4FCD8E4.png",
+      "sha256": "26c75f24bdb4ee9615b654f125f838b48e405d773b40eb51ff750e8e209ec24c",
+      "file": "screenshots/regular-full-v2/A7455D74-89C2-4A21-A615-E62E99159271.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-three-saved-review_0_6542F4FE-8B04-4C28-956E-28215780E2E8.png",
+      "sha256": "8bc427c29559249273461562b55175a25f7d956abab3e31ca9ca212972f090e7",
+      "file": "screenshots/regular-full-v2/88DB4705-24BD-4E96-9DF4-F12A47941FD5.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-three-saved-home_0_72B9386A-ED94-464A-95A2-0427048B97CF.png",
+      "sha256": "3e43f92f5f7a7f7413d2e54fadc22ba84ad00ac6fc64be0cf6d5838e77b7baef",
+      "file": "screenshots/regular-full-v2/757A39D6-9162-41D3-8D2A-A9E607F5B7C2.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "name": "matrix-dark-default-profile_0_4886968C-F355-418A-AD8D-1D027F87F8B6.png",
+      "sha256": "3a27bd40c30e88f0bd034832576c9a06a6d26f38d0ee93d8afa7ceea4b784a71",
+      "file": "screenshots/regular-full-v2/A52D46C5-F49E-4AF8-9D7D-491B06111CB0.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-approved-envelope-logo_0_6C9BCD99-0103-436E-B687-10BFE34EBB97.png",
+      "sha256": "851dbdc373efed8a97f557c90eec02b153a44b555c771b632af67b696cd6076b",
+      "file": "screenshots/regular-full-v2/37904C18-7074-4F86-8195-AB4AD132F1F6.png",
+      "observation": "原图保留。先前空白/视口外注释撤回：专项每种主题的前后帧字节相同，四份Logo元素PNG解码均有8626个蓝色像素、中心RGB相同；不凭工具预览差异推断产品缺图。见brand-viewport-validation报告。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-result-choices-none_0_FC82C687-986D-4131-856A-D547BCD95EE7.png",
+      "sha256": "1ac6374a64dda05a8f14215fbb8aed1e371a5aad483d0c33a8dc2708bd05df77",
+      "file": "screenshots/regular-full-v2/C11FE10F-A447-450D-8E8D-2DEAC219616E.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-stage-draft_0_C0B3177C-8E95-4646-BBEE-501C4214AA58.png",
+      "sha256": "ec677e18f2a470fce50269780b7ae642ffa047ad0fdc8bd7a1c4eec2ea94081b",
+      "file": "screenshots/regular-full-v2/065E16CF-1752-4C6F-ACDB-84C67B923E0A.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-three-saved-review_0_49B422BF-AD4F-4B68-A4CB-F2879D91797C.png",
+      "sha256": "10cdeb026be977be84362e59af3b571ce6e67e7e3d8c63a56542fc1239b648ef",
+      "file": "screenshots/regular-full-v2/18035202-62EE-4FE2-8E77-A61085B9C3AD.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-three-saved-home_0_4A69C922-1CDC-4E02-878B-392023087EDC.png",
+      "sha256": "88a310a3ded2f8ca47da65f2a6ad80951c00323100914cb08e8a1510402afb36",
+      "file": "screenshots/regular-full-v2/8AEE3C47-7449-494D-B067-F7876FF28327.png",
+      "observation": "最大字号长公司名多行展示，搜索提示贴近输入框右缘；保留原生裁切发现，不称全部文字适配通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "name": "matrix-dark-maximum-profile_0_E7E669F4-F795-457D-837E-A09437C732CE.png",
+      "sha256": "7f852715ea20f2fb2c8cd8408e2667962bb8ad6d1ca96c798be4e9d417343c7f",
+      "file": "screenshots/regular-full-v2/A1B167DA-656F-421D-9EAA-EDAD4FE4D138.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-approved-envelope-logo_0_585A3C5D-CC04-445B-9D63-72ED47008FBB.png",
+      "sha256": "b1fd430882400832bd2b90d431dab05101441d3a6fa4623884809fd29aff6866",
+      "file": "screenshots/regular-full-v2/AAE11323-E583-4422-A086-F35A0E8E3FFD.png",
+      "observation": "原图保留。先前空白/视口外注释撤回：专项每种主题的前后帧字节相同，四份Logo元素PNG解码均有8626个蓝色像素、中心RGB相同；不凭工具预览差异推断产品缺图。见brand-viewport-validation报告。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-result-choices-success_0_B1BB6D50-E485-4ECA-8021-7BFEDA67913D.png",
+      "sha256": "b65ad93c7456a6e6257b8cc9e91f3ed25d0f1303fffe590750d1cc4ebe103a28",
+      "file": "screenshots/regular-full-v2/5056155F-44F2-46CB-9F81-CD667E9621C8.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-stage-draft_0_7CBAA478-4179-4883-8DB5-B21149817278.png",
+      "sha256": "3486bc4f7ee65278c3ceab27ed2474133cbd05807fe6cd7bff7d70f7ef9a2f19",
+      "file": "screenshots/regular-full-v2/BC55F0CD-09EB-4F41-99B7-67611462BCA4.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-three-saved-review_0_C0FC4130-C215-4AB4-AF80-47CECF70D976.png",
+      "sha256": "28bd1043e7695b5dee8e96995a56a49f585aee05ae40d86a074d3db20987709e",
+      "file": "screenshots/regular-full-v2/24A46DB4-901D-48CE-A016-2A3AB8BB8A4B.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-three-saved-home_0_6C60E7DF-F195-41D6-8930-181278B7E8B7.png",
+      "sha256": "7fb6b7124c3e61d7aecfd19bb5b77fa525aa3a9f72fb88dfbbe8e4d6c6f6ae70",
+      "file": "screenshots/regular-full-v2/0402A99B-E492-4184-B1BF-53BA8CA16A7E.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "name": "matrix-light-default-profile_0_6A9EF36F-679E-4067-B9D3-9100D59FBDE6.png",
+      "sha256": "b52de923d5a54f8331b1cb757d036ebf8bb2a2b11f67117b8bbf9610dd2f3cd7",
+      "file": "screenshots/regular-full-v2/AD00FE77-5CF1-4827-BE84-541C0C9BFA87.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-approved-envelope-logo_0_F670940E-70DC-45F5-A0B5-4455BAC9FAB7.png",
+      "sha256": "1b20c64963c046791ce6f725c45ad826a61fb2c3ebb8f5ebf7e1cb63540af7cc",
+      "file": "screenshots/regular-full-v2/9D87E426-4503-40D9-B34C-F7B8E5F7F1AE.png",
+      "observation": "原图保留。先前空白/视口外注释撤回：专项每种主题的前后帧字节相同，四份Logo元素PNG解码均有8626个蓝色像素、中心RGB相同；不凭工具预览差异推断产品缺图。见brand-viewport-validation报告。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-result-choices-none_0_D618C3B2-DCE6-49F9-911D-7F02DF701D67.png",
+      "sha256": "53d64265b6a0bdf2b15bc652e7c8a19f47c732abc44a818bc6b43896f47eacdf",
+      "file": "screenshots/regular-full-v2/9151B594-7606-4A06-B1AB-17DD9C4A5859.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-stage-draft_0_AE4772DA-E996-42E3-9284-4C287DF5762B.png",
+      "sha256": "406f0d755b552f837f8e7d945084c094af9385002606d5236aa77d2467891eb9",
+      "file": "screenshots/regular-full-v2/FA332C25-DA47-4AD0-BAC3-81B6C16817BB.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-three-saved-review_0_45B96732-8E43-42BB-9FD2-1C420324BA78.png",
+      "sha256": "b15ad5f1361d1e223f763eff8b6fe8973967d2f35e4e97da719fd815337f8847",
+      "file": "screenshots/regular-full-v2/97503B40-B01A-4512-B87D-672FC96A0C8D.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-three-saved-home_0_BAB7A6E3-4D5D-4387-A25E-E6A48F7EB035.png",
+      "sha256": "034ba8701966175498ae54d307ec98e5745aa1e090b7c03d6e6fc67bee46b90b",
+      "file": "screenshots/regular-full-v2/18EDF0BA-6479-4830-9300-11BB0BCA0727.png",
+      "observation": "最大字号长公司名多行展示，搜索提示贴近输入框右缘；保留原生裁切发现，不称全部文字适配通过。"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "name": "matrix-light-maximum-profile_0_0846E10A-A360-45A3-BF99-3405C3E2EA59.png",
+      "sha256": "8a409176bb67312b32e3c1ad2451001acaf15709793cf1c637ede115c5b25ca7",
+      "file": "screenshots/regular-full-v2/A988E40F-7BC7-4793-8175-E23E62561AAD.png",
+      "observation": "已实际查看原生整屏；大字号纵向内容与横向进度轨道需滚动，不以当前视口代替全页面覆盖。"
+    }
+  ]
+}

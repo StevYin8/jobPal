@@ -1,0 +1,13 @@
+{
+  "native_result": "1/0/0",
+  "production_source": "WorkflowManagementView payload candidate, all other production files equal 5c7cb788",
+  "actual_raw_export_sha256": "e2714f0c48ac1b1249ee854ca4fc2dc270404534f007a009e53bc9d835e9ff39",
+  "raw_bad_configuration_sha256": "978fd2268b8349711b28fd4ce382d4b2a57b4ac3ce6fe65a8546db5df011f05f",
+  "all_preexisting_jobs_resumes_and_document_bytes_equal": true,
+  "other_workflow_B_all_values_equal": true,
+  "recovered_workflows_match_historical_input_with_dates_normalized": true,
+  "date_normalization": "Backup ISO8601 dates converted to stored Swift Date seconds since 2001-01-01T00:00:00Z; initial raw dictionary assertion rejected this representation difference, then all values compared with exact documented conversion.",
+  "workflow_count": 2,
+  "original_recovery_input_unchanged": true,
+  "scope": "Real bad-config retry, normal-export error, actual raw save, actual valid historical recovery, readable UI and relaunch. Expected A restored from input; existing B unchanged. No Pro/account/success flags."
+}

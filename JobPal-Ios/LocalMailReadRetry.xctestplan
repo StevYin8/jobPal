@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "id": "9693DA34-29F0-4EF4-AFB1-F8BA42C43454",
+      "name": "LocalMailReadRetry",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "MailReadProtectionUITests/testUnreadableMailBlocksWritesAndRetriesAfterOriginalFileReturns()"
+      ]
+    }
+  ],
+  "version": 1
+}

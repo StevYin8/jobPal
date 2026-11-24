@@ -1,0 +1,11 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testSystemCalendarGrantCancelSaveAndDuplicateCopyWarning()",
+    "name": "calendar-native-editor-before-cancel_0_9DEB6028-9B8D-4D12-93C5-5D5897AC2150.png",
+    "sha256": "4706b3384a32603351af5448cece497a0deb25120cf96ede82ea83ae2bafd882",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/calendar-allowed-v2.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/calendar-allowed-v2-attachments/61E47CED-7C33-4D2D-8D2E-AD4A0EFB9345.png",
+    "source_manifest": "source-v6-sha256.json",
+    "file": "screenshots/calendar-allowed-v2/61E47CED-7C33-4D2D-8D2E-AD4A0EFB9345.png"
+  }
+]

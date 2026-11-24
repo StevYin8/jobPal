@@ -1,0 +1,41 @@
+{
+  "task": "4efa5d2305a3",
+  "executor": "visible desktop thread; no workers or queue",
+  "worktree": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3",
+  "build": "final-build-v6",
+  "full_suite": {
+    "bundle": "full-regression-v5.xcresult",
+    "device": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+    "only_testing": null,
+    "skip_testing": null
+  },
+  "compact_matrix": {
+    "bundle": "se-final-matrix-v4.xcresult",
+    "device": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+    "only_testing": [
+      "JobPalUITests/LocalTrackerFlowUITests/testVisualMatrixLightDefault",
+      "JobPalUITests/LocalTrackerFlowUITests/testVisualMatrixDarkDefault",
+      "JobPalUITests/LocalTrackerFlowUITests/testVisualMatrixLightMaximumText",
+      "JobPalUITests/LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText"
+    ]
+  },
+  "fixture_inputs": [
+    "JoJo-Resume-QA.txt",
+    "JoJo-Resume-Replacement-QA.pdf",
+    "JoJo-JD-QA.png",
+    "Photos: unchanged repo JoJoWelcome/JoJoThinking PNGs"
+  ],
+  "boundaries": [
+    "no reset/stash/pull",
+    "original checkout read-only",
+    "approved envelope logo unchanged",
+    "PR117 retained",
+    "no merge/release",
+    "no independent QA claim"
+  ],
+  "additional_compact_functional": {
+    "bundle": "se-final-interview.xcresult",
+    "test": "JobPalUITests/LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether",
+    "result": "Passed"
+  }
+}

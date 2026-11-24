@@ -1,0 +1,44 @@
+{
+  "reviewed_utc": "2026-11-20T16:46:51.904363+00:00",
+  "frames": [
+    {
+      "test": "WorkflowProtectionUITests/testHistoricalWorkflowEditorExposesNativeOrderingAndCancels()",
+      "name": "workflow-legacy-existing-editor-data-contract_0_B980334C-64B9-4D0B-873A-7DE88869BE94.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/34668ACE-A446-449B-A2A8-1274ADA2E17A.png",
+      "sha256": "da8596760a42b6b1ffacc4654e76fec533166290a98847499eeb18cb89452b2d",
+      "file": "screenshots/legacy-workflow-edit-v1/34668ACE-A446-449B-A2A8-1274ADA2E17A.png"
+    },
+    {
+      "test": "WorkflowProtectionUITests/testLegacyWorkflowReordersSavedStagesAndDeletesOnlyOwnedFlow()",
+      "name": "workflow-legacy-delete-keeps-other-workflow-after-relaunch_0_35352EF1-BF92-4E25-916B-77613F4C0CCB.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/B0393151-EDAE-4C2C-AF49-052F42B8338F.png",
+      "sha256": "a5d052af05cd403a6cfe50a7b41cfb1ee9247b62ecec019bc324e87de6d97783",
+      "file": "screenshots/legacy-workflow-edit-v1/B0393151-EDAE-4C2C-AF49-052F42B8338F.png"
+    },
+    {
+      "test": "WorkflowProtectionUITests/testLegacyWorkflowReordersSavedStagesAndDeletesOnlyOwnedFlow()",
+      "name": "workflow-legacy-delete-before-cancel_0_FDB87CE4-0792-442E-8A2B-4D618403026F.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/8CBB952C-A95B-4005-BFE8-A0629EA3ADE6.png",
+      "sha256": "6ff8ae8de5d4dff4f0ea8b9735704f30c095eb3782c88e12d2d0ac792390166e",
+      "file": "screenshots/legacy-workflow-edit-v1/8CBB952C-A95B-4005-BFE8-A0629EA3ADE6.png"
+    },
+    {
+      "test": "WorkflowProtectionUITests/testLegacyWorkflowReordersSavedStagesAndDeletesOnlyOwnedFlow()",
+      "name": "workflow-legacy-reordered-stages-after-relaunch_0_F9352CDD-35F4-4F27-BE84-52EA774EBFF3.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1-attachments/600335E6-B6F6-49D5-80B2-93E5B21E8D7E.png",
+      "sha256": "08c389630426dd0c0d0b04a0cb5f0c49cb6d223bbe4c3db8fe0abdc48cadc779",
+      "file": "screenshots/legacy-workflow-edit-v1/600335E6-B6F6-49D5-80B2-93E5B21E8D7E.png"
+    }
+  ],
+  "observations": [
+    "Existing name and three original stage names are visible; top cancel/edit/save actions readable.",
+    "After relaunch the saved name and reordered Offer/Applied/Interview stage sequence are visible.",
+    "Native delete warning explains retained job/interview/attachment/history data; destructive action readable.",
+    "After real deletion/relaunch only workflow B remains."
+  ],
+  "scope": "Four native default-size dark frames inspected. No full-frame, maximum-type, VoiceOver, physical-device or paid-creation approval inferred."
+}

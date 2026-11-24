@@ -1,0 +1,122 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-approved-envelope-logo_0_73528320-6141-4FBE-8C29-006481051799.png",
+    "file": "screenshots/se-maximum-preflight-v1/54DCE98F-3061-4BF5-B637-0911EA9DD8D0.png",
+    "sha256": "69cc311bbabceb6dea7b9a662465c581d4276cc0f30c274c837eb4eda34871b9"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-resumes_0_40F0088C-F3FF-4163-89EC-BB0DB11CE583.png",
+    "file": "screenshots/se-maximum-preflight-v1/93ABFAD4-99C5-406B-A160-DBD618E47B30.png",
+    "sha256": "349d477715a9b156978aaff5b7eee5d0e2b90cd4a84b2c255a8277c13ad00ef1"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-intention-salary_0_8EC2557D-B177-4004-A503-69D5505FE33C.png",
+    "file": "screenshots/se-maximum-preflight-v1/56FFA9EA-3C70-4C73-99AC-BEA769A7AFCB.png",
+    "sha256": "a08bc86e9516428d7a468059206f3ec941bf5828ff418335ec1f352ae19bdf09"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-intention_0_5A4E37E0-36BF-44BE-9C8D-E7E2E4792D4C.png",
+    "file": "screenshots/se-maximum-preflight-v1/5DD377B7-6214-485F-8745-C6831AFE3F1E.png",
+    "sha256": "2cf45b9b05c2981718e94560b567f65f91fbfa157df26505288eddf444c9f348"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-review-after-two-relaunches_0_D3230195-2662-4895-8A8C-F7A9A108495E.png",
+    "file": "screenshots/se-maximum-preflight-v1/04FEDDA6-5613-4C8F-9740-7A380BA52E2D.png",
+    "sha256": "1ca554355c3774034ceea547894574e87061a92f538f898e62ce5dad6ed1b1ca"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-result-choices-none_0_25658944-94FB-4EFE-967A-DB01B4E63761.png",
+    "file": "screenshots/se-maximum-preflight-v1/F67CE77E-EEBA-4890-8117-EEFEB4A24C59.png",
+    "sha256": "f94836f498ebaf765d27d5d3d8470290c7d4870665bfe40ad4671d91f81755b9"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-result-choices-success_0_FFEC6AAC-E554-4640-95AF-30A535F5841F.png",
+    "file": "screenshots/se-maximum-preflight-v1/089D6770-017F-4C09-AB6C-5E15224B5158.png",
+    "sha256": "f94836f498ebaf765d27d5d3d8470290c7d4870665bfe40ad4671d91f81755b9"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-end_0_3A12B3BE-13E8-4630-9EF2-C19AFCDD96DF.png",
+    "file": "screenshots/se-maximum-preflight-v1/CCFC8820-EB2E-4908-85C0-7F750E9A7F94.png",
+    "sha256": "49b1388fddea9d72e6b6c29940d81db4707e2608730dced57d68a796080e122b"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-start_0_A9DD3152-65CA-42A6-98B6-530805948A39.png",
+    "file": "screenshots/se-maximum-preflight-v1/9F7C4EE7-DBA1-456C-8AB1-C3F76C11835C.png",
+    "sha256": "794347b3d12e1f118c01672146cf982fac57f6242d0aad617a97085600759689"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-day_0_3021977F-7C8A-444C-B260-33E4F2ED53DE.png",
+    "file": "screenshots/se-maximum-preflight-v1/480CB0B1-C0A6-4CA3-AFC7-9C2B4B96882D.png",
+    "sha256": "319210ccb0e2ef2bc143630590b80e919bc4e5dc361aa089bf081c1d9276809a"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-editor_0_FF520C5C-A032-46B5-959E-89F9FF328CDD.png",
+    "file": "screenshots/se-maximum-preflight-v1/A6363012-F61A-4637-9DF9-DDBF72EDF884.png",
+    "sha256": "4ec2901e15de3aad385e30cc1f60da9dc43e64ab5a678243563182cd26d96df5"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-stage-draft_0_C0402D6D-6054-4E09-8B35-A76F9930ED70.png",
+    "file": "screenshots/se-maximum-preflight-v1/96053CF9-027A-4381-A8DF-8E25189EB933.png",
+    "sha256": "bff5822b37a7b87ce8a1fa1e986c73daa0a3173731829c9643de8383de7acf3a"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-detail_0_56EE41E4-1B8C-4AF3-96B9-0A4F64DC8D0E.png",
+    "file": "screenshots/se-maximum-preflight-v1/E62B1A22-9007-4979-88B0-3E4A4471E1A9.png",
+    "sha256": "51416939d6eb4a615bace2cf7082e64a56ba16ac39aa11f53e249ef3352e6aa7"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-three-saved-review_0_2E16201A-6276-4BFF-8D1D-BFB1357760C3.png",
+    "file": "screenshots/se-maximum-preflight-v1/1ECA3F77-F491-4D3D-B97E-945E71551E9E.png",
+    "sha256": "06257c61e5c2e159fb194b4b72247995db8a4f38b23d43846c008850a548db6a"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-three-saved-home_0_E34844BA-F064-49C1-9FA1-EE79AA331DDE.png",
+    "file": "screenshots/se-maximum-preflight-v1/C4E56D28-FA9B-44DD-AD2B-DD3A895E59EB.png",
+    "sha256": "4832b022675115f23d929cf119730a014967c6fafbd14dfa24783b5674972706"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-record-progress_0_1C86B0AE-86C7-4E13-A7AF-E2D304074F28.png",
+    "file": "screenshots/se-maximum-preflight-v1/3CAFB38B-5358-4AAE-884A-3445372C9326.png",
+    "sha256": "fa715c6c85dfcb5378f5c66c98727a847e2f0984cda1ccf8abf9fd821a42ab6d"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-record-editor_0_4DF026A5-661E-40F0-9E47-63DB50A99247.png",
+    "file": "screenshots/se-maximum-preflight-v1/75DEE8AC-3328-4E59-9DD6-91B324BB070A.png",
+    "sha256": "386968ee9537cfe8b8f489133c61e32427f163335c51613be46038bdef239905"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-review-empty_0_153608FF-3DEB-4286-A795-134B03483715.png",
+    "file": "screenshots/se-maximum-preflight-v1/178E1B87-5AF6-48E2-AD58-99B251F6BEFF.png",
+    "sha256": "e2f244f841e2c57adaa3c6ee6846f4f64429d52299dbe5cdae91bae050ba3ad8"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-home-empty_0_DAD7CF2E-D3BE-45EC-B6FC-945DE099E689.png",
+    "file": "screenshots/se-maximum-preflight-v1/23A6B0EA-D6AD-4E41-A3F4-A05B263DB26D.png",
+    "sha256": "cbc5f89a31aa0d4fe0d97b8c821f62d58b3629465b0c440364e984dafd538946"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-profile_0_4418CFED-5E04-4C51-A6C1-5984820CD0C3.png",
+    "file": "screenshots/se-maximum-preflight-v1/A76CD1B9-50E7-4B42-8677-0A2B36D96D0E.png",
+    "sha256": "599f8bece8e1e12a1a216cace19bc924ef21f0b32281f6cf2e3ef4a99572b3d7"
+  }
+]

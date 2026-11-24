@@ -1,0 +1,10 @@
+{
+  "revision": "f1a7f96d55e357b58bbc45985291cc1948029eb9",
+  "project_inputs": 305,
+  "changes_from_567": [
+    "JobPal-Ios/JobPal/en.lproj/Localizable.strings",
+    "JobPal-Ios/JobPal/zh-Hans.lproj/Localizable.strings",
+    "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift"
+  ],
+  "scope": "Only add one missing progress-heading key to each shipping catalog; all existing values unchanged. Existing matrix adds two first-record form captures and scrolls to real translated heading after company draft/keyboard close. Original creation assertions,209/4 selections, App Swift files and Logo unchanged. Tested567 Products105 sealed; old208/1, SE4/0, diagnostic2/0 and audit0/3 retained."
+}

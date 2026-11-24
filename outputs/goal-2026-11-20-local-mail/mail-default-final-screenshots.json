@@ -1,0 +1,73 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailImportsActualEMLFileThroughFiles()",
+    "name": "mail-native-file-preview",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final-attachments/EAD7159D-1432-4EE5-A28B-8C5A8A1C6E18.png",
+    "sha256": "a60c6a7555dab14588aebe23d3c05e8e43a21b6a3db2550e3d8e9a5dfd99504c",
+    "device": "regular-mail",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final.xcresult",
+    "file": "screenshots/regular-mail/mail-native-file-preview.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailImportsActualEMLFileThroughFiles()",
+    "name": "resume-file-choice-JoJoQA-LocalMail",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final-attachments/CB695C95-729E-4478-A994-871262E57859.png",
+    "sha256": "468a3cc1cf3cb2cc9f8cdab603eb5109cf2e8ca212c2c53daf3524cc828b6490",
+    "device": "regular-mail",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final.xcresult"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailInvalidDateErrorKeepsDraftAndFileCanBeCancelled()",
+    "name": "mail-invalid-date-error",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final-attachments/7D5D09CD-10B4-425C-B350-573D6720C165.png",
+    "sha256": "5ab2d56db0af54928ab27558368fa255c4ebc7c7354075a5ea939ca7ea383086",
+    "device": "regular-mail",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final.xcresult",
+    "file": "screenshots/regular-mail/mail-invalid-date-error.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-deleted-confirmed-job-retained",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final-attachments/5D7A4EAC-1560-4FF7-AB92-5DE02CF25EEB.png",
+    "sha256": "b6d0bb26d99d61207402a318e7f459ca09b6d6a386cdae004b9bbed404e09908",
+    "device": "regular-mail",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final.xcresult",
+    "file": "screenshots/regular-mail/mail-deleted-confirmed-job-retained.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-readable-after-relaunch",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final-attachments/37B448FD-DD68-4914-8560-BF0918AE7D48.png",
+    "sha256": "294880a0d8dc95448989439a5f1c87811f770260eef77a72f0c41d06201277a8",
+    "device": "regular-mail",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final.xcresult",
+    "file": "screenshots/regular-mail/mail-readable-after-relaunch.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-confirm-real-job",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final-attachments/5A31B503-790A-4997-BE16-F722776C2BEA.png",
+    "sha256": "5d35c085e89cb0d172bcf2fcd29d0cc893e1750124a25018db1c31037bef23b4",
+    "device": "regular-mail",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final.xcresult",
+    "file": "screenshots/regular-mail/mail-confirm-real-job.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-imported-review-required",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final-attachments/4B4C1AA2-F01F-4843-8B11-C92E8F51BC8A.png",
+    "sha256": "6a84f2ce6841341faff85580ac19152c208c886421fbd198a70a1ab3bb2307e4",
+    "device": "regular-mail",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final.xcresult",
+    "file": "screenshots/regular-mail/mail-imported-review-required.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-real-preview-before-cancel",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final-attachments/E859B4AF-46D3-4C41-AE87-ECA932E168CC.png",
+    "sha256": "a74edfa41d2755e54a71a826f1af4acc7f9cf22099c0b01727f29c46fa84a0cd",
+    "device": "regular-mail",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-local-mail-2026-11-20/mail-default-final.xcresult",
+    "file": "screenshots/regular-mail/mail-real-preview-before-cancel.png"
+  }
+]

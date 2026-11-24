@@ -1,0 +1,47 @@
+{
+  "configurations": [
+    {
+      "id": "FE883E42-95FF-466E-94B6-8297C63E29E4",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E572DACEF15008A8EF2",
+        "name": "JobPalTests"
+      },
+      "skippedTests": [
+        "StoreKitTransactionTests/testLocalSDKPurchaseCancellationPendingApprovalRestoreAndRevocation()"
+      ]
+    },
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "skippedTests": [
+        "LocalTrackerFlowUITests/testLocalStoreKitCatalogFailureRetryPurchaseFailureAndPending()",
+        "LocalTrackerFlowUITests/testLocalStoreKitNativePurchaseCanBeCancelled()",
+        "LocalTrackerFlowUITests/testLocalStoreKitMonthlyPurchaseRestoreAndWorkflowDraft()",
+        "LocalTrackerFlowUITests/testSystemCalendarGrantCancelSaveAndDuplicateCopyWarning()",
+        "LocalTrackerFlowUITests/testSystemCalendarDenialKeepsInterviewAndCanRetry()",
+        "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+        "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()",
+        "LocalRecoveryUITests",
+        "LocalJDOrderUITests",
+        "WorkflowProtectionUITests",
+        "ExternalLinksUITests",
+        "MailReadProtectionUITests",
+        "LocalAccessibilityUITests"
+      ]
+    }
+  ],
+  "version": 1
+}

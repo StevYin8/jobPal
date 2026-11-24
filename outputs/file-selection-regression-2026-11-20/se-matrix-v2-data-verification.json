@@ -1,0 +1,10 @@
+{
+  "device": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+  "verified_utc": "2026-11-20T17:15:52.822441+00:00",
+  "remaining_owned_matrix_jobs": 3,
+  "unique_job_ids": 3,
+  "resumes": 0,
+  "actual_saved_interviews": 1,
+  "all_preexisting_document_bytes_equal": true,
+  "scope": "Actual UI matrix created/deleted only owned QA rows, saved one interview, canceled its result change and restored System appearance through UI; no direct data clear/reset or main app uninstall."
+}

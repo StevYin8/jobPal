@@ -1,0 +1,55 @@
+{
+  "source_revision": "10bafb2bd6d404e99ed973b974202aa8298ef0b1",
+  "method": "Manually viewed these eight unmodified native SE PNGs.",
+  "checked": [
+    {
+      "file": "screenshots/se-matrix-v1/25920250-AAF5-4723-B13F-E83DBE533AC2.png",
+      "sha256": "5dc8e905c0524fb00eead27ec975fc9066fffa11c03e4b2daf879f34ab6d5591",
+      "name": "matrix-dark-default-three-saved-review_0_04491A84-C2D1-4504-B403-E432DCC4CFCD.png",
+      "observation": "Dark/default: actual three saved records, date range, honest no-application guidance; lower rows continue by scrolling."
+    },
+    {
+      "file": "screenshots/se-matrix-v1/B147723B-6D4E-40A2-B947-44A79BE443C3.png",
+      "sha256": "f437da423f87781a00aa21f60ada72d564d59fa7fb21c5d53ff2c051f701ef4d",
+      "name": "matrix-dark-maximum-three-saved-review_0_5FE82BCE-26C7-4EBE-BF21-3DD4A212122B.png",
+      "observation": "Dark/maximum: date and actual saved count wrap; lower sections remain in vertical scroll."
+    },
+    {
+      "file": "screenshots/se-matrix-v1/3E4C9C0F-63EE-4BC0-8117-94D23C03834F.png",
+      "sha256": "61607c2c22f4c83c671f886368118d219d8508dcae4b38aab8c1c02a7410298b",
+      "name": "matrix-light-maximum-stage-draft_0_AB815C88-A430-4899-9A1D-7750C1E0B297.png",
+      "observation": "Light/maximum: Cancel and Save are separate, long role wraps, stage choices remain horizontal."
+    },
+    {
+      "file": "screenshots/se-matrix-v1/0D4A6E43-CB8A-4671-B968-1CC944EB7D9E.png",
+      "sha256": "234572ae80bf46412f3e0cba62d5abe3c1e9cc93b57438ef360f88ae088907df",
+      "name": "matrix-dark-maximum-approved-envelope-logo_0_CDCE5A86-90B6-47CB-8082-ED98699EF3FA.png",
+      "observation": "Dark/maximum About: approved envelope JoJo logo renders; version/body scale, lower content scrolls."
+    },
+    {
+      "file": "screenshots/se-matrix-v1/1B83DE85-9612-4E4B-813C-CF2A8DF31601.png",
+      "sha256": "5640dee1c15d20bda11f982d4f1f89f90b67d48a7ff9e9fdfe9d2efb0aad58e8",
+      "name": "matrix-dark-maximum-result-choices-none_0_6E71F2E6-AEA5-4A65-A796-7943AA2669F6.png",
+      "observation": "Dark/maximum result sheet: all four real options visible, Cancel separate."
+    },
+    {
+      "file": "screenshots/se-matrix-v1/9FE36ACF-DF37-46C0-A7D6-A685F1D19230.png",
+      "sha256": "8d24bec5708dd9f4d86c5eaab1aa6f94ef240c15d56019385521918908845a68",
+      "name": "matrix-light-maximum-result-choices-success_0_9F545351-EEAB-4C06-B1D8-02CE155B8579.png",
+      "observation": "Light/maximum result sheet: all four real options visible without native-popover clipping."
+    },
+    {
+      "file": "screenshots/se-matrix-v1/A91F6751-5869-47A9-A7E4-0A944C4A8203.png",
+      "sha256": "cafb41523aa1a4667263e5575f99a36dd1c27803af1770348d8b09c1777b7fc7",
+      "name": "matrix-dark-maximum-interview-end_0_069DB7B8-EE5A-44D0-B9C7-90A95E9934B3.png",
+      "observation": "Dark/maximum end time: actual 23:59 wheel and Save/Cancel visible; form scrolls."
+    },
+    {
+      "file": "screenshots/se-matrix-v1/D4C34D50-16B4-407B-8447-760CB12E40FC.png",
+      "sha256": "ea334f45f1e78b58effe0912d86d15b1fc17e5d7acd5258fd90e4744cde148dd",
+      "name": "matrix-light-maximum-interview-end_0_B8A708BE-E06B-4E3A-91C9-5565C479AB02.png",
+      "observation": "Light/maximum end time: actual 23:59 wheel and Save/Cancel visible; form scrolls."
+    }
+  ],
+  "limits": "Eight selected frames out of 66, not every frame, real-device or full VoiceOver approval. Lower list/form content requires scrolling at maximum text."
+}

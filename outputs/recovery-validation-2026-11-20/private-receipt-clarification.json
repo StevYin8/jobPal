@@ -1,0 +1,5 @@
+{
+  "affected": "build-v7/build-v8/resume-history-v1 process metadata product_patch_sha256 field",
+  "observation": "The field retained the pre-format v6 hash 462d5b...; the recorded compiled-source-v7/v8 manifests correctly contain cef23265... . Only three indentation lines differ from v6; compiled manifest is authoritative. Original receipts retained, not rewritten.",
+  "actual_v7_v8_jd_sha256": "cef232656c9eaba93e8d6d98a41474c952cb851a0be20989f395fc663e1991a2"
+}

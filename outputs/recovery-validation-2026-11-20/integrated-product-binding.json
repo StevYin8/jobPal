@@ -1,0 +1,11 @@
+{
+  "base_product_revision": "c2764128f33569b6f322c8e90405acc82a00b907",
+  "compared_tracked_product_and_project_files": 215,
+  "only_product_difference": [
+    "JobPal-Ios/JobPal/Views/Components/JobDescriptionImagePicker.swift"
+  ],
+  "integrated_jd_sha256": "cef232656c9eaba93e8d6d98a41474c952cb851a0be20989f395fc663e1991a2",
+  "candidate_v6_sha256": "462d5be29f2024319c88b32744b7ca6973aaaf4d9249ba7cde0c77cd775e7c14",
+  "candidate_v6_difference_is_indentation_only": true,
+  "scope": "Full c276412 regression remains a prior source baseline. The integrated JD fix requires a new full run. Existing recovery/resume native cases use unchanged product services/views except this independent JD component."
+}

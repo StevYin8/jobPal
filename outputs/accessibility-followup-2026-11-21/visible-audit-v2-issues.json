@@ -1,0 +1,182 @@
+[
+  {
+    "description": "Text of this element may be clipped at larger Dynamic Type sizes.",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Text clipped",
+    "type": "131072",
+    "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+    "attachment": "215C3F74-E047-4D80-B763-3D9F3F8BF3E9.json"
+  },
+  {
+    "description": "Text of this element may be clipped at larger Dynamic Type sizes.",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Text clipped",
+    "type": "131072",
+    "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+    "attachment": "1DE2B6A7-A5FB-4107-8009-FCFDB2CDF566.json"
+  },
+  {
+    "description": "Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+    "frame": "(31.33333396911621, 417.6666564941406, 158.6666717529297, 20.333343505859375)",
+    "identifier": "",
+    "label": "自定义求职流程",
+    "summary": "Text clipped",
+    "type": "131072",
+    "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+    "attachment": "EA53CF60-5CCC-4948-A979-6C6DE59A9140.json"
+  },
+  {
+    "description": "Text of this element may be clipped at larger Dynamic Type sizes.",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Text clipped",
+    "type": "131072",
+    "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+    "attachment": "F3467A97-F034-40BB-B5C5-2FA0E3368E96.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(16.0, 471.3333333333333, 370.0, 38.0)",
+    "identifier": "",
+    "label": "设置",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+    "attachment": "EF847951-48CC-43EF-8F5A-6DF573B2091F.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(31.33333396911621, 417.6666564941406, 158.6666717529297, 20.333343505859375)",
+    "identifier": "",
+    "label": "自定义求职流程",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+    "attachment": "7F93C5DC-714A-4BA6-AA8D-FCB4F76DA956.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(31.0, 577.6666870117188, 108.66665649414062, 20.33331298828125)",
+    "identifier": "",
+    "label": "邮箱连接",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+    "attachment": "C9D0C776-AF25-4CB3-8F5A-7FB8A9216DAF.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(33.33333206176758, 734.0, 106.33332824707031, 21.66668701171875)",
+    "identifier": "",
+    "label": "关于我们",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+    "attachment": "48326BA1-35CE-4E95-99ED-EA0C1B5E5518.json"
+  },
+  {
+    "description": "Contrast failed for SwiftUI.AccessibilityNode",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Contrast failed",
+    "type": "1",
+    "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+    "attachment": "432043D9-A5F9-40FC-A6FE-250775985176.json"
+  },
+  {
+    "description": "Contrast failed for SwiftUI.AccessibilityNode",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Contrast failed",
+    "type": "1",
+    "test": "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+    "attachment": "1CFD2BB1-0166-442D-AA95-24C56259E122.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(337.6666666666667, 630.0, 10.333333333333314, 20.33333333333337)",
+    "identifier": "",
+    "label": "0",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()",
+    "attachment": "69A15265-02A4-40DF-9D27-79B209BBD21A.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(32.0, 630.0, 84.33333333333333, 20.33333333333337)",
+    "identifier": "",
+    "label": "长期未更新",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()",
+    "attachment": "6D30E20B-75E4-42BD-98D0-2B89D8FD8E08.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(338.0, 456.0121256510417, 10.0, 20.333333333333314)",
+    "identifier": "",
+    "label": "2",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()",
+    "attachment": "ADF1C74C-11A4-454A-95F7-82220E71EBD9.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(32.0, 577.6666666666666, 84.33333333333333, 20.33333333333337)",
+    "identifier": "",
+    "label": "未更新天数",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()",
+    "attachment": "ABCF89B8-8F76-4731-BED1-B3D912FCDB86.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(16.0, 718.6666666666666, 370.0, 52.33333333333337)",
+    "identifier": "",
+    "label": "未更新不代表企业拒绝。进入详情回顾面试与记录。",
+    "summary": "Dynamic Type font sizes are unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()",
+    "attachment": "79374BBD-D728-4CBD-954C-15BAB18A1FF8.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()",
+    "attachment": "E9FA56E5-B190-4B66-9C86-7AB6AB44E61C.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "(32.0, 456.0121256510417, 67.66666666666667, 20.333333333333314)",
+    "identifier": "",
+    "label": "意向清单",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()",
+    "attachment": "E2AC1D53-3734-4798-B3E1-62CCAFEF7EF2.json"
+  },
+  {
+    "description": "User will not be able to change the font size of this SwiftUI.AccessibilityNode",
+    "frame": "",
+    "identifier": "",
+    "label": "",
+    "summary": "Dynamic Type font sizes are partially unsupported",
+    "type": "65536",
+    "test": "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()",
+    "attachment": "DA15B5E8-981B-4D34-A3CE-C0C4364B334D.json"
+  }
+]

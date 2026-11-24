@@ -1,0 +1,147 @@
+{
+  "reviewer": "visible Codex desktop thread (engineering self-review)",
+  "independent_qa": false,
+  "cells": [
+    {
+      "device": "se",
+      "theme": "dark",
+      "text_size": "default",
+      "reviewed_screenshot_names": [
+        "matrix-dark-default-three-saved-home",
+        "matrix-dark-default-three-saved-review",
+        "matrix-dark-default-stage-draft",
+        "matrix-dark-default-result-choices-success",
+        "matrix-dark-default-resumes",
+        "matrix-dark-default-review-after-two-relaunches"
+      ],
+      "observations": [
+        "Native tab bar overlays scrolling content; inspected fields and actions remain reachable.",
+        "Long names wrap, the stage track scrolls horizontally at maximum text, and result choices remain visible without the former popover clipping.",
+        "Resume empty state retains a single add action; at maximum text its content extends below the first viewport and scrolls."
+      ]
+    },
+    {
+      "device": "se",
+      "theme": "dark",
+      "text_size": "maximum",
+      "reviewed_screenshot_names": [
+        "matrix-dark-maximum-three-saved-home",
+        "matrix-dark-maximum-three-saved-review",
+        "matrix-dark-maximum-stage-draft",
+        "matrix-dark-maximum-result-choices-success",
+        "matrix-dark-maximum-interview-day",
+        "matrix-dark-maximum-interview-end",
+        "matrix-dark-maximum-intention-salary",
+        "matrix-dark-maximum-resumes"
+      ],
+      "observations": [
+        "Native tab bar overlays scrolling content; inspected fields and actions remain reachable.",
+        "Long names wrap, the stage track scrolls horizontally at maximum text, and result choices remain visible without the former popover clipping.",
+        "Resume empty state retains a single add action; at maximum text its content extends below the first viewport and scrolls."
+      ]
+    },
+    {
+      "device": "se",
+      "theme": "light",
+      "text_size": "default",
+      "reviewed_screenshot_names": [
+        "matrix-light-default-three-saved-home",
+        "matrix-light-default-three-saved-review",
+        "matrix-light-default-stage-draft",
+        "matrix-light-default-result-choices-success",
+        "matrix-light-default-resumes",
+        "matrix-light-default-review-after-two-relaunches"
+      ],
+      "observations": [
+        "Native tab bar overlays scrolling content; inspected fields and actions remain reachable.",
+        "Long names wrap, the stage track scrolls horizontally at maximum text, and result choices remain visible without the former popover clipping.",
+        "Resume empty state retains a single add action; at maximum text its content extends below the first viewport and scrolls."
+      ]
+    },
+    {
+      "device": "se",
+      "theme": "light",
+      "text_size": "maximum",
+      "reviewed_screenshot_names": [
+        "matrix-light-maximum-three-saved-home",
+        "matrix-light-maximum-three-saved-review",
+        "matrix-light-maximum-stage-draft",
+        "matrix-light-maximum-result-choices-success",
+        "matrix-light-maximum-interview-day",
+        "matrix-light-maximum-interview-end",
+        "matrix-light-maximum-intention-salary",
+        "matrix-light-maximum-approved-envelope-logo",
+        "matrix-light-maximum-resumes"
+      ],
+      "observations": [
+        "Native tab bar overlays scrolling content; inspected fields and actions remain reachable.",
+        "Long names wrap, the stage track scrolls horizontally at maximum text, and result choices remain visible without the former popover clipping.",
+        "Resume empty state retains a single add action; at maximum text its content extends below the first viewport and scrolls."
+      ]
+    },
+    {
+      "device": "regular",
+      "theme": "dark",
+      "text_size": "default",
+      "reviewed_screenshot_names": [
+        "matrix-dark-default-three-saved-home",
+        "matrix-dark-default-three-saved-review",
+        "matrix-dark-default-stage-draft",
+        "matrix-dark-default-result-choices-success"
+      ],
+      "observations": [
+        "Selected stage and native result actions remain readable in the inspected viewport.",
+        "Long names wrap; maximum-text body content and the horizontal stage track use scrolling without a font cap."
+      ]
+    },
+    {
+      "device": "regular",
+      "theme": "dark",
+      "text_size": "maximum",
+      "reviewed_screenshot_names": [
+        "matrix-dark-maximum-three-saved-home",
+        "matrix-dark-maximum-three-saved-review",
+        "matrix-dark-maximum-stage-draft",
+        "matrix-dark-maximum-result-choices-success",
+        "matrix-dark-maximum-interview-day",
+        "matrix-dark-maximum-intention-salary"
+      ],
+      "observations": [
+        "Selected stage and native result actions remain readable in the inspected viewport.",
+        "Long names wrap; maximum-text body content and the horizontal stage track use scrolling without a font cap."
+      ]
+    },
+    {
+      "device": "regular",
+      "theme": "light",
+      "text_size": "default",
+      "reviewed_screenshot_names": [
+        "matrix-light-default-three-saved-home",
+        "matrix-light-default-three-saved-review",
+        "matrix-light-default-stage-draft",
+        "matrix-light-default-result-choices-success"
+      ],
+      "observations": [
+        "Selected stage and native result actions remain readable in the inspected viewport.",
+        "Long names wrap; maximum-text body content and the horizontal stage track use scrolling without a font cap."
+      ]
+    },
+    {
+      "device": "regular",
+      "theme": "light",
+      "text_size": "maximum",
+      "reviewed_screenshot_names": [
+        "matrix-light-maximum-three-saved-home",
+        "matrix-light-maximum-three-saved-review",
+        "matrix-light-maximum-stage-draft",
+        "matrix-light-maximum-result-choices-success",
+        "matrix-light-maximum-interview-day",
+        "matrix-light-maximum-intention-salary"
+      ],
+      "observations": [
+        "Selected stage and native result actions remain readable in the inspected viewport.",
+        "Long names wrap; maximum-text body content and the horizontal stage track use scrolling without a font cap."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "task": "4efa5d2305a3",
+  "starting_commit": "0593a4cb127ec8d8634220e44672ab85b653878a",
+  "worktree": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3",
+  "bundles": [
+    {
+      "device": "regular",
+      "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/4efa-visible/evidence/full-regression-v5.xcresult",
+      "summary": "full-regression-v5-summary.json",
+      "tests": "full-regression-v5-tests.json",
+      "result": "Passed",
+      "passed": 150,
+      "failed": 0,
+      "skipped": 0,
+      "total": 150
+    },
+    {
+      "device": "se",
+      "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/4efa-visible/evidence/se-final-matrix-v4.xcresult",
+      "summary": "se-final-matrix-v4-summary.json",
+      "tests": "se-final-matrix-v4-tests.json",
+      "result": "Passed",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "total": 4
+    }
+  ],
+  "original_eight": [
+    {
+      "test": "AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots()",
+      "result": "Passed"
+    },
+    {
+      "test": "AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testIntentionSavesLocallyAndDiscardKeepsSavedVersion()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testInterviewStatusArchiveRestoreAndDelete()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+      "result": "Passed"
+    }
+  ],
+  "visual_matrix": [
+    {
+      "device": "regular",
+      "theme": "light",
+      "text_size": "default",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "result": "Passed",
+      "duration_seconds": 221.83872497081757
+    },
+    {
+      "device": "regular",
+      "theme": "light",
+      "text_size": "maximum",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "result": "Passed",
+      "duration_seconds": 360.06470596790314
+    },
+    {
+      "device": "regular",
+      "theme": "dark",
+      "text_size": "default",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "result": "Passed",
+      "duration_seconds": 240.71063792705536
+    },
+    {
+      "device": "regular",
+      "theme": "dark",
+      "text_size": "maximum",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "result": "Passed",
+      "duration_seconds": 367.10921895504
+    },
+    {
+      "device": "se",
+      "theme": "light",
+      "text_size": "default",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "result": "Passed",
+      "duration_seconds": 229.7601419687271
+    },
+    {
+      "device": "se",
+      "theme": "light",
+      "text_size": "maximum",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "result": "Passed",
+      "duration_seconds": 400.80570101737976
+    },
+    {
+      "device": "se",
+      "theme": "dark",
+      "text_size": "default",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "result": "Passed",
+      "duration_seconds": 250.70769798755646
+    },
+    {
+      "device": "se",
+      "theme": "dark",
+      "text_size": "maximum",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "result": "Passed",
+      "duration_seconds": 404.7370500564575
+    }
+  ],
+  "protected_files_unchanged": true,
+  "source_manifest": "final-tested-source-sha256.json",
+  "independent_qa_approval": false,
+  "real_device_tested": false,
+  "complete_voiceover_gesture_audit": false,
+  "final_build": "final-build-v6.xcresult",
+  "full_suite_passed": true,
+  "full_suite_regular_device_executions": 153,
+  "additional_compact_functional": {
+    "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/4efa-visible/evidence/se-final-interview.xcresult",
+    "summary": "se-final-interview-summary.json",
+    "tests": "se-final-interview-tests.json",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "manual_screenshot_review": "visual-review-notes.json",
+  "diagnostic_collection_warning": "Xcode automatic diagnostic collection emitted a simctl lookup warning; structured test results and execution exit status passed. Global developer selection was unchanged."
+}

@@ -1,0 +1,45 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+        "deviceName": "JobPal117-VisibleSE",
+        "modelName": "iPhone SE (3rd generation)",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 0,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription": "JobPal · Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1795144290.987,
+  "passedTests": 0,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1795144162.262,
+  "statistics": [],
+  "testFailures": [
+    {
+      "failureText": "Testing was canceled",
+      "targetName": "JobPalUITests",
+      "testIdentifier": 1,
+      "testIdentifierString": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testVisualMatrixDarkDefault",
+      "testName": "testVisualMatrixDarkDefault()"
+    }
+  ],
+  "title": "Test - JobPal",
+  "topInsights": [],
+  "totalTestCount": 1
+}

@@ -1,0 +1,21 @@
+{
+  "observed_utc": "2026-11-21T13:12:30.896832+00:00",
+  "scope": "Read-only live-log observation; not a terminal result or replacement for xcresult",
+  "errors": [
+    {
+      "line": 13807,
+      "text": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift:1011: error: -[JobPalUITests.LocalTrackerFlowUITests testReviewPeriodsDrillThroughAtMaximumText] : XCTAssertEqual failed: (\"Optional(\"JoJoQAJoJoQA-Review-7E296-OlderArchived-Review-7E296-TwentyDays\")\") is not equal to (\"Optional(\"JoJoQA-Review-7E296-OlderArchived\")\") - Search must contain only the requested company"
+    },
+    {
+      "line": 15374,
+      "text": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift:1011: error: -[JobPalUITests.LocalTrackerFlowUITests testReviewPeriodsDrillThroughRealDatedAndArchivedRecords] : XCTAssertEqual failed: (\"Optional(\"JoJoQA-ReviewJoJoQA-Review-ACE3A-OlderArchived-ACE3A-TwentyDays\")\") is not equal to (\"Optional(\"JoJoQA-Review-ACE3A-OlderArchived\")\") - Search must contain only the requested company"
+    }
+  ],
+  "test_sha256": "b9bc3fc3aad6814a32861e54ab78e58c2acc5b769771176c6746b1acc625a092",
+  "app_view_sha256": "3e564fd3a0c6ab7f1ae939e8f428a018cc231b072d8e8db970dd48725f3fdf1d",
+  "frozen_inputs_verified": 305,
+  "test_locator": "xmark.circle.fill",
+  "current_product_identifier": "tracker.search.clear",
+  "log_observation": "Before both erroneous second queries, log checks existence of the old button then taps search/types without a clear-button tap. Exact query assertions remain enabled.",
+  "next_step": "Wait for native full-run terminal; retain failure bundle. Update test to actual explicit control identifier and assert clear completion; repeat both cases then full and SE using same new build."
+}

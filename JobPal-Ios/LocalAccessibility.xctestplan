@@ -1,0 +1,26 @@
+{
+  "configurations": [
+    {
+      "id": "B8D8090C-C625-4A37-90D9-81EEA5F31583",
+      "name": "NativeAccessibility",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "LocalAccessibilityUITests/testTrackerAccessibility()",
+        "LocalAccessibilityUITests/testReviewAccessibility()",
+        "LocalAccessibilityUITests/testProfileAccessibility()"
+      ]
+    }
+  ],
+  "version": 1
+}

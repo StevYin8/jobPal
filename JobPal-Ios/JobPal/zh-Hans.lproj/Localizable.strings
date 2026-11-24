@@ -600,22 +600,22 @@
 /* About Us */
 "about.title" = "关于我们";
 "about.version" = "版本 %@ (%@)";
-"about.description.1" = "JobPal 求职记是一款 AI 驱动的一体化职业道路规划平台。我们不仅帮助您管理求职流程，更通过智能 AI 技术为您的职业发展提供全方位支持。";
-"about.description.2" = "从职位匹配、简历优化、面试准备到 offer 谈判，AI 助手全程陪伴，让求职不再迷茫。";
-"about.description.3" = "我们的使命是用 AI 简化求职过程，让每一位求职者都能高效找到理想的工作机会，开启精彩的职业旅程。";
+"about.description.1" = "JobPal 是你的本地求职记录伙伴。无需登录，即可整理机会、更新阶段和准备面试。";
+"about.description.2" = "把职位资料、下一步行动、面试反馈和简历附件放在一起，随时回顾真实进展。";
+"about.description.3" = "当前版本不提供 AI 建议、智能匹配或跨平台自动同步。请通过「备份与恢复」保存副本。";
 "about.features.title" = "功能亮点";
 "about.feature.ai" = "AI 智能助手";
 "about.feature.ai.desc" = "多角色 AI 顾问，提供专业求职建议";
 "about.feature.jd.match" = "JD 智能匹配";
 "about.feature.jd.match.desc" = "AI 解析职位要求，精准匹配度分析";
 "about.feature.job.tracking" = "职位跟踪";
-"about.feature.job.tracking.desc" = "轻松管理申请过的所有职位";
+"about.feature.job.tracking.desc" = "点选阶段轨道，保存进度并保留历史";
 "about.feature.interview" = "面试管理";
-"about.feature.interview.desc" = "记录面试安排并设置提醒";
+"about.feature.interview.desc" = "记录安排、改期、结果与复盘反馈";
 "about.feature.analytics" = "数据可视化";
-"about.feature.analytics.desc" = "直观展示求职进度和趋势";
+"about.feature.analytics.desc" = "回顾真实活动、近期待办与阶段分布";
 "about.feature.resume" = "简历管理";
-"about.feature.resume.desc" = "多版本简历轻松切换";
+"about.feature.resume.desc" = "导入、预览、替换、关联与导出本地文件";
 "about.feature.cross.platform" = "跨平台数据互联";
 "about.feature.cross.platform.desc" = "iOS与网页版数据完全互通";
 "about.contact.title" = "联系我们";
@@ -1819,7 +1819,7 @@
 "job.exp.expert" = "10年以上";
 
 /* Education Level - 学历要求 */
-"job.intention.education" = "学历要求";
+"job.intention.education" = "目标岗位学历要求";
 "job.edu.highschool" = "高中";
 "job.edu.associate" = "大专";
 "job.edu.bachelor" = "本科";
@@ -1836,8 +1836,8 @@
 "mail.connections.free.preview" = "免费版可任选一个邮箱预览最近 30 天、最多 10 条候选；Pro 支持持续增量同步，最多连接 3 个邮箱。";
 "mail.connections.disconnect.title" = "断开邮箱？";
 "mail.connections.disconnect" = "断开";
-"mail.connections.disconnect.oauth.message" = "本机凭据、同步游标和未确认候选会立即删除，并尽力撤销服务商授权。已确认事件会保留。";
-"mail.connections.disconnect.imap.message" = "本机授权码、同步游标和未确认候选会立即删除。之后请到邮箱后台撤销为 JobPal 生成的授权码。";
+"mail.connections.disconnect.oauth.message" = "本机凭据、同步游标和未确认候选将被移除。服务商授权可能仍有效，请到邮箱后台撤销；已确认事件会保留。";
+"mail.connections.disconnect.imap.message" = "本机授权码、同步游标和未确认候选将被移除。之后请到邮箱后台撤销为 JobPal 生成的授权码。";
 "mail.connections.resume" = "继续";
 "mail.connections.pause" = "暂停";
 "mail.connections.sync.now" = "立即同步";
@@ -1923,6 +1923,8 @@
 "jojo.home.title" = "我的求职";
 "jojo.empty.title" = "第一份记录，从这里开始";
 "jojo.empty.message" = "把公司、职位和下一步记下来，JoJo 陪你慢慢推进。";
+"jojo.empty.archived.title" = "暂无进行中的求职记录";
+"jojo.empty.archived.message" = "你可以添加新记录，也可以在「我的 → 求职归档」查看以前的记录。";
 "jojo.add.record" = "添加求职记录";
 "jojo.companion.title" = "下一站，一起出发";
 "jojo.companion.message" = "留住值得了解的机会，再一步步做好准备。";
@@ -1968,7 +1970,7 @@
 "jojo.interview.delete" = "删除这场面试";
 "jojo.interview.removed" = "这场面试已经不存在。";
 "jojo.interview.confirm.result" = "确认更新面试结果？";
-"jojo.interview.failure.effect" = "本次面试将记为未通过，关联职位会标记为已拒绝；已撤回的职位保持撤回。";
+"jojo.interview.failure.effect" = "选择“失败”时，本次面试会记为未通过，关联职位会标记为已拒绝；已撤回的职位保持撤回。";
 "jojo.interview.result.effect" = "面试将标记为已完成，并保存你选择的结果。";
 "jojo.interview.confirm.delete" = "删除后无法恢复这场面试，确认删除？";
 "jojo.interview.calendar.saved" = "已保存到系统日历。";
@@ -2072,6 +2074,10 @@
 
 "jojo.next.reminder.settings" = "前往系统设置";
 
+"jojo.next.reminder.settings.path" = "在「设置 → App → JobPal → 通知」中打开「允许通知」。";
+
+"jojo.next.reminder.settings.failed" = "未能打开系统设置。请在「设置 → App → JobPal → 通知」中打开「允许通知」。";
+
 "jojo.next.local" = "提醒可选；关闭提醒不影响保存记录。完成或删除行动后将取消相关提醒。";
 
 "jojo.next.delete" = "删除下一步";
@@ -2090,7 +2096,7 @@
 
 "jojo.backup.attachments" = "附件文件";
 
-"jojo.backup.scope" = "备份包含求职记录、面试、简历文件、岗位图片、个人资料、自定义流程及已有的历史记录。邮箱密码、登录信息和系统日历不在备份中。";
+"jojo.backup.scope" = "备份包含求职记录、面试、简历文件、岗位图片、个人资料、自定义流程及已有的历史记录。邮件原文、待确认邮件更新、邮箱连接配置、邮箱密码、登录信息和系统日历不在备份中。";
 
 "jojo.backup.export" = "导出完整备份";
 
@@ -2198,6 +2204,7 @@
 "jojo.form.error.workflow" = "所选流程或阶段已不可用，请选择有效阶段，或切换为内置流程。";
 "jojo.form.error.resume" = "关联的简历已不存在，请重新选择简历或取消关联。";
 "jojo.form.required.help" = "公司名称和职位为必填项，其他信息可以稍后补充。";
+"jojo.form.progress" = "求职进度";
 "jojo.form.role.info" = "岗位信息";
 "jojo.form.resume" = "关联简历";
 "jojo.form.resume.none" = "未关联";
@@ -2229,3 +2236,146 @@
 "jojo.form.workflow.select.stage" = "请选择阶段";
 "jojo.form.date.include" = "填写投递日期";
 "jojo.form.date.help" = "未填写时保留为空，不使用今天的日期代替未知投递时间。";
+
+"about.feature.local.backup" = "本地备份与恢复";
+
+"about.feature.local.backup.desc" = "导出备份文件；确认后从文件恢复本机记录";
+
+"mail.pending.save.failed" = "未能保存此操作，待确认邮件仍保留。请关闭提示后重试；若仍失败，请检查设备可用存储空间。";
+
+"mail.pending.job.unavailable" = "关联职位已归档或不存在。请取消并重新选择一个未归档职位。";
+
+"mail.pending.capacity" = "未归档职位已达上限。请先归档旧职位，或将邮件关联到已有职位。";
+
+"mail.local.source" = "本地邮件";
+
+"mail.local.import" = "导入邮件";
+
+"mail.local.explanation" = "选择 .eml 文件，或粘贴包含 From、Date、Subject 等邮件头的原文。仅在本机解析，不发送邮件；保存后仍需你确认才会更新职位。";
+
+"mail.local.file" = "选择邮件文件（.eml）";
+
+"mail.local.paste" = "粘贴邮件原文";
+
+"mail.local.preview" = "预览邮件";
+
+"mail.local.preview.shortened" = "预览仅显示前40000个字符；保存后可在邮件详情查看正文。";
+
+"mail.local.save" = "保存待确认";
+
+"mail.local.discard" = "放弃本次导入";
+
+"mail.local.saved" = "邮件已保存到本机。若有待确认项，可进入处理；确认前不会更新职位。";
+
+"mail.local.duplicate" = "这封邮件已保存或处理过，没有重复添加待确认项。";
+
+"mail.local.empty" = "可导入本地邮件，也可在设置中连接邮箱。";
+
+"mail.local.error.tooLarge" = "邮件文件超过5MB，请选择较小的 .eml 文件。";
+
+"mail.local.error.invalid" = "无法识别邮件原文。请选择 .eml 文件，检查邮件头与正文之间有空行，且包含 From 发件人。";
+
+"mail.local.error.missingDate" = "邮件缺少有效的 Date 时间，未导入。请补充原始邮件日期后重试；不会用当前时间替代。";
+
+"mail.local.error.unreadable" = "无法读取文件，请先在“文件”中下载或重新选择邮件。";
+
+"mail.local.error.save" = "导入未完成。已保存的邮件仍可查看；请重试本次导入以完成待确认处理。";
+
+"mail.local.delete.title" = "移除本地邮件？";
+
+"mail.local.delete.detail" = "仅移除本机保存的邮件正文与待确认项，保留已确认的职位和历史；不删除邮箱里的原件。";
+
+"mail.local.delete.failed" = "邮件正文未能移除，已确认的职位与历史保留。待确认项可能已清理，请重试移除。";
+
+/* Local storage and external link recovery */
+"mail.storage.unavailable" = "本机邮件数据暂时不可用，请重试；现有文件保留。";
+"mail.storage.read.failed" = "部分本机邮件数据未能读取。导入、同步和修改已暂停，原文件不会被覆盖。解锁设备或恢复文件后，请重试读取。";
+"mail.storage.retry" = "重试读取本机邮件";
+"mail.connections.save.failed" = "设置未能保存，仍使用之前的设置。请检查本机存储后重试。";
+"mail.connections.disconnect.incomplete" = "断开尚未完成，账号已暂停。部分本地邮件缓存可能已清理，已确认职位和历史保留；请点击“继续断开”完成清理。";
+"mail.connections.disconnect.pending" = "断开尚未完成 · 已暂停";
+"mail.connections.disconnect.retry" = "继续断开";
+"about.link.failed.title" = "暂时无法打开链接";
+"about.link.failed.message" = "可复制链接后在浏览器中打开，或稍后重试。";
+"about.link.copy" = "复制链接";
+
+"mail.connections.disconnect.working" = "正在断开…";
+
+// Workflow recovery and draft actions
+"workflow.error.read" = "本机流程配置暂时无法读取。原数据已保留，请重试读取，或到备份与恢复导出原始数据后恢复。";
+"workflow.error.changed" = "此流程已被其他操作修改或删除。草稿仍保留，请关闭后重新打开最新流程再编辑。";
+"workflow.error.invalid" = "请填写流程名称和至少一个阶段；阶段名称不能为空，阶段标识不能重复。";
+"workflow.error.save" = "未能保存流程，原配置和草稿已保留，请重试。";
+"workflow.retry" = "重试读取流程";
+"workflow.add" = "添加流程";
+"workflow.delete.title" = "删除这个流程？";
+"workflow.delete.message" = "关联职位将改用内置流程，当前阶段、面试、附件和历史记录会保留。";
+"workflow.discard.title" = "放弃未保存的流程修改？";
+"workflow.discard.action" = "放弃修改";
+
+// Membership store feedback
+"billing.loading" = "正在读取商店商品…";
+"billing.products.unavailable" = "商店暂未返回可购买商品，请稍后重试。";
+"billing.products.failed" = "无法读取商店商品，请检查连接后重试。";
+"billing.product.unavailable" = "暂不可购买";
+"billing.retry" = "重试读取商品";
+"billing.features" = "Pro 提供更多记录容量与自定义流程；本地备份免费。当前版本不提供 AI 生成或自动云端同步。";
+"billing.free.limits" = "免费版：%d 个未归档职位，每职位 %d 场面试，%d 份简历。";
+"billing.membership.active" = "已有会员权益；恢复购买可重新核对商店记录。";
+"billing.purchase.explanation" = "价格及周期来自当前商店商品，购买需在系统确认。终身购买不会自动退款或取消原自动续订；请在系统订阅管理中检查旧订阅。";
+"billing.purchase.confirmed" = "商店交易已确认。权益以最新商店记录为准，可通过恢复购买重新核对。";
+"billing.purchase.pending" = "购买正在等待批准或处理，尚未确认新权益，请稍后查看。";
+"billing.restore.active" = "已恢复当前有效的商店会员权益。";
+"billing.manage" = "打开系统订阅管理";
+"billing.manage.unavailable" = "暂时无法打开订阅管理，请重试或前往系统设置查看订阅。";
+"billing.redeem.account" = "兑换码需要已有账号登录状态。当前本地版本未提供登录入口；已有账号权益不会因此被清除，请联系原兑换渠道处理。";
+"billing.period.days" = "每 %d 天";
+"billing.period.weeks" = "每 %d 周";
+"billing.period.months" = "每 %d 个月";
+"billing.period.years" = "每 %d 年";
+"billing.period.store" = "周期以商店确认为准";
+"billing.verification.failed" = "无法验证商店权益，未替换上次已验证记录。请重试恢复购买。";
+"billing.lifetime.active" = "已拥有终身权益，无需再次购买。";
+"billing.expiration" = "当前权益到期时间";
+
+"jojo.next.reminder.failed" = "行动已保存，但部分提醒未能安排。请检查通知权限，编辑行动后重试。";
+
+"review.title" = "求职复盘";
+"review.period" = "周期";
+"dashboard.filter.status" = "求职状态";
+"review.period.week" = "近7天";
+"review.period.month" = "近30天";
+"review.period.all" = "全部";
+"review.empty.title" = "第一份记录，从这里开始";
+"review.empty.message" = "离线记录机会，再回来回顾真实进展。";
+"review.empty.add" = "添加求职记录";
+"review.history.insufficient" = "历史记录不足；只统计有日期的真实活动。";
+"review.activity.title" = "周期活动 · 含归档，按职位去重";
+"review.activity.applied" = "新增投递";
+"review.activity.interview" = "进入面试";
+"review.activity.offer" = "收到Offer";
+"review.activity.explanation" = "仅使用投递日期与真实阶段事件；没有可靠时间的旧记录不补算。历史记录不足时不计算转化率。";
+"review.applications.title" = "投递活动 · 按日、职位去重，含归档";
+"review.applications.empty" = "历史记录不足，暂无可靠投递活动";
+"review.applications.explanation" = "只显示有真实投递的日期；同一职位跨日再次投递可在各日出现，不等于周期独立职位总数。";
+"review.interviews.title" = "进入面试活动 · 按日、职位去重，含归档";
+"review.interviews.empty" = "暂无可靠的面试阶段进入记录";
+"review.interviews.explanation" = "统计真实进入面试阶段的职位，不把安排等同于参加；改期不算新增进入。";
+"review.next.title" = "接下来要做 · 逾期与未来7天";
+"review.next.empty" = "暂无有截止时间的待办或面试";
+"review.next.detail" = "进入详情完成、改期或查看面试";
+"review.distribution.title" = "机会分布 · 当前未归档快照";
+"review.revisit.title" = "值得回看 · 未归档";
+"review.revisit.days" = "未更新天数";
+"review.revisit.fortnight" = "14天";
+"review.revisit.month" = "30天";
+"review.revisit.stale" = "长期未更新";
+"review.revisit.feedback" = "面试结束后未复盘";
+"review.revisit.explanation" = "未更新不代表企业拒绝。进入详情回顾面试与记录。";
+"review.list.empty" = "此口径下暂无记录";
+"review.archived" = "已归档";
+"review.all.history" = "全部已记录历史，截至 %@";
+"review.saved.hint" = "%ld 条收藏；记录投递后，再来看进展。";
+"review.records.count" = "%ld 条记录";
+
+"dashboard.search.clear" = "清除搜索";

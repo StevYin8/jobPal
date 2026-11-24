@@ -25,7 +25,7 @@ struct JoJoProfileView: View {
                 .accessibilityIdentifier("tracker.profile.intention")
             }
 
-            Section("profile.tools".localized) {
+            Section {
                 NavigationLink {
                     ResumeManagementView().environmentObject(dataManager)
                 } label: {
@@ -42,12 +42,22 @@ struct JoJoProfileView: View {
                     NavigationLink {
                         WorkflowManagementView().environmentObject(dataManager)
                     } label: {
-                        Label("workflow.title".localized, systemImage: "list.bullet.rectangle")
+                        Label {
+                            Text("workflow.title".localized)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "list.bullet.rectangle")
+                        }
+                        .font(.body)
                     }
                 }
+            } header: {
+                Text("profile.tools".localized)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.secondaryText)
             }
 
-            Section(LocalizedStrings.profileSettings.localized) {
+            Section {
                 NavigationLink {
                     DataImportExportView().environmentObject(dataManager)
                 } label: {
@@ -58,7 +68,13 @@ struct JoJoProfileView: View {
                     NavigationLink {
                         MailConnectionsView().environmentObject(dataManager)
                     } label: {
-                        Label("mail.connections.title".localized, systemImage: "envelope")
+                        Label {
+                            Text("mail.connections.title".localized)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "envelope")
+                        }
+                        .font(.body)
                     }
                 }
                 NavigationLink {
@@ -78,6 +94,11 @@ struct JoJoProfileView: View {
                 } label: {
                     Label(LocalizedStrings.profileAboutUs.localized, systemImage: "info.circle")
                 }
+            } header: {
+                Text(LocalizedStrings.profileSettings.localized)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .listStyle(.insetGrouped)

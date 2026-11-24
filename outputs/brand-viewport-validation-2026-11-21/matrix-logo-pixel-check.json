@@ -1,0 +1,189 @@
+{
+  "scope": "Read-only original native PNG Logo-region check; center and blue-pixel content, not whole-page visual approval.",
+  "images": [
+    {
+      "file": "outputs/accessibility-regression-2026-11-21/screenshots/regular-full-v2/81476628-C6D5-4507-8AE7-030C03CB748C.png",
+      "sha256": "60bc1040697cb92ca6717e7681eb20820732965e1c333d60bd9f12e469bff0a8",
+      "dimensions": [
+        1206,
+        2622
+      ],
+      "rectangle": [
+        454,
+        397,
+        300,
+        300
+      ],
+      "blue_pixels": 19515,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "ledger": "regular-full-v2-manual-review.json"
+    },
+    {
+      "file": "outputs/accessibility-regression-2026-11-21/screenshots/regular-full-v2/37904C18-7074-4F86-8195-AB4AD132F1F6.png",
+      "sha256": "851dbdc373efed8a97f557c90eec02b153a44b555c771b632af67b696cd6076b",
+      "dimensions": [
+        1206,
+        2622
+      ],
+      "rectangle": [
+        454,
+        397,
+        300,
+        300
+      ],
+      "blue_pixels": 19515,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "ledger": "regular-full-v2-manual-review.json"
+    },
+    {
+      "file": "outputs/accessibility-regression-2026-11-21/screenshots/regular-full-v2/AAE11323-E583-4422-A086-F35A0E8E3FFD.png",
+      "sha256": "b1fd430882400832bd2b90d431dab05101441d3a6fa4623884809fd29aff6866",
+      "dimensions": [
+        1206,
+        2622
+      ],
+      "rectangle": [
+        454,
+        397,
+        300,
+        300
+      ],
+      "blue_pixels": 19515,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "ledger": "regular-full-v2-manual-review.json"
+    },
+    {
+      "file": "outputs/accessibility-regression-2026-11-21/screenshots/regular-full-v2/9D87E426-4503-40D9-B34C-F7B8E5F7F1AE.png",
+      "sha256": "1b20c64963c046791ce6f725c45ad826a61fb2c3ebb8f5ebf7e1cb63540af7cc",
+      "dimensions": [
+        1206,
+        2622
+      ],
+      "rectangle": [
+        454,
+        397,
+        300,
+        300
+      ],
+      "blue_pixels": 19515,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "ledger": "regular-full-v2-manual-review.json"
+    },
+    {
+      "file": "outputs/accessibility-regression-2026-11-21/screenshots/se-matrix-v1/7807563A-611E-49F7-8939-CADCF9A649BE.png",
+      "sha256": "a4d66d4d9b1a3cd1e058632f1b81066ad0a9a0f697e338cfe778e0735b919697",
+      "dimensions": [
+        750,
+        1334
+      ],
+      "rectangle": [
+        275,
+        181,
+        200,
+        200
+      ],
+      "blue_pixels": 8626,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "ledger": "se-matrix-v1-manual-review.json"
+    },
+    {
+      "file": "outputs/accessibility-regression-2026-11-21/screenshots/se-matrix-v1/33AB573F-8536-4B5B-ADE2-5B0F5AB6FC2F.png",
+      "sha256": "cbd1b7282e8ebe01cfaf30c5f104d36389bfbeb839985795b84af04c0c86f8dd",
+      "dimensions": [
+        750,
+        1334
+      ],
+      "rectangle": [
+        275,
+        181,
+        200,
+        200
+      ],
+      "blue_pixels": 8626,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "ledger": "se-matrix-v1-manual-review.json"
+    },
+    {
+      "file": "outputs/accessibility-regression-2026-11-21/screenshots/se-matrix-v1/72F0135E-CB63-4CCB-BD99-B34CD91B1677.png",
+      "sha256": "55546376423e9ba5fc2cb05f890d03d4a6d95508623ea1672d156649fb5a48ed",
+      "dimensions": [
+        750,
+        1334
+      ],
+      "rectangle": [
+        275,
+        181,
+        200,
+        200
+      ],
+      "blue_pixels": 8626,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "ledger": "se-matrix-v1-manual-review.json"
+    },
+    {
+      "file": "outputs/accessibility-regression-2026-11-21/screenshots/se-matrix-v1/41A67AFD-EB86-4348-B523-6B3490B7915A.png",
+      "sha256": "cb625ab4ce12a8dd96ad80f3a1556e9e7593e97be454c4c45124715a077a3f2e",
+      "dimensions": [
+        750,
+        1334
+      ],
+      "rectangle": [
+        275,
+        181,
+        200,
+        200
+      ],
+      "blue_pixels": 8626,
+      "center_RGB": [
+        41,
+        159,
+        237
+      ],
+      "blue_rule": "B > R+45 and B > G+10",
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "ledger": "se-matrix-v1-manual-review.json"
+    }
+  ]
+}

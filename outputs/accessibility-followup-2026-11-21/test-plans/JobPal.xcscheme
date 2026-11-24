@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme
+   LastUpgradeVersion = "1640"
+   version = "1.7">
+   <BuildAction
+      parallelizeBuildables = "YES"
+      buildImplicitDependencies = "YES"
+      buildArchitectures = "Automatic">
+      <BuildActionEntries>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "EA276E4A2DACEF13008A8EF2"
+               BuildableName = "JobPal.app"
+               BlueprintName = "JobPal"
+               ReferencedContainer = "container:JobPal.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+   <TestAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      shouldUseLaunchSchemeArgsEnv = "NO"
+      shouldAutocreateTestPlan = "YES">
+      <TestPlans>
+         <TestPlanReference reference="container:Regression.xctestplan" default="YES">
+         </TestPlanReference>
+         <TestPlanReference reference="container:Membership.xctestplan" default="NO">
+         </TestPlanReference>
+         <TestPlanReference reference="container:SystemCalendarAllowed.xctestplan" default="NO">
+         </TestPlanReference>
+         <TestPlanReference reference="container:SystemCalendarDenied.xctestplan" default="NO">
+         </TestPlanReference>
+         <TestPlanReference reference="container:NextActionDenied.xctestplan" default="NO">
+         </TestPlanReference>
+         <TestPlanReference reference="container:NextActionAllowed.xctestplan">
+         </TestPlanReference>
+         <TestPlanReference reference="container:LocalRecovery.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalReplace.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalJDOrder.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalJDPreview.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalJDSequential.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalResumeHistory.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalResumeRecovery.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalResumeVisual.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalWorkflowProtection.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalLegacyWorkflow.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalExternalLinks.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalMailReadPrepare.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalMailReadRetry.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalAccessibility.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalTriage.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalCritical.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalMenus.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalBrand.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:LocalFont.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:ReviewFont.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:VisibleAudit.xctestplan" default="NO"></TestPlanReference>
+         <TestPlanReference reference="container:SearchTargets.xctestplan" default="NO"></TestPlanReference>
+      </TestPlans>
+      <EnvironmentVariables><EnvironmentVariable key="LOCAL_FIXTURE_CONFIRMED" value="OWNED_DEVICE" isEnabled="YES"/></EnvironmentVariables>
+   </TestAction>
+   <LaunchAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      launchStyle = "0"
+      useCustomWorkingDirectory = "NO"
+      ignoresPersistentStateOnLaunch = "NO"
+      debugDocumentVersioning = "YES"
+      debugServiceExtension = "internal"
+      allowLocationSimulation = "YES">
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "EA276E4A2DACEF13008A8EF2"
+            BuildableName = "JobPal.app"
+            BlueprintName = "JobPal"
+            ReferencedContainer = "container:JobPal.xcodeproj">
+         </BuildableReference>
+      </BuildableProductRunnable>
+      <StoreKitConfigurationFileReference
+         identifier = "../../JobPal/Configuration.storekit">
+      </StoreKitConfigurationFileReference>
+   </LaunchAction>
+   <ProfileAction
+      buildConfiguration = "Release"
+      shouldUseLaunchSchemeArgsEnv = "NO"
+      savedToolIdentifier = ""
+      useCustomWorkingDirectory = "NO"
+      debugDocumentVersioning = "YES">
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "EA276E4A2DACEF13008A8EF2"
+            BuildableName = "JobPal.app"
+            BlueprintName = "JobPal"
+            ReferencedContainer = "container:JobPal.xcodeproj">
+         </BuildableReference>
+      </BuildableProductRunnable>
+   </ProfileAction>
+   <AnalyzeAction
+      buildConfiguration = "Debug">
+   </AnalyzeAction>
+   <ArchiveAction
+      buildConfiguration = "Release"
+      revealArchiveInOrganizer = "YES">
+   </ArchiveAction>
+</Scheme>

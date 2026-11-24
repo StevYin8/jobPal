@@ -1,0 +1,42 @@
+[
+  {
+    "test": "LocalRecoveryUITests/testMissingResumeRejectsCorruptFileDiscardsDraftAndRestoresAttachment()",
+    "name": "recovery-restored-resume-maximum-text-preview_0_BCA3AF27-8CC3-46ED-B9CF-2C01B4D235C0.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/resume-missing-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/resume-missing-v1-attachments/60BC61D7-5275-45FE-B42B-C624B054C095.png",
+    "sha256": "e31ba2331c37b91101ed2ef79b4c8a600b5ed183bc4a62df5ce1c6cab4b96b76",
+    "file": "screenshots/resume-missing-v1/60BC61D7-5275-45FE-B42B-C624B054C095.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testMissingResumeRejectsCorruptFileDiscardsDraftAndRestoresAttachment()",
+    "name": "recovery-cancel-keeps-attachment-missing_0_A0739A34-7664-4690-AC2C-0DF0E3D63D72.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/resume-missing-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/resume-missing-v1-attachments/6D85FCAF-BA19-4686-B4D4-A52441FD9C56.png",
+    "sha256": "52ac00f7e1e5dfbe8c6c57916963f922a024e87e1017ddce7373b4dcf6f2d03a",
+    "file": "screenshots/resume-missing-v1/6D85FCAF-BA19-4686-B4D4-A52441FD9C56.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testMissingResumeRejectsCorruptFileDiscardsDraftAndRestoresAttachment()",
+    "name": "recovery-missing-replacement-draft-before-cancel_0_67C5C340-5675-41E1-9BC6-889A9D735E42.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/resume-missing-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/resume-missing-v1-attachments/DD2BA6A9-518E-4B93-B115-AEC64E405348.png",
+    "sha256": "2c5b9e8dca05a94b5321ba8ba838b56c8e62ccec0b122e538c643bc7e19561f1",
+    "file": "screenshots/resume-missing-v1/DD2BA6A9-518E-4B93-B115-AEC64E405348.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testMissingResumeRejectsCorruptFileDiscardsDraftAndRestoresAttachment()",
+    "name": "recovery-corrupt-pdf-rejected_0_CE0B1ADA-492E-49FA-8C6E-22D0BCE09048.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/resume-missing-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/resume-missing-v1-attachments/C91A9C71-6FDF-4FBA-B88E-B58CCFA3888D.png",
+    "sha256": "79e37c50e6b21740bf10ae796263708aab7e25d868408e7e4b836ad38e39ae26",
+    "file": "screenshots/resume-missing-v1/C91A9C71-6FDF-4FBA-B88E-B58CCFA3888D.png"
+  },
+  {
+    "test": "LocalRecoveryUITests/testMissingResumeRejectsCorruptFileDiscardsDraftAndRestoresAttachment()",
+    "name": "recovery-missing-resume-preview_0_E97794C0-D134-46CC-BE83-1FFD4054EA3B.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/resume-missing-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/resume-missing-v1-attachments/88E4837E-4CD9-4433-9469-501DBDB1E4C8.png",
+    "sha256": "bd591c958c6af55065ad790a9a10896a993ce1d0953d848c9ef49b8ead361352",
+    "file": "screenshots/resume-missing-v1/88E4837E-4CD9-4433-9469-501DBDB1E4C8.png"
+  }
+]

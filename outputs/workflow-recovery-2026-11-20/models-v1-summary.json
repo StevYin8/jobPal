@@ -1,0 +1,53 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+        "deviceName" : "JobPal117-VisibleQA",
+        "modelName" : "iPhone 17 Pro",
+        "osBuildNumber" : "23F77",
+        "osVersion" : "26.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 162,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "JobPal · Built with macOS 26.3.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1795163025.851,
+  "passedTests" : 162,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1795162995.915,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "XCTAssertThrowsError failed: did not throw an error",
+      "targetName" : "JobPalTests",
+      "testIdentifier" : 30,
+      "testIdentifierString" : "LocalJobEditorTests/testCustomStageValidationExpiredMembershipAndSwitchBackToBuiltin()",
+      "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalTests/LocalJobEditorTests/testCustomStageValidationExpiredMembershipAndSwitchBackToBuiltin",
+      "testName" : "testCustomStageValidationExpiredMembershipAndSwitchBackToBuiltin()"
+    }
+  ],
+  "title" : "Test - JobPal",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "59% of duration",
+      "text" : "4 longest test runs with outlier durations exceeding 0.31s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 163
+}

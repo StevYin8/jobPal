@@ -6,6 +6,7 @@ enum MailProvider: String, Codable, CaseIterable, Identifiable {
     case microsoft
     case qq
     case netease163
+    case localFile
 
     var id: String { rawValue }
 
@@ -15,6 +16,7 @@ enum MailProvider: String, Codable, CaseIterable, Identifiable {
         case .microsoft: return "Outlook / Microsoft 365"
         case .qq: return "QQ 邮箱"
         case .netease163: return "163 邮箱"
+        case .localFile: return "mail.local.source".localized
         }
     }
 
@@ -31,6 +33,7 @@ enum MailSyncResult: String, Codable {
     case syncing
     case success
     case pausedForPaywall
+    case disconnecting
     case needsReauth
     case failed
 }
@@ -85,6 +88,7 @@ struct MailConnection: Identifiable, Codable, Equatable {
 
 enum MailConnectionErrorCode: String, Codable, Error {
     case configurationMissing
+    case storageUnavailable
     case authorizationDeclined
     case invalidCallback
     case tokenVerificationFailed
@@ -101,6 +105,7 @@ enum MailConnectionErrorCode: String, Codable, Error {
 
     var localizedDescription: String {
         switch self {
+        case .storageUnavailable: return "mail.storage.unavailable".localized
         case .configurationMissing: return "该服务商尚未完成发布配置。"
         case .authorizationDeclined: return "你取消了邮箱授权，现有求职数据未受影响。"
         case .invalidCallback: return "授权回调校验失败，请重新连接。"

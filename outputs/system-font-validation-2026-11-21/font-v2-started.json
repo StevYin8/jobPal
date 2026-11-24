@@ -1,0 +1,34 @@
+{
+  "started_utc": "2026-11-21T11:28:22.924083+00:00",
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageProject/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "LocalFont",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/TriageDerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/font-v2.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "source_manifest": "font-v2-source-sha256.json",
+  "before": {
+    "jobs": 2,
+    "documents": 0,
+    "container": "/Users/yin/Library/Developer/CoreSimulator/Devices/AE7F7B03-8F8F-4CFE-9CED-6E75A151A027/data/Containers/Data/Application/FC465FD5-F883-4920-97A0-6CEE73E036F3"
+  },
+  "App214_identical_to_main_8c265d44": true,
+  "scope": "Independent private diagnostic, not ordinary209 or additional matrix cells. No business/Pro/account injection. Real controls and native captures only."
+}

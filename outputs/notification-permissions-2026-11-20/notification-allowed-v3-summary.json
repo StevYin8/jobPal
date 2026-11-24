@@ -1,0 +1,45 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+        "deviceName": "JobPal117-VisibleQA",
+        "modelName": "iPhone 17 Pro",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 0,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "NativeNotificationAllowed"
+      }
+    }
+  ],
+  "environmentDescription": "NextActionAllowed · Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1795180430.754,
+  "passedTests": 0,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1795180373.799,
+  "statistics": [],
+  "testFailures": [
+    {
+      "failureText": "Requested adjust to value '22点' which is not one of the possible values 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 00 for the picker wheel \"21点\" PickerWheel",
+      "targetName": "JobPalUITests",
+      "testIdentifier": 1,
+      "testIdentifierString": "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff",
+      "testName": "testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()"
+    }
+  ],
+  "title": "Test - JobPal",
+  "topInsights": [],
+  "totalTestCount": 1
+}

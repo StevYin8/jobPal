@@ -1,0 +1,29 @@
+{
+  "native_runs": [
+    {
+      "version": 3,
+      "issue_count": 20,
+      "types": {
+        "Text clipped": 7,
+        "Dynamic Type font sizes are partially unsupported": 5,
+        "Contrast failed": 4,
+        "Contrast nearly passed": 4
+      }
+    },
+    {
+      "version": 4,
+      "issue_count": 16,
+      "types": {
+        "Text clipped": 7,
+        "Dynamic Type font sizes are partially unsupported": 5,
+        "Contrast failed": 4
+      }
+    }
+  ],
+  "same_test_assertions_between_v3_v4": true,
+  "issue_handler_always_false": true,
+  "resolved_header_contrast_nearly_passed": 4,
+  "all_native_cases_still_failed": true,
+  "remaining_findings": 16,
+  "scope": "Only eight section header styles changed in two product views. Remaining native findings are not dismissed or declared fixed."
+}

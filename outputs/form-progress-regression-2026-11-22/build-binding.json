@@ -1,0 +1,17 @@
+{
+  "source_revision": "f1a7f96d55e357b58bbc45985291cc1948029eb9",
+  "source_inputs_verified": 305,
+  "build_exit": 0,
+  "compiled_App_files": 48,
+  "App_bundle_changed_from_567": [
+    "en.lproj/Localizable.strings",
+    "zh-Hans.lproj/Localizable.strings"
+  ],
+  "main_App_binary_identical_to_567": true,
+  "existing_localization_values_unchanged": true,
+  "added_catalog_key": "jojo.form.progress",
+  "UI_matrix_adds_two_form_captures_per_cell": true,
+  "original_creation_and_209_4_selections_unchanged": true,
+  "Logo6_differences": [],
+  "scope": "Build only. SE largest-text single-case preflight in progress; full209 and SE4 not yet started for this source. Do not inherit567 green or replace208/1."
+}

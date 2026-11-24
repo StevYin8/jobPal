@@ -1,0 +1,42 @@
+{
+  "verified_utc": "2026-11-21T15:48:06.866187+00:00",
+  "authorized_baseline": "0593a4cb127ec8d8634220e44672ab85b653878a",
+  "feature_flags_file": "JobPal-Ios/JobPal/Services/TrackerFeatureFlags.swift",
+  "flags_byte_identical_to_authorized_baseline": true,
+  "flags_sha256": "b75f14250f49549c2e44744592236621d39746ba24b7e5a5d7ae0eae38dc4462",
+  "baseline_handoff_requirements": [
+    "Keep the actual four local shipping tabs; do not enable originally disabled AI/explore/career profile.",
+    "Preserve feature flags; do not read production backend configuration, enable CloudKit or network sync."
+  ],
+  "two_legacy_AI_test_boundaries": [
+    {
+      "test_identifier": "AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots()",
+      "current_scope": "Shipping four tabs and real local review; no AI suggestion/backend completion claim.",
+      "baseline_test_launch_flag_names": [
+        "-jobpal-ui-test-fake-result",
+        "-jobpal-ui-test-mode",
+        "-jobpal-ui-test-resume-flow",
+        "JOBPAL_UI_TEST_FAKE_RESULT",
+        "JOBPAL_UI_TEST_MODE",
+        "JOBPAL_UI_TEST_RESUME_FLOW",
+        "JOBPAL_UI_TEST_START_TAB"
+      ],
+      "current_test_sha256": "e65df49973d2e0ab9b92111f18ae499c223e2b528aa44239ffcb20a3065bb10d"
+    },
+    {
+      "test_identifier": "AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots()",
+      "current_scope": "Real local resume library/form and unavailable AI workspace boundary; no optimization/backend completion claim.",
+      "baseline_test_launch_flag_names": [
+        "-jobpal-ui-test-fake-result",
+        "-jobpal-ui-test-mode",
+        "-jobpal-ui-test-resume-flow",
+        "JOBPAL_UI_TEST_FAKE_RESULT",
+        "JOBPAL_UI_TEST_MODE",
+        "JOBPAL_UI_TEST_RESUME_FLOW",
+        "JOBPAL_UI_TEST_START_TAB"
+      ],
+      "current_test_sha256": "30d556078507c0d062a27ad5f8a46355a155c496a2ec24fbdd050f7efb8e6f9d"
+    }
+  ],
+  "scope": "Original-eight binding tracks current test IDs, not proof of unchanged legacy fake-result assertions or a real AI backend. Six local workflow cases retain their actual saved data/file/interview outcomes. Preserve the approved local shipping scope."
+}

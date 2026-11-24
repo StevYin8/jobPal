@@ -1,0 +1,14 @@
+{
+  "exit_code": 73,
+  "native_summary_available": true,
+  "native_result": {
+    "passed": 200,
+    "failed": 5,
+    "skipped": 0,
+    "total": 205
+  },
+  "genuine_observed_failures": 4,
+  "cancellation_failures": 1,
+  "complete_ordinary209": false,
+  "Xcode_finalization_error": "Result1_Test action log not finished after30seconds; Native structured summary/tree and83PNGs were still exportable. Retain native raw bundle and full log privately."
+}

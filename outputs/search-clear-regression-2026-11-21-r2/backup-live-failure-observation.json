@@ -1,0 +1,10 @@
+{
+  "observed_utc": "2026-11-21T14:12:44.301207+00:00",
+  "scope": "Live completed-case observation, not whole-run terminal. Keep the live native full run running.",
+  "test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+  "error": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift:414: error: -[JobPalUITests.LocalTrackerFlowUITests testBackupFileRoundTripRestoresDeletedRecord] : XCTAssertTrue failed",
+  "failed_before": "DOCPicker.filenameTextField never appeared within the current wait; no filename edit, export-save, deletion or restore occurred yet.",
+  "source_boundary": "DataImportExportView.swift and this export-entry test sequence unchanged from the previous passing02aa full run. Do not attribute cause to the new permission-view change or old filename replacement without native final screenshot/activity evidence.",
+  "live_result_reader": "Read-only test-details failed because running bundle has not written Info.plist. This is not evidence of a corrupt final bundle.",
+  "console": "A read-only log extraction on owned regular simulator is kept privately; DocumentManager/XPC entries alone do not establish root cause."
+}

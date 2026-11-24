@@ -1,0 +1,25 @@
+{
+  "configurations": [
+    {
+      "id": "DC6CFE6B-FCA2-4572-8CB7-3BF003DAF867",
+      "name": "VisibleAudit",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+        "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()"
+      ]
+    }
+  ],
+  "version": 1
+}

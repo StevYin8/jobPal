@@ -1,0 +1,11 @@
+{
+  "native_exit_code": 0,
+  "passed": 1,
+  "failed": 0,
+  "scope": "Tab titles checked after languagePage helper tapped the Profile tab; this does not reproduce the immediate language-switch state. Product unchanged.",
+  "savedJobs_bytes_equal": true,
+  "documents6_unchanged": true,
+  "changed_preference_keys": [
+    "SKTransactionUpdatesLastChecked"
+  ]
+}

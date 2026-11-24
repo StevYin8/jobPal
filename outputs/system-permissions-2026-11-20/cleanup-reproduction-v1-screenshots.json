@@ -1,0 +1,30 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "mail-owned-cleanup-after_0_D618A22D-A88A-4DFF-98A1-2BCD7B9FF880.png",
+    "file": "screenshots/cleanup-reproduction-v1/3BBC58B9-840F-457D-A7BE-FDD347478EA6.png",
+    "sha256": "ecc89d3ef1c302df742a4dd56152b608d26283c766ed80148438493b5f6bc5cb",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/system-permissions-2026-11-20/cleanup-reproduction-v1.xcresult"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "empty-action-dark-default_0_CBBAA81E-4740-4CED-89FA-6865C4417B39.png",
+    "file": "screenshots/cleanup-reproduction-v1/D8335A8F-162C-40CC-963C-5C4517C3384F.png",
+    "sha256": "f748922800b6818a95ce83432ccd7f212de464819d7a77cefb82879a66e70bb6",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/system-permissions-2026-11-20/cleanup-reproduction-v1.xcresult"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "empty-action-light-default_0_1F23B9CE-B110-48F6-A7A9-6A24BC897EF6.png",
+    "file": "screenshots/cleanup-reproduction-v1/588E27E1-3850-4370-8E9D-233A0BB71202.png",
+    "sha256": "65e57ed8e8034145b2dcf82321b05c623e2434e66f695864000cb3dae806bd6f",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/system-permissions-2026-11-20/cleanup-reproduction-v1.xcresult"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "mail-owned-cleanup-before_0_696842F1-7582-46FD-BA1E-0ED69F55D574.png",
+    "file": "screenshots/cleanup-reproduction-v1/E86151EA-F708-444A-8373-94F658C0A881.png",
+    "sha256": "7f155a3662fa2f7a94865280174c48bd8a62c14b28e8517b61e3d26eebc18091",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/system-permissions-2026-11-20/cleanup-reproduction-v1.xcresult"
+  }
+]

@@ -1,0 +1,78 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+      "deviceName" : "JobPal117-VisibleQA",
+      "modelName" : "iPhone 17 Pro",
+      "osBuildNumber" : "23F77",
+      "osVersion" : "26.5",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "MenuLifecycleUITests.swift:136: failed - Expected real control must be fully visible above the tab bar",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Invalid frame dimension (negative or non-finite).",
+                      "nodeType" : "Runtime Warning"
+                    }
+                  ],
+                  "duration" : "2分钟7秒",
+                  "durationInSeconds" : 127.76450502872467,
+                  "name" : "testMaximumTextCanDeleteThenOpenTallRecordMenu()",
+                  "nodeIdentifier" : "MenuLifecycleUITests/testMaximumTextCanDeleteThenOpenTallRecordMenu()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/MenuLifecycleUITests/testMaximumTextCanDeleteThenOpenTallRecordMenu",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "Invalid frame dimension (negative or non-finite).",
+                      "nodeType" : "Runtime Warning"
+                    }
+                  ],
+                  "duration" : "1分钟20秒",
+                  "durationInSeconds" : 80.12328398227692,
+                  "name" : "testResultSheetCanCancelAndReopenRepeatedlyWithoutWriting()",
+                  "nodeIdentifier" : "MenuLifecycleUITests/testResultSheetCanCancelAndReopenRepeatedlyWithoutWriting()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/MenuLifecycleUITests/testResultSheetCanCancelAndReopenRepeatedlyWithoutWriting",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "MenuLifecycleUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/MenuLifecycleUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "JobPalUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "LocalMenus",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "NativeMenus"
+    }
+  ]
+}

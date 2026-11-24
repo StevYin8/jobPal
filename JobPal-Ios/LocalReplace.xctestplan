@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "id": "3F5E9DBA-2453-4EFC-BD65-38F0849769DD",
+      "name": "NativeReadableReplacement",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "LocalRecoveryUITests/testReadableReplacementCancelKeepsExtraThenConfirmedRestoreReplacesIt()"
+      ]
+    }
+  ],
+  "version": 1
+}

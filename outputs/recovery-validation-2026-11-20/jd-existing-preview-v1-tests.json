@@ -1,0 +1,59 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "2484E5A9-FDD9-45AE-832A-7819762FFF50",
+      "deviceName": "JobPal-LocalRecovery",
+      "modelName": "iPhone 17 Pro",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "LocalJDOrderUITests.swift:100: XCTAssertTrue failed - An actual existing saved image must open its native preview",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "22秒",
+                  "durationInSeconds": 22.235355973243713,
+                  "name": "testExistingTwoImagePreviewsAreReachable()",
+                  "nodeIdentifier": "LocalJDOrderUITests/testExistingTwoImagePreviewsAreReachable()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalJDOrderUITests/testExistingTwoImagePreviewsAreReachable",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ],
+              "name": "LocalJDOrderUITests",
+              "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalJDOrderUITests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            }
+          ],
+          "name": "JobPalUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed"
+        }
+      ],
+      "name": "LocalJDPreview",
+      "nodeType": "Test Plan",
+      "result": "Failed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "NativeExistingJDPreviews"
+    }
+  ]
+}

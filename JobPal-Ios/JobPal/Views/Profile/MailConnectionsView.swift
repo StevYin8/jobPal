@@ -15,6 +15,7 @@ struct MailConnectionsView: View {
 
     var body: some View {
         List {
+            MailStorageRecoverySection()
             if !manager.connections.isEmpty {
                 if showsMailEntry {
                     Section {
@@ -33,8 +34,9 @@ struct MailConnectionsView: View {
             }
 
             Section("mail.connections.providers".localized) {
-                ForEach(MailProvider.allCases) { provider in
+                ForEach(MailProvider.allCases.filter { $0 != .localFile }) { provider in
                     providerRow(provider)
+                        .disabled(manager.hasStorageReadFailure)
                 }
             }
 
@@ -59,9 +61,11 @@ struct MailConnectionsView: View {
             Text(disconnectingConnection?.provider.isOAuth == true ? "mail.connections.disconnect.oauth.message".localized : "mail.connections.disconnect.imap.message".localized)
         }
         .alert("common.error".localized, isPresented: Binding(
-            get: { errorMessage != nil },
-            set: { if !$0 { errorMessage = nil } }
-        )) { Button("common.ok".localized) { errorMessage = nil } } message: { Text(errorMessage ?? "") }
+            get: { errorMessage != nil || manager.connectionActionError != nil },
+            set: { if !$0 { errorMessage = nil; manager.dismissConnectionActionError() } }
+        )) {
+            Button("common.ok".localized) { errorMessage = nil; manager.dismissConnectionActionError() }
+        } message: { Text(errorMessage ?? manager.connectionActionError ?? "") }
     }
 
     private func connectionRow(_ connection: MailConnection) -> some View {
@@ -91,7 +95,14 @@ struct MailConnectionsView: View {
                     set: { manager.setOutlookArchiveTracking($0, connectionID: connection.id) }
                 ))
                 .font(.subheadline)
+                .disabled(connection.lastSyncResult == .disconnecting || manager.hasStorageReadFailure)
             }
+            if connection.lastSyncResult == .disconnecting {
+                Button("mail.connections.disconnect.retry".localized) {
+                    Task { await manager.disconnect(connectionID: connection.id) }
+                }
+                .disabled(manager.isDisconnecting(connection.id) || manager.hasStorageReadFailure)
+            } else {
             HStack {
                 Button(connection.isPaused ? "mail.connections.resume".localized : "mail.connections.pause".localized) {
                     manager.setPaused(!connection.isPaused, connectionID: connection.id)
@@ -105,6 +116,8 @@ struct MailConnectionsView: View {
                 Spacer()
                 Button(role: .destructive) { disconnectingConnection = connection } label: { Image(systemName: "trash") }
                     .buttonStyle(.bordered)
+            }
+            .disabled(manager.hasStorageReadFailure)
             }
         }
         .padding(.vertical, 6)
@@ -161,17 +174,19 @@ struct MailConnectionsView: View {
     }
 
     private func syncStatus(_ connection: MailConnection) -> String {
+        if manager.isDisconnecting(connection.id) { return "mail.connections.disconnect.working".localized }
         switch connection.lastSyncResult {
         case .idle, .pausedForPaywall: return "mail.sync.idle".localized
         case .syncing: return "mail.sync.syncing".localized
         case .success: return connection.lastSyncAt.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "mail.sync.success".localized
         case .needsReauth: return "mail.sync.reauth".localized
         case .failed: return "mail.sync.failed".localized
+        case .disconnecting: return "mail.connections.disconnect.pending".localized
         }
     }
 
     private func providerIcon(_ provider: MailProvider) -> String {
-        switch provider { case .gmail: return "envelope.badge"; case .microsoft: return "envelope"; case .qq: return "q.circle"; case .netease163: return "number.circle" }
+        switch provider { case .gmail: return "envelope.badge"; case .microsoft: return "envelope"; case .qq: return "q.circle"; case .netease163: return "number.circle"; case .localFile: return "doc.text" }
     }
 }
 

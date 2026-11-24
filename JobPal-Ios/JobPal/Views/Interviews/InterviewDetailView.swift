@@ -156,15 +156,33 @@ struct InterviewDetailView: View {
             }
             Button("common.cancel".localized, role: .cancel) { }
         } message: { Text("jojo.interview.calendar.duplicate.message".localized) }
-        .confirmationDialog("jojo.interview.confirm.result".localized, isPresented: $showingResultConfirmation) {
-            ForEach([InterviewResult.pending, .success, .failure, .none], id: \.rawValue) { result in
-                Button(result.displayName, role: result == .failure ? .destructive : nil) {
-                    dataManager.recordInterviewResult(result, for: interviewID)
+        .sheet(isPresented: $showingResultConfirmation) {
+            NavigationView {
+                List {
+                    Section {
+                        ForEach([InterviewResult.pending, .success, .failure, .none], id: \.rawValue) { result in
+                            Button(result.displayName, role: result == .failure ? .destructive : nil) {
+                                dataManager.recordInterviewResult(result, for: interviewID)
+                                showingResultConfirmation = false
+                            }
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("tracker.interview.result.choice." + result.rawValue)
+                        }
+                    } footer: {
+                        Text("jojo.interview.result.effect".localized + " " + "jojo.interview.failure.effect".localized)
+                    }
+                }
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden).background(Color.background)
+                .navigationTitle("jojo.interview.confirm.result".localized)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("common.cancel".localized) { showingResultConfirmation = false }
+                            .accessibilityIdentifier("tracker.interview.result.cancel")
+                    }
                 }
             }
-            Button("common.cancel".localized, role: .cancel) { }
-        } message: {
-            Text("jojo.interview.result.effect".localized + " " + "jojo.interview.failure.effect".localized)
         }
         .confirmationDialog("jojo.interview.confirm.delete".localized, isPresented: $showingDeleteConfirmation) {
             Button("jojo.interview.delete".localized, role: .destructive) {

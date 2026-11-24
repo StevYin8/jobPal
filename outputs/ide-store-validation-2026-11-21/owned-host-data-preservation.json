@@ -1,0 +1,17 @@
+{
+  "verified_utc": "2026-11-21T08:12:36.195554+00:00",
+  "device": "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+  "baseline": "After original notification-denial test, before private StoreKit probes",
+  "core_comparison": {
+    "savedJobs": {
+      "before_sha256": "66f6b8632c220d9893bd7ff36035309bc3d882d90f678829395f907ff08a9210",
+      "after_sha256": "7409b05d322bc95bbc400b87f7dcdfc8fbc6535462765d1c6b1ae47aa3f698ef",
+      "bytes_equal": false,
+      "decoded_JSON_equal": true
+    }
+  },
+  "savedJobs": 1,
+  "only_job_has_own_QA_notification_prefix": true,
+  "Documents_before_and_after": {},
+  "scope": "Initial IDE host had no business records. Notification test created one QA job/action. Subsequent probes retained all decoded savedJobs fields, but serialization bytes differ; not claimed byte-identical. Documents remain empty. No SDK purchase reached. allTransactions API failures do not prove an empty transaction list."
+}

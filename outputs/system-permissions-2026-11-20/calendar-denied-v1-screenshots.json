@@ -1,0 +1,16 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testSystemCalendarDenialKeepsInterviewAndCanRetry()",
+    "name": "calendar-native-denial-feedback_0_15AF123D-C810-4746-B729-85ECA8A90812.png",
+    "file": "screenshots/calendar-denied-v1/34BD84F6-E7F1-4D11-B2B5-8CD2548FF2E7.png",
+    "sha256": "8d34e777bb69f85619633e75f12f005ebd7c0e84fb6e04fc326e576e2ef43da3",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/system-permissions-2026-11-20/calendar-denied-v1.xcresult"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testSystemCalendarDenialKeepsInterviewAndCanRetry()",
+    "name": "calendar-native-permission-before-denial_0_152C7E53-FFCC-412B-8B32-2B5AA9876745.png",
+    "file": "screenshots/calendar-denied-v1/5E90EF09-45B6-48B6-BAD6-4DCB56446105.png",
+    "sha256": "928b122a794dc0a21a2adf26fa627d364d0941bf76b529eff7e03a71f6170fe7",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/system-permissions-2026-11-20/calendar-denied-v1.xcresult"
+  }
+]

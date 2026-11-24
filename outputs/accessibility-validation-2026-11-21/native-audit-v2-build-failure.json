@@ -1,0 +1,5 @@
+{
+  "exit_code": 65,
+  "tests_started": false,
+  "cause": "Diagnostic CGRect formatter was renamed in the SDK; compiler rejected NSStringFromCGRect. Corrected to String(describing:) before v3. No product changes in v2/v3."
+}

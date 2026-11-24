@@ -1,0 +1,45 @@
+{
+  "production_commit": "e74734b753b4801aa897616e7da0b66e6f5738a3",
+  "core_screenshots": 132,
+  "review_method": "Viewed eight contact sheets of original XCTest PNGs and selected full-resolution images. Contact sheets are indexes; originals and hashes are retained.",
+  "reviewed_groups": [
+    "regular-dark-default",
+    "regular-dark-maximum",
+    "regular-light-default",
+    "regular-light-maximum",
+    "se-dark-default",
+    "se-dark-maximum",
+    "se-light-default",
+    "se-light-maximum"
+  ],
+  "checked": [
+    "Stage draft selection, cancellation and persistence controls",
+    "Interview day/start/end native controls remain within viewport width",
+    "Native result choices remain readable, including failure and no-result",
+    "Salary lower/upper input rows wrap vertically at maximum type",
+    "Approved envelope logo matches protected assets",
+    "Saved-only analytics do not invent applications"
+  ],
+  "findings": [
+    {
+      "status": "open",
+      "severity": "visual",
+      "screen": "SE default empty home",
+      "evidence": "screenshots/se/matrix-dark-default-home-empty.png",
+      "detail": "Lower edge of the empty-state add-record button overlaps the floating Tab. Top navigation Add is available. Adjust compact layout, then verify the actual empty-state button in both appearances.",
+      "source": "JobPal-Ios/JobPal/Views/Dashboard/DashboardView.swift:359"
+    }
+  ],
+  "accepted_all_visuals": false,
+  "voiceover_gestures_verified": false,
+  "real_device_verified": false,
+  "mail_maximum_review": {
+    "summary": "se-mail-max-v6-summary.json",
+    "passed": 3,
+    "native_images_viewed": [
+      "screenshots/se-mail-final/mail-native-file-preview.png",
+      "screenshots/se-mail-final/mail-confirm-real-job.png"
+    ],
+    "finding": "Large type wraps sender, subject, date and fields vertically; actual scrolling and sticky actions exercised."
+  }
+}

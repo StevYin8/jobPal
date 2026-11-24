@@ -1,0 +1,3 @@
+JoJo Resume QA
+Local attachment verification
+Swift and product design experience.

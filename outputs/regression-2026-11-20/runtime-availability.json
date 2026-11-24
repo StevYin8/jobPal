@@ -1,0 +1,20 @@
+{
+  "checked_utc": "2026-11-20T11:00:25.269366+00:00",
+  "xcode": "26.6 (17F113)",
+  "installed_runtime": "iOS 26.5 (23F77)",
+  "requested_runtime": "iOS 26.6",
+  "arm64_download": "CLI reported arm64Only unavailable",
+  "universal_download": "CLI reported universal unavailable",
+  "official_public_index": "https://devimages-cdn.apple.com/downloads/xcode/simulators/index2.dvtdownloadableindex",
+  "index_sha256": "04ea4e3a5121d922496ed3fa44ea0bc6dbd4932d15c9dea5b8b7d6c7bdcfd4db",
+  "index_matching_ios_26_6_entries": 0,
+  "installed_or_changed_runtime": false,
+  "scope": "Availability in installed Xcode CLI and fetched public index; not a claim of worldwide availability. StoreKit Code 3 remains unresolved.",
+  "ios_18_5_alternative": {
+    "arm64_download": "CLI reported arm64Only unavailable",
+    "universal_download": "CLI reported universal unavailable",
+    "downloaded_payloads": 0,
+    "installed_runtime": false,
+    "purpose": "Possible supported alternate environment for native StoreKit tests, not proven to resolve Code3."
+  }
+}

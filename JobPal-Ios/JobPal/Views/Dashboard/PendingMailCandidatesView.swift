@@ -13,7 +13,8 @@ struct PendingMailCandidatesView: View {
 
     var body: some View {
         List {
-            if manager.pendingCandidates.isEmpty {
+            MailStorageRecoverySection()
+            if manager.pendingCandidates.isEmpty && !manager.hasStorageReadFailure {
                 VStack(spacing: 12) {
                     Image(systemName: "tray").font(.largeTitle).foregroundColor(.secondary)
                     Text("mail.pending.empty".localized).font(.headline)
@@ -29,6 +30,7 @@ struct PendingMailCandidatesView: View {
                         Button("mail.pending.accept.safe".localized) {
                             _ = dataManager.acceptSafeMailCandidates(safeHighConfidence.map(\.id))
                         }
+                        .disabled(manager.hasStorageReadFailure)
                     }
                 }
                 ForEach(manager.pendingCandidates) { candidate in
@@ -43,15 +45,21 @@ struct PendingMailCandidatesView: View {
                             Text(candidate.suggestedPosition ?? candidate.subjectDisplay ?? "mail.pending.unknown.position".localized)
                                 .font(.subheadline)
                             if let sender = candidate.senderDisplay { Text(sender).font(.caption).foregroundColor(.secondary) }
-                            if let summary = candidate.summary { Text(summary).font(.caption).foregroundColor(.secondary).lineLimit(2) }
+                            if let summary = candidate.summary {
+                                Text(summary).font(.caption).foregroundColor(.secondary).lineLimit(2)
+                                    .accessibilityIdentifier("tracker.mail.candidate.subject." + candidate.immutableMessageID)
+                            }
                             Text(candidate.receivedAt.formatted(date: .abbreviated, time: .shortened)).font(.caption2).foregroundColor(.secondary)
                             HStack {
                                 Button("mail.pending.accept".localized) { editingCandidate = candidate }.buttonStyle(.borderedProminent)
+                                    .accessibilityIdentifier("tracker.mail.candidate.accept." + candidate.immutableMessageID)
                                 Button("mail.pending.ignore".localized) { manager.ignoreCandidate(id: candidate.id, notJobMail: false) }.buttonStyle(.bordered)
+                                    .accessibilityIdentifier("tracker.mail.candidate.ignore." + candidate.immutableMessageID)
                                 Menu {
                                     Button("mail.pending.not.job".localized, role: .destructive) { manager.ignoreCandidate(id: candidate.id, notJobMail: true) }
                                 } label: { Image(systemName: "ellipsis.circle") }
                             }
+                            .disabled(manager.hasStorageReadFailure)
                         }
                         .padding(.vertical, 4)
                     }
@@ -74,6 +82,12 @@ struct PendingMailCandidatesView: View {
             CandidateConfirmationView(candidate: candidate)
                 .environmentObject(dataManager)
         }
+        .alert("common.error".localized, isPresented: Binding(
+            get: { manager.candidateActionError != nil && editingCandidate == nil },
+            set: { if !$0 { manager.dismissCandidateActionError() } }
+        )) {
+            Button("common.ok".localized) { manager.dismissCandidateActionError() }
+        } message: { Text(manager.candidateActionError ?? "") }
     }
 
     private var emptySubtitle: String {
@@ -92,6 +106,7 @@ struct PendingMailCandidatesView: View {
 private struct CandidateConfirmationView: View {
     @EnvironmentObject private var dataManager: DataManager
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var manager = MailTrackingManager.shared
     var candidate: PendingMailCandidate
     @State private var selectedJobID: UUID?
     @State private var company: String
@@ -113,8 +128,14 @@ private struct CandidateConfirmationView: View {
                     Picker("mail.pending.type".localized, selection: $eventType) {
                         ForEach(candidateEventTypes) { Text($0.displayName).tag($0) }
                     }
-                    DatePicker("mail.pending.received".localized, selection: .constant(candidate.receivedAt))
-                        .disabled(true)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("mail.pending.received".localized)
+                            .font(.subheadline).foregroundStyle(Color.secondaryText)
+                        Text(candidate.receivedAt.formatted(date: .abbreviated, time: .shortened))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                            .accessibilityIdentifier("tracker.mail.confirm.received")
+                    }
                 }
                 Section("mail.pending.match".localized) {
                     Picker("mail.pending.application".localized, selection: $selectedJobID) {
@@ -123,9 +144,10 @@ private struct CandidateConfirmationView: View {
                             Text("\(job.companyName) · \(job.position)").tag(UUID?.some(job.id))
                         }
                     }
+                    .accessibilityIdentifier("tracker.mail.confirm.application")
                     if selectedJobID == nil {
-                        TextField("mail.pending.company".localized, text: $company)
-                        TextField("mail.pending.position".localized, text: $position)
+                        TextField("mail.pending.company".localized, text: $company).accessibilityIdentifier("tracker.mail.confirm.company")
+                        TextField("mail.pending.position".localized, text: $position).accessibilityIdentifier("tracker.mail.confirm.position")
                     }
                 }
                 if candidate.isHighRisk {
@@ -137,12 +159,19 @@ private struct CandidateConfirmationView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("common.cancel".localized) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("mail.pending.accept".localized) {
-                        if dataManager.acceptMailCandidate(candidate.id, selectedJobID: selectedJobID, company: company, position: position, eventType: eventType) { dismiss() }
+                        if dataManager.acceptMailCandidate(candidate.id, selectedJobID: selectedJobID, useSuggestedJob: false, company: company, position: position, eventType: eventType) { dismiss() }
                     }
-                    .disabled(selectedJobID == nil && (company.trimmingCharacters(in: .whitespaces).isEmpty || position.trimmingCharacters(in: .whitespaces).isEmpty))
+                    .disabled(manager.hasStorageReadFailure || (selectedJobID == nil && (company.trimmingCharacters(in: .whitespaces).isEmpty || position.trimmingCharacters(in: .whitespaces).isEmpty)))
+                    .accessibilityIdentifier("tracker.mail.confirm.save")
                 }
             }
         }
+        .alert("common.error".localized, isPresented: Binding(
+            get: { manager.candidateActionError != nil },
+            set: { if !$0 { manager.dismissCandidateActionError() } }
+        )) {
+            Button("common.ok".localized) { manager.dismissCandidateActionError() }
+        } message: { Text(manager.candidateActionError ?? "") }
     }
 
     private var candidateEventTypes: [ApplicationEventType] {
@@ -156,6 +185,8 @@ struct MailInboxView: View {
     @State private var searchText = ""
     @State private var showsSearch = false
     @State private var showsJobMailOnly = false
+    @State private var importingLocalMail = false
+    @State private var localImportResult: Bool?
 
     private var visibleMessages: [BrowsableMailMessage] {
         manager.messages.filter { item in
@@ -169,6 +200,15 @@ struct MailInboxView: View {
 
     var body: some View {
         List {
+            MailStorageRecoverySection()
+            Section {
+                Button("mail.local.import".localized) { importingLocalMail = true }
+                    .accessibilityIdentifier("tracker.mail.local.import")
+                if let localImportResult {
+                    Text((localImportResult ? "mail.local.saved" : "mail.local.duplicate").localized)
+                        .foregroundStyle(Color.secondaryText).accessibilityIdentifier("tracker.mail.local.result")
+                }
+            }
             if showsSearch {
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundColor(.secondary)
@@ -199,7 +239,7 @@ struct MailInboxView: View {
                             Spacer()
                             Text("\(manager.pendingCandidates.count)").foregroundColor(.secondary)
                         }
-                    }
+                    }.accessibilityIdentifier("tracker.mail.pending")
                 }
             }
 
@@ -209,12 +249,12 @@ struct MailInboxView: View {
                 }
             }
 
-            if visibleMessages.isEmpty {
+            if visibleMessages.isEmpty && !manager.hasStorageReadFailure {
                 VStack(spacing: 12) {
                     Image(systemName: "tray").font(.largeTitle).foregroundColor(.secondary)
                     Text(manager.isSyncing ? "mail.sync.syncing".localized : (showsJobMailOnly ? "mail.filter.job.empty" : "mail.inbox.empty").localized)
                         .font(.headline)
-                    Text(manager.connections.isEmpty ? "mail.empty.connect".localized : "mail.inbox.empty.detail".localized)
+                    Text(manager.connections.isEmpty ? "mail.local.empty".localized : "mail.inbox.empty.detail".localized)
                         .font(.subheadline).foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
                 }
@@ -249,6 +289,9 @@ struct MailInboxView: View {
         .navigationTitle("mail.tab".localized)
         .navigationBarTitleDisplayMode(.inline)
         .listStyle(.plain)
+        .sheet(isPresented: $importingLocalMail) {
+            LocalMailImportView { localImportResult = $0 }.environmentObject(dataManager)
+        }
         .refreshable { await manager.syncAll(jobs: dataManager.jobs) }
         .task { await manager.syncAll(jobs: dataManager.jobs) }
         .toolbar {
@@ -284,6 +327,10 @@ struct MailInboxView: View {
 
 private struct MailMessageDetailView: View {
     let item: BrowsableMailMessage
+    @ObservedObject private var manager = MailTrackingManager.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var deleting = false
+    @State private var deletionError = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -310,6 +357,25 @@ private struct MailMessageDetailView: View {
         }
         .navigationTitle("mail.tab".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if item.connectionID == LocalMailImport.sourceID {
+                ToolbarItem(placement: .destructiveAction) {
+                    Button("common.delete".localized, role: .destructive) { deleting = true }
+                        .accessibilityIdentifier("tracker.mail.local.delete")
+                        .disabled(manager.hasStorageReadFailure)
+                }
+            }
+        }
+        .alert("mail.local.delete.title".localized, isPresented: $deleting) {
+            Button("common.delete".localized, role: .destructive) {
+                do { try manager.removeLocalMessage(item); dismiss() }
+                catch { deletionError = true }
+            }.accessibilityIdentifier("tracker.mail.local.delete.confirm")
+            Button("common.cancel".localized, role: .cancel) { }
+        } message: { Text("mail.local.delete.detail".localized) }
+        .alert("common.error".localized, isPresented: $deletionError) {
+            Button("common.ok".localized) { }
+        } message: { Text("mail.local.delete.failed".localized) }
     }
 }
 

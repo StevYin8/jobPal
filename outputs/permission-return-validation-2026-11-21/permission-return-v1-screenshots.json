@@ -1,0 +1,38 @@
+[
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-native-original-denied-restored_0_AB2A9080-C377-45C8-92F2-1ADE624525BA.png",
+    "file": "screenshots/permission-return-v1/1CDC9ED4-EDF7-43AF-BD15-7E08CF86AA6D.png",
+    "sha256": "43fdde17e5b5f3688eb69ecc52dde8a86d7986e19160a1db5eb38670051d8891"
+  },
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-editor-after-real-grant_0_56090B7F-73E2-4FB3-A39F-D240B4CA7BA8.png",
+    "file": "screenshots/permission-return-v1/860E0703-E34C-4266-A174-03F628DED432.png",
+    "sha256": "a73210e037a39343ed19cdf7f659e7fedc12f7b05a867b10f2d59b900913f16f"
+  },
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-native-allowed-control_0_125B0C30-6A4E-45DB-8EC9-38C3028E65D7.png",
+    "file": "screenshots/permission-return-v1/FC01E5F5-22D8-47D9-BEB5-E30D16C7C1D3.png",
+    "sha256": "4656e88d2a9e04a9b6af3b7e5f34108a47f9a71326b0db6e71e82fd76a9badad"
+  },
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-native-denied-control_0_3E3F79EA-08CD-45CD-B319-6FCAA48B1120.png",
+    "file": "screenshots/permission-return-v1/7E9F0805-FDA0-471B-A8F4-007ED603C13B.png",
+    "sha256": "8695774f7c1641e9a417ae29342b5a4ef8f396fa299a5979dc99097961220121"
+  },
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-actual-settings-entry_0_A64BE439-67EF-4976-907B-23477E4E1469.png",
+    "file": "screenshots/permission-return-v1/14994755-1435-4A61-8886-930AE67C941B.png",
+    "sha256": "0a0abe7de174e3209848bc2f1f4dcf1fb80d861f3e9fde23a8d22141e5bb5639"
+  },
+  {
+    "test": "PermissionReturnUITests/testNotificationPermissionReturnRefreshesOpenEditor()",
+    "name": "permission-editor-before-settings_0_C17A1BAE-7B73-4EE5-A4C7-ECD30E160B9D.png",
+    "file": "screenshots/permission-return-v1/5DE2E1FD-B8AC-4BC6-901B-184B8F9E4DCF.png",
+    "sha256": "e2de6fc9d576ca3bbb66d253cd4352cfbe1aa7ca6396618bbb92cb25a4828dc1"
+  }
+]

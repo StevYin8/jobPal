@@ -1,0 +1,88 @@
+{
+  "source_revision": "c2764128f33569b6f322c8e90405acc82a00b907",
+  "ordinary_full": {
+    "result": "Passed",
+    "passedTests": 209,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "totalTestCount": 209
+  },
+  "unique_case_nodes": 209,
+  "original_eight": [
+    {
+      "test": "AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots()",
+      "result": "Passed"
+    },
+    {
+      "test": "AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testIntentionSavesLocallyAndDiscardKeepsSavedVersion()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testInterviewStatusArchiveRestoreAndDelete()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+      "result": "Passed"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+      "result": "Passed"
+    }
+  ],
+  "matrix_eight": [
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "result": "Passed",
+      "run": "regular-full-v2"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "result": "Passed",
+      "run": "regular-full-v2"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "result": "Passed",
+      "run": "regular-full-v2"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "result": "Passed",
+      "run": "regular-full-v2"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+      "result": "Passed",
+      "run": "se-matrix-v2"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+      "result": "Passed",
+      "run": "se-matrix-v2"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+      "result": "Passed",
+      "run": "se-matrix-v2"
+    },
+    {
+      "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+      "result": "Passed",
+      "run": "se-matrix-v2"
+    }
+  ],
+  "scope": "Completed ordinary plan and current-production matrix only. Separate paid/permission fixture plans not counted. Later private JD preview candidate is outside this source revision and requires its own verification."
+}

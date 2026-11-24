@@ -1,0 +1,50 @@
+[
+  {
+    "test": "MailReadProtectionUITests/testUnreadableMailBlocksWritesAndRetriesAfterOriginalFileReturns()",
+    "name": "mail-read-recovered-save-and-relaunch_0_7DA19687-A7EF-4DF4-95A2-321065F1A444.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1-attachments/519FE01F-62AC-42F7-A226-D275147849AA.png",
+    "sha256": "91a462097e281e1f403c64e074999861d981164bd7958c85bb90950ebd558a15",
+    "file": "screenshots/mail-read-retry-v1/519FE01F-62AC-42F7-A226-D275147849AA.png"
+  },
+  {
+    "test": "MailReadProtectionUITests/testUnreadableMailBlocksWritesAndRetriesAfterOriginalFileReturns()",
+    "name": "mail-read-original-recovered-through-retry_0_6FA1BA21-35A8-4E1B-BD29-21E2B0F2290A.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1-attachments/CBA9E870-3DD5-43C4-8DB3-B2891E9BAA37.png",
+    "sha256": "aa7eaa9559ec957f04b825d02d0d621ce9f241512570b89af8ec2bd2b59d5c19",
+    "file": "screenshots/mail-read-retry-v1/CBA9E870-3DD5-43C4-8DB3-B2891E9BAA37.png"
+  },
+  {
+    "test": "MailReadProtectionUITests/testUnreadableMailBlocksWritesAndRetriesAfterOriginalFileReturns()",
+    "name": "mail-read-awaiting-original-file_0_AC49BD40-CF75-4F5F-A3CC-8E8E390AA8D7.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1-attachments/47C8A145-41D7-4C72-BB2D-7CD7737BBDAB.png",
+    "sha256": "6e6ef5d30fd0238bc772edafda4e4525831de40a1d5c6d2cd22e3ec15ff26534",
+    "file": "screenshots/mail-read-retry-v1/47C8A145-41D7-4C72-BB2D-7CD7737BBDAB.png"
+  },
+  {
+    "test": "MailReadProtectionUITests/testUnreadableMailBlocksWritesAndRetriesAfterOriginalFileReturns()",
+    "name": "mail-read-connection-controls-disabled_0_2033E669-E956-4842-8515-E4C9186B4EBD.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1-attachments/3E73C548-1ED8-44AC-A3F5-D416B75A3DAC.png",
+    "sha256": "5171b9c81d1339d2b2649066c1306d12e440072d1d74c5db0dd4f061f14bc064",
+    "file": "screenshots/mail-read-retry-v1/3E73C548-1ED8-44AC-A3F5-D416B75A3DAC.png"
+  },
+  {
+    "test": "MailReadProtectionUITests/testUnreadableMailBlocksWritesAndRetriesAfterOriginalFileReturns()",
+    "name": "mail-read-valid-preview-save-disabled_0_5C56E219-EC9E-4066-8D25-F9F5CC26652D.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1-attachments/6BDF82F9-2EDA-4B3A-A8E8-C43CAAB355CD.png",
+    "sha256": "bcdf68f967c21f9bf68d471d805d4190a46bee2c3321177e69b04c501cf4c4e6",
+    "file": "screenshots/mail-read-retry-v1/6BDF82F9-2EDA-4B3A-A8E8-C43CAAB355CD.png"
+  },
+  {
+    "test": "MailReadProtectionUITests/testUnreadableMailBlocksWritesAndRetriesAfterOriginalFileReturns()",
+    "name": "mail-read-unreadable-preserved-inbox_0_94FC168A-B67F-4D81-A9FD-C0A1736B2802.png",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/mail-read-retry-v1-attachments/6BDC35C9-8224-4354-B77A-58A4314FA900.png",
+    "sha256": "ba3af9af35e585343bd3ae4ae1cb5b005dd32b8eea55afbcf39563f35cafb042",
+    "file": "screenshots/mail-read-retry-v1/6BDC35C9-8224-4354-B77A-58A4314FA900.png"
+  }
+]

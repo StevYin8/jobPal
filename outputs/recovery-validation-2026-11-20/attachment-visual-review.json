@@ -1,0 +1,26 @@
+{
+  "method": "Manually viewed four unmodified native PNGs.",
+  "checked": [
+    {
+      "file": "screenshots/resume-missing-v1/88E4837E-4CD9-4433-9469-501DBDB1E4C8.png",
+      "sha256": "bd591c958c6af55065ad790a9a10896a993ce1d0953d848c9ef49b8ead361352",
+      "observation": "Missing attachment clearly explains that the record remains and offers a real file replacement."
+    },
+    {
+      "file": "screenshots/resume-missing-v1/C91A9C71-6FDF-4FBA-B88E-B58CCFA3888D.png",
+      "sha256": "79e37c50e6b21740bf10ae796263708aab7e25d868408e7e4b836ad38e39ae26",
+      "observation": "Actual invalid PDF error is readable; Save remains disabled behind it."
+    },
+    {
+      "file": "screenshots/resume-missing-v1/60BC61D7-5275-45FE-B42B-C624B054C095.png",
+      "sha256": "e31ba2331c37b91101ed2ef79b4c8a600b5ed183bc4a62df5ce1c6cab4b96b76",
+      "observation": "Real replacement text wraps at maximum accessibility size; Done/export/replace remain visible."
+    },
+    {
+      "file": "screenshots/jd-existing-preview-v2/BD807327-9004-457D-ABEF-5A72F06CEE8A.png",
+      "sha256": "5d7af98341f1264c3c66c531ff4cfa01a519239f3d07ee5948236432e9cf6edb",
+      "observation": "Existing second JD image actually renders in preview and Done is visible."
+    }
+  ],
+  "limits": "Selected regular-device frames only; no all-frame, SE, real-device or full VoiceOver certification."
+}

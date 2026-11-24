@@ -1,0 +1,11 @@
+{
+  "before_jobs": 2,
+  "after_jobs": 2,
+  "all_job_fields_equal": true,
+  "before_documents": 0,
+  "after_documents": 0,
+  "documents_equal": true,
+  "main_inputs_unchanged": 305,
+  "private_inputs_unchanged": 320,
+  "permission_restore": "Read actual native teardown evidence; not inferred from process exit."
+}

@@ -1,0 +1,8 @@
+{
+  "JobPal-Ios/JobPal/Services/CustomWorkflowManager.swift": "3c91bee574a400dd3cc91a0b97877528f7eb494704f0a4f6de31e79099ab4d9a",
+  "JobPal-Ios/JobPal/Services/LocalJobEditor.swift": "1747c926104dbb80b2f040dafb98a5b47653f7b1ff32ee1408c7bc372edee6bc",
+  "JobPal-Ios/JobPal/Views/Profile/WorkflowManagementView.swift": "acd2db109e3e7aa77f7eaa5928b16d458812d658c1879ce87e12b0eafac6b383",
+  "JobPal-Ios/JobPal/en.lproj/Localizable.strings": "ae56103658346b5e6f32587c17ca2d2440150a88a04fb05edf8151f2d3fb3e19",
+  "JobPal-Ios/JobPal/zh-Hans.lproj/Localizable.strings": "5dc18fbe23678b4ef47adf97f2bd9249605b603725c999015dee0654406f033f",
+  "JobPal-Ios/JobPalTests/WorkflowRecoveryTests.swift": "56b9b4c7217086c303109d80b75b3d4351bd7d8eaf9adce5fd086cbb5b8ec5e7"
+}

@@ -1,0 +1,45 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "F51A9406-86A2-4346-BADC-9B32E94480FD",
+        "deviceName": "JobPal117-VisibleSE",
+        "modelName": "iPhone SE (3rd generation)",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 4,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Default"
+      }
+    }
+  ],
+  "environmentDescription": "Regression · Built with macOS 26.3.1",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1795168998.26,
+  "passedTests": 4,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1795168546.854,
+  "statistics": [],
+  "testFailures": [
+    {
+      "failureText": "XCTAssertNotNil failed",
+      "targetName": "JobPalUITests",
+      "testIdentifier": 4,
+      "testIdentifierString": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+      "testIdentifierURL": "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob",
+      "testName": "testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()"
+    }
+  ],
+  "title": "Test - JobPal",
+  "topInsights": [],
+  "totalTestCount": 5
+}

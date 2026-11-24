@@ -1,0 +1,11 @@
+{
+  "native_result": "1/0/0",
+  "actual_documents": [
+    "subscription",
+    "terms",
+    "privacy"
+  ],
+  "expected_document_headings_loaded_in_native_Safari": true,
+  "all_preexisting_jobs_resumes_interviews_workflows_and_document_bytes_equal": true,
+  "scope": "Default-size real upgrade gate,three actual legal-link taps,native Safari content checks,app return and close; no purchase or account state injected."
+}

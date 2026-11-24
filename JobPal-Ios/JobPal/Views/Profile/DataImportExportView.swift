@@ -6,9 +6,7 @@ import UniformTypeIdentifiers
 struct DataImportExportView: View {
     @EnvironmentObject private var dataManager: DataManager
     @State private var showingImporter = false
-    @State private var showingExporter = false
-    @State private var document = LocalBackupDocument(data: Data())
-    @State private var exportName = "JobPal_Backup"
+    @State private var exporting: LocalFileExport?
     @State private var preview: LocalBackupPreview?
     @State private var message: String?
     @State private var pendingMessage: String?
@@ -65,12 +63,11 @@ struct DataImportExportView: View {
             case .failure(let error): if !isCancellation(error) { message = error.localizedDescription }
             }
         }
-        .fileExporter(isPresented: $showingExporter, document: document, contentType: .json, defaultFilename: exportName) { result in
-            switch result {
-            case .success: message = "jojo.backup.export.saved".localized
-            case .failure(let error): if !isCancellation(error) { message = error.localizedDescription }
+        .background(LocalFileExporter(export: $exporting) { destination in
+            if let destination {
+                message = "jojo.backup.export.saved".localized + "\n" + destination.lastPathComponent
             }
-        }
+        }.frame(width: 0, height: 0))
         .sheet(item: $preview, onDismiss: {
             if let pendingMessage { message = pendingMessage; self.pendingMessage = nil }
         }) { preview in
@@ -93,14 +90,16 @@ struct DataImportExportView: View {
     }
 
     private func export(raw: Bool) {
+        guard !busy, exporting == nil else { return }
         busy = true
         Task { @MainActor in
             await Task.yield()
             defer { busy = false }
             do {
-                document = LocalBackupDocument(data: try (raw ? service.rawRecoveryData() : service.exportData()))
-                exportName = (raw ? "JobPal_Recovery_" : "JobPal_Backup_") + Date().formatted(.iso8601.year().month().day().dateSeparator(.dash))
-                showingExporter = true
+                let data = try (raw ? service.rawRecoveryData() : service.exportData())
+                let timestamp = Date().formatted(.iso8601.year().month().day().dateSeparator(.dash).time(includingFractionalSeconds: false).timeSeparator(.omitted))
+                let name = (raw ? "JobPal_Recovery_" : "JobPal_Backup_") + timestamp
+                exporting = try LocalFileExport(data: data, name: name, type: .json)
             } catch { message = error.localizedDescription }
         }
     }
@@ -194,12 +193,4 @@ private struct BackupRestoreReview: View {
             catch { errorMessage = error.localizedDescription }
         }
     }
-}
-
-struct LocalBackupDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
-    var data: Data
-    init(data: Data) { self.data = data }
-    init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
 }

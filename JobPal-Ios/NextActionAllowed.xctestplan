@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "id": "CAA54C6F-2B00-4E5C-BC67-1D467CC8139D",
+      "name": "NativeNotificationAllowed",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:JobPal.xcodeproj",
+        "identifier": "EA276E612DACEF15008A8EF2",
+        "name": "JobPalUITests"
+      },
+      "selectedTests": [
+        "NextActionSystemUITests/testAuthorizedReminderIsDeliveredByTheSystemAndCanBeTurnedOff()"
+      ]
+    }
+  ],
+  "version": 1
+}

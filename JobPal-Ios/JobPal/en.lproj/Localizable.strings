@@ -599,22 +599,22 @@
 /* About Us */
 "about.title" = "About Us";
 "about.version" = "Version %@ (%@)";
-"about.description.1" = "JobPal is an AI-powered all-in-one career path planning platform. We not only help you manage your job search process, but also provide comprehensive support for your career development through intelligent AI technology.";
-"about.description.2" = "From job matching, resume optimization, interview preparation to offer negotiation, AI assistant accompanies you throughout the journey, making job hunting no longer confusing.";
-"about.description.3" = "Our mission is to simplify the job search process with AI, so that every job seeker can efficiently find their ideal job opportunity and start an exciting career journey.";
+"about.description.1" = "JobPal is your local job search companion. Organize opportunities, update stages and prepare for interviews without signing in.";
+"about.description.2" = "Keep job details, next actions, interview feedback and resume attachments together to review your actual progress.";
+"about.description.3" = "This version does not provide AI advice, smart matching or automatic cross-platform sync. Keep a copy with Backup & Restore.";
 "about.features.title" = "Key Features";
 "about.feature.ai" = "AI Smart Assistant";
 "about.feature.ai.desc" = "Multi-role AI advisor, providing professional job search advice";
 "about.feature.jd.match" = "JD Smart Matching";
 "about.feature.jd.match.desc" = "AI parses job requirements, precise matching analysis";
 "about.feature.job.tracking" = "Job Tracking";
-"about.feature.job.tracking.desc" = "Easily manage all applied positions";
+"about.feature.job.tracking.desc" = "Select a stage, save progress and keep its history";
 "about.feature.interview" = "Interview Management";
-"about.feature.interview.desc" = "Record interview schedules and set reminders";
+"about.feature.interview.desc" = "Record schedules, reschedules, results and feedback";
 "about.feature.analytics" = "Data Visualization";
-"about.feature.analytics.desc" = "Intuitively display job search progress and trends";
+"about.feature.analytics.desc" = "Review recorded activity, upcoming actions and stage distribution";
 "about.feature.resume" = "Resume Management";
-"about.feature.resume.desc" = "Easily switch between multiple resume versions";
+"about.feature.resume.desc" = "Import, preview, replace, link and export local files";
 "about.feature.cross.platform" = "Cross-Platform Data Sync";
 "about.feature.cross.platform.desc" = "iOS and HarmonyOS data fully interoperable";
 "about.contact.title" = "Contact Us";
@@ -1838,8 +1838,8 @@
 "mail.connections.free.preview" = "Free includes one 30-day preview with up to 10 candidates. Pro adds continuous incremental sync and up to three accounts.";
 "mail.connections.disconnect.title" = "Disconnect mailbox?";
 "mail.connections.disconnect" = "Disconnect";
-"mail.connections.disconnect.oauth.message" = "Local credentials, cursors, and pending candidates are deleted immediately. JobPal will also attempt provider revocation. Confirmed events remain.";
-"mail.connections.disconnect.imap.message" = "The local authorization code, cursors, and pending candidates are deleted immediately. Revoke the JobPal code in your provider settings as well.";
+"mail.connections.disconnect.oauth.message" = "Local credentials, cursors, and pending candidates will be removed. Provider authorization may remain active; revoke it in your mailbox account settings. Confirmed events remain.";
+"mail.connections.disconnect.imap.message" = "The local authorization code, cursors, and pending candidates will be removed. Revoke the JobPal code in your provider settings as well.";
 "mail.connections.resume" = "Resume";
 "mail.connections.pause" = "Pause";
 "mail.connections.sync.now" = "Sync now";
@@ -1925,6 +1925,8 @@
 "jojo.home.title" = "My job search";
 "jojo.empty.title" = "Start with your first record";
 "jojo.empty.message" = "Save a company, a role and your next step. JoJo is here to help you keep moving.";
+"jojo.empty.archived.title" = "No active applications";
+"jojo.empty.archived.message" = "Add a new record or view past applications in Profile → Job Archive.";
 "jojo.add.record" = "Add job record";
 "jojo.companion.title" = "Your next step starts here";
 "jojo.companion.message" = "Keep track of opportunities and prepare one step at a time.";
@@ -1970,7 +1972,7 @@
 "jojo.interview.delete" = "Delete this interview";
 "jojo.interview.removed" = "This interview no longer exists.";
 "jojo.interview.confirm.result" = "Update this interview result?";
-"jojo.interview.failure.effect" = "The interview will be marked unsuccessful and the application rejected. Withdrawn applications stay withdrawn.";
+"jojo.interview.failure.effect" = "If you choose Failure, the interview will be marked unsuccessful and the application rejected. Withdrawn applications stay withdrawn.";
 "jojo.interview.result.effect" = "The interview will be marked completed and the selected result saved.";
 "jojo.interview.confirm.delete" = "This interview cannot be restored after deletion. Delete it?";
 "jojo.interview.calendar.saved" = "Saved to the system calendar.";
@@ -2074,6 +2076,10 @@
 
 "jojo.next.reminder.settings" = "Open Settings";
 
+"jojo.next.reminder.settings.path" = "In Settings, go to Apps → JobPal → Notifications and turn on Allow Notifications.";
+
+"jojo.next.reminder.settings.failed" = "Couldn’t open Settings. Go to Settings → Apps → JobPal → Notifications and turn on Allow Notifications.";
+
 "jojo.next.local" = "Reminders are optional. Completing or deleting an action cancels its reminders.";
 
 "jojo.next.delete" = "Delete next step";
@@ -2092,7 +2098,7 @@
 
 "jojo.backup.attachments" = "Attachment files";
 
-"jojo.backup.scope" = "Backups include applications, interviews, resume files, role images, your profile, custom workflows, and existing history. Email passwords, login credentials, and system calendars are excluded.";
+"jojo.backup.scope" = "Backups include applications, interviews, resume files, role images, your profile, custom workflows, and existing history. Original emails, pending email updates, email connection settings, email passwords, login credentials, and system calendars are excluded.";
 
 "jojo.backup.export" = "Export full backup";
 
@@ -2200,6 +2206,7 @@
 "jojo.form.error.workflow" = "This workflow or stage is unavailable. Select a valid stage or switch to the built-in workflow.";
 "jojo.form.error.resume" = "The linked resume no longer exists. Select a resume or remove the link.";
 "jojo.form.required.help" = "Company and position are required. You can add other details later.";
+"jojo.form.progress" = "Application progress";
 "jojo.form.role.info" = "Role details";
 "jojo.form.resume" = "Linked resume";
 "jojo.form.resume.none" = "None";
@@ -2231,3 +2238,146 @@
 "jojo.form.workflow.select.stage" = "Select a stage";
 "jojo.form.date.include" = "Add an application date";
 "jojo.form.date.help" = "Leave this off when the application date is unknown. It will not be replaced with today.";
+
+"about.feature.local.backup" = "Local Backup & Restore";
+
+"about.feature.local.backup.desc" = "Export a backup file and confirm before restoring local records";
+
+"mail.pending.save.failed" = "This action could not be saved. The pending email is retained. Dismiss this message and retry; if it fails again, check available device storage.";
+
+"mail.pending.job.unavailable" = "The linked job was archived or removed. Cancel and select an active job.";
+
+"mail.pending.capacity" = "The active job limit has been reached. Archive an old job or link this email to an existing job.";
+
+"mail.local.source" = "Local email";
+
+"mail.local.import" = "Import email";
+
+"mail.local.explanation" = "Choose an .eml file or paste raw email including From, Date and Subject headers. Parsing stays on this device. Saving queues it for your confirmation; it does not send email or update jobs.";
+
+"mail.local.file" = "Choose email file (.eml)";
+
+"mail.local.paste" = "Paste raw email";
+
+"mail.local.preview" = "Preview email";
+
+"mail.local.preview.shortened" = "Preview shows the first 40,000 characters. The message body remains available in email details after saving.";
+
+"mail.local.save" = "Save for review";
+
+"mail.local.discard" = "Discard this import";
+
+"mail.local.saved" = "Email saved on this device. Review any pending item to update a job.";
+
+"mail.local.duplicate" = "This email is already saved or handled. No duplicate pending item was added.";
+
+"mail.local.empty" = "Import a local email or connect a mailbox in settings.";
+
+"mail.local.error.tooLarge" = "Email exceeds 5 MB. Choose a smaller .eml file.";
+
+"mail.local.error.invalid" = "Unrecognized raw email. Choose an .eml file with a From header and a blank line between headers and body.";
+
+"mail.local.error.missingDate" = "The email has no valid Date header and was not imported. Restore the original email date and retry; the current time will not be substituted.";
+
+"mail.local.error.unreadable" = "Cannot read this file. Download it in Files or select it again.";
+
+"mail.local.error.save" = "Import did not finish. Any saved email remains readable; retry this import to finish adding it for review.";
+
+"mail.local.delete.title" = "Remove local email?";
+
+"mail.local.delete.detail" = "Removes the local message and pending item. Confirmed jobs and history are kept. Nothing is deleted from your mailbox.";
+
+"mail.local.delete.failed" = "The message could not be removed. Confirmed jobs and history are kept. The pending item may already be cleared; retry removal.";
+
+/* Local storage and external link recovery */
+"mail.storage.unavailable" = "Local mail data is temporarily unavailable. Retry; existing files are retained.";
+"mail.storage.read.failed" = "Some local mail data could not be read. Import, sync and changes are paused to preserve the original files. Unlock the device or restore the files, then retry reading.";
+"mail.storage.retry" = "Retry reading local mail";
+"mail.connections.save.failed" = "The setting was not saved. The previous setting remains in use. Check local storage and retry.";
+"mail.connections.disconnect.incomplete" = "Disconnection is incomplete and this account is paused. Some local cache may already be removed; confirmed jobs and history are retained. Choose Continue disconnecting to finish cleanup.";
+"mail.connections.disconnect.pending" = "Disconnection incomplete · paused";
+"mail.connections.disconnect.retry" = "Continue disconnecting";
+"about.link.failed.title" = "Unable to open link";
+"about.link.failed.message" = "Copy the link to open it in a browser, or try again later.";
+"about.link.copy" = "Copy link";
+
+"mail.connections.disconnect.working" = "Disconnecting…";
+
+// Workflow recovery and draft actions
+"workflow.error.read" = "Local workflows could not be read. Original data is preserved. Retry, or export the original data in Backup and Restore before recovery.";
+"workflow.error.changed" = "This workflow was changed or deleted elsewhere. Your draft is preserved. Close and reopen the latest workflow before editing.";
+"workflow.error.invalid" = "Enter a workflow name and at least one named stage. Stage identifiers must be unique.";
+"workflow.error.save" = "The workflow could not be saved. Original settings and your draft are preserved. Try again.";
+"workflow.retry" = "Retry reading workflows";
+"workflow.add" = "Add workflow";
+"workflow.delete.title" = "Delete this workflow?";
+"workflow.delete.message" = "Linked jobs will use built-in workflows. Their current stages, interviews, attachments and history will be preserved.";
+"workflow.discard.title" = "Discard unsaved workflow changes?";
+"workflow.discard.action" = "Discard changes";
+
+// Membership store feedback
+"billing.loading" = "Loading store products…";
+"billing.products.unavailable" = "No products are currently available from the store. Try again later.";
+"billing.products.failed" = "Store products could not be loaded. Check your connection and try again.";
+"billing.product.unavailable" = "Currently unavailable";
+"billing.retry" = "Retry loading products";
+"billing.features" = "Pro adds record capacity and custom workflows. Local backup is free. AI generation and automatic cloud sync are not available in this version.";
+"billing.free.limits" = "Free: %d active jobs, %d interviews per job, %d resume.";
+"billing.membership.active" = "Membership is active. Restore purchases to recheck store entitlements.";
+"billing.purchase.explanation" = "Prices and periods come from current store products. Confirm purchases in the system sheet. A lifetime purchase does not automatically refund or cancel an existing subscription; check it in system subscription management.";
+"billing.purchase.confirmed" = "The store transaction was confirmed. Entitlements follow the latest store records; use Restore Purchases to recheck.";
+"billing.purchase.pending" = "The purchase is awaiting approval or processing. New entitlements are not confirmed yet. Check again later.";
+"billing.restore.active" = "Current active store membership was restored.";
+"billing.manage" = "Open system subscription management";
+"billing.manage.unavailable" = "Subscription management could not be opened. Try again or view subscriptions in system settings.";
+"billing.redeem.account" = "A redemption code requires an existing signed-in account. This local version does not provide sign-in. Existing account entitlements are preserved; contact your redemption provider for help.";
+"billing.period.days" = "Every %d day(s)";
+"billing.period.weeks" = "Every %d week(s)";
+"billing.period.months" = "Every %d month(s)";
+"billing.period.years" = "Every %d year(s)";
+"billing.period.store" = "Period as confirmed by the store";
+"billing.verification.failed" = "Store entitlements could not be verified. Previously verified records were retained. Try restoring purchases again.";
+"billing.lifetime.active" = "Lifetime membership is active. No additional purchase is needed.";
+"billing.expiration" = "Current entitlement expires";
+
+"jojo.next.reminder.failed" = "Your action is saved, but one or more reminders could not be scheduled. Check notification permissions and edit the action to retry.";
+
+"review.title" = "Job search review";
+"review.period" = "Period";
+"dashboard.filter.status" = "Application status";
+"review.period.week" = "Last 7 days";
+"review.period.month" = "Last 30 days";
+"review.period.all" = "All time";
+"review.empty.title" = "Start with your first record";
+"review.empty.message" = "Save opportunities offline, then return to review your progress.";
+"review.empty.add" = "Add a job record";
+"review.history.insufficient" = "There is not enough history yet. Only dated activity is counted.";
+"review.activity.title" = "Period activity · unique jobs, including archives";
+"review.activity.applied" = "Applications recorded";
+"review.activity.interview" = "Entered interviews";
+"review.activity.offer" = "Offers received";
+"review.activity.explanation" = "Uses application dates and recorded stage events. Older records without reliable dates are excluded. Conversion rates are not estimated from insufficient history.";
+"review.applications.title" = "Applications by day · unique jobs, including archives";
+"review.applications.empty" = "No reliably dated application activity yet";
+"review.applications.explanation" = "Only dates with recorded applications appear. A job with applications on different days can appear on each day, so daily counts may exceed the period’s unique job count.";
+"review.interviews.title" = "Interview entry by day · unique jobs, including archives";
+"review.interviews.empty" = "No reliably dated interview stage entries yet";
+"review.interviews.explanation" = "Counts jobs that entered an interview stage. Scheduling does not mean attendance, and rescheduling does not create another entry.";
+"review.next.title" = "Next steps · overdue and next 7 days";
+"review.next.empty" = "No pending deadlines or interviews";
+"review.next.detail" = "Open details to complete an action, reschedule or view an interview";
+"review.distribution.title" = "Opportunity stages · current unarchived records";
+"review.revisit.title" = "Worth revisiting · unarchived";
+"review.revisit.days" = "Days without an update";
+"review.revisit.fortnight" = "14 days";
+"review.revisit.month" = "30 days";
+"review.revisit.stale" = "No recent update";
+"review.revisit.feedback" = "Completed interviews without feedback";
+"review.revisit.explanation" = "No update does not mean rejection. Open details to review interviews and notes.";
+"review.list.empty" = "No records match this measure";
+"review.archived" = "Archived";
+"review.all.history" = "All recorded history through %@";
+"review.saved.hint" = "Saved: %ld. Record applications to start reviewing progress.";
+"review.records.count" = "Records: %ld";
+
+"dashboard.search.clear" = "Clear search";

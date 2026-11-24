@@ -1,0 +1,31 @@
+{
+  "native_pngs": 3,
+  "manually_reviewed": 3,
+  "scope": "Deadline editor, actual system permission prompt, denied action retained. Does not show target Settings toggle or add to eight-cell matrix count.",
+  "files": [
+    {
+      "file": "screenshots/notification-denial-action-retained.png",
+      "sha256": "532586f9898638a13894dbdc0e40d57d9e16c66260a19a47871815f39a530d4a",
+      "native_attachment": "22A3F901-32D7-449E-9A90-3FED0A1BA69F.png",
+      "test": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+      "actual_manual_review": true,
+      "timestamp": 1795245762.927
+    },
+    {
+      "file": "screenshots/notification-native-permission-before-denial.png",
+      "sha256": "c79f7b54ba0bc34b10cbae6a3ec7a1b088e0bb8c05b5d9b05b620d7180d4d0b6",
+      "native_attachment": "FFDF26EF-9A5B-4ADE-B42C-5BAB621EAFC0.png",
+      "test": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+      "actual_manual_review": true,
+      "timestamp": 1795245760.574
+    },
+    {
+      "file": "screenshots/notification-editor-future-deadline.png",
+      "sha256": "c58ea6d05669839be11127b024b69587bb9cf3c2bd1ecd2b15be5f95da5a5b98",
+      "native_attachment": "90543408-9D93-4C34-9DDF-CA1CE3E8A6A4.png",
+      "test": "NextActionSystemUITests/testDeniedReminderKeepsActionAndOpensSettings()",
+      "actual_manual_review": true,
+      "timestamp": 1795245751.467
+    }
+  ]
+}

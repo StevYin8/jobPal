@@ -1,0 +1,11 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-received-2",
+    "source": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-review-2026-11-20/review-regular-v7-attachments/D479551E-89A1-4A53-B3DF-78C2B9ECCE54.png",
+    "sha256": "1d5a258c14e7eadbfc2be0bb966a903d21b74eed28e2cd223ec895f0fb7c69ba",
+    "device": "regular",
+    "bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/goal-review-2026-11-20/review-regular-v7.xcresult",
+    "file": "screenshots/regular/review-regular-v7/review-maximum-received-2-D479551E.png"
+  }
+]

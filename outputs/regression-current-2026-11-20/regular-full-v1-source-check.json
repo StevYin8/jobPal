@@ -1,0 +1,26 @@
+{
+  "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+  "build_receipt": ".local/review-language-2026-11-20/build-v1-process.json",
+  "compiled_source_files_checked": 278,
+  "all_production_hashes_match": false,
+  "frozen_production_matches_immutable_compiled_revision": true,
+  "working_production_assets_changed_after_launch": [
+    "JobPal-Ios/JobPal/Views/Profile/NotificationSettingsView.swift"
+  ],
+  "frozen_tests_match_immutable_compiled_revision": true,
+  "working_test_assets_changed_after_launch": [
+    "JobPal-Ios/JobPal.xcodeproj/xcshareddata/xcschemes/JobPal.xcscheme",
+    "JobPal-Ios/JobPal/Views/Profile/NotificationSettingsView.swift",
+    "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift",
+    "JobPal-Ios/Regression.xctestplan"
+  ],
+  "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/regular-full-v1.xcresult",
+  "working_test_assets_added_after_launch": [
+    "JobPal-Ios/JobPalTests/SystemSettingsRouteTests.swift",
+    "JobPal-Ios/JobPalUITests/NextActionSystemUITests.swift",
+    "JobPal-Ios/NextActionDenied.xctestplan",
+    "JobPal-Ios/SystemCalendarAllowed.xctestplan",
+    "JobPal-Ios/SystemCalendarDenied.xctestplan"
+  ],
+  "scope": "Frozen 726d514 run only. Later settings-URL crash fix is not covered. Compiled Regression plan excludes four StoreKit cases. Native permission tests were added after launch and use separate builds/plans; neither transactions nor permissions are covered by this run."
+}

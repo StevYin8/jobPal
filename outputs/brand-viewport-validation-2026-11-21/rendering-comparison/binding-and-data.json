@@ -1,0 +1,7 @@
+{
+  "main305_unchanged": true,
+  "QA_fields_preserved": true,
+  "document_hashes_equal": true,
+  "candidate_not_promoted": true,
+  "scope": "Private one-line renderingMode(.original) hypothesis only. Original native PNG pixel evidence already disproves missing artwork; no product fix claimed. Native tests check frame/existence, not image pixels."
+}

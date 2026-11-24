@@ -1,0 +1,11 @@
+{
+  "JobPal-Ios/JobPalUITests/NextActionSystemUITests.swift": "932fc1fca754d57468bc9129c9b0f94b9b890b5695f1ac694abc2387fb54da67",
+  "JobPal-Ios/Regression.xctestplan": "fe001f56e9ca49ed53fe9983f9e54331433a4d3a2c7552bf9558d51fc1c1ae4e",
+  "JobPal-Ios/JobPal.xcodeproj/xcshareddata/xcschemes/JobPal.xcscheme": "812097cc48f965d49577aa46a16ec15a9769c80fb38b775071ed740f1db4ff77",
+  "JobPal-Ios/NextActionDenied.xctestplan": "9e3864e0f431fd18d6e10d6293f78566945a5f357b4324ab712dac2ba8b1b853",
+  "JobPal-Ios/JobPal/Views/Profile/NotificationSettingsView.swift": "e9e8c8acec5b3adb002c2fce89e37f39c97924daa3d803ca6f23022755b7c146",
+  "JobPal-Ios/JobPalTests/SystemSettingsRouteTests.swift": "b8a39ddd4b058232c32beabd217e3f09a983b7a9dc4d1f6552339b36289c8465",
+  "JobPal-Ios/JobPal/Views/Dashboard/JobDetailView.swift": "9a0dca71d576ba7999174d5257d4bd8dd2f1ca7751ec55c0f86099010ba4f82b",
+  "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift": "9367d4fd7391e5a779155d5240e17e85460ff9edd7d59bc144b394ea057859a2",
+  "JobPal-Ios/SystemCalendarAllowed.xctestplan": "ace01db6c8064019e9fdfc79d673120d51181ca632f5ea7119e60c1363b9e446"
+}

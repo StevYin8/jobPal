@@ -1,0 +1,142 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+      "deviceName" : "JobPal Local Store iOS26.4",
+      "modelName" : "iPhone 17 Pro",
+      "osBuildNumber" : "23E244",
+      "osVersion" : "26.4",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "Contrast failed",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Contrast failed",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are partially unsupported",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are partially unsupported",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are partially unsupported",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are partially unsupported",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Text clipped",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Text clipped",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Text clipped",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Text clipped",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "17秒",
+                  "durationInSeconds" : 17.65010905265808,
+                  "name" : "testProfileLowerViewportNativeAudit()",
+                  "nodeIdentifier" : "AccessibilityViewportUITests/testProfileLowerViewportNativeAudit()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/AccessibilityViewportUITests/testProfileLowerViewportNativeAudit",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "AccessibilityViewportUITests.swift:85: failed - Target text must be completely visible before measurement or audit",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are partially unsupported",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are partially unsupported",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are partially unsupported",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are partially unsupported",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are partially unsupported",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are unsupported",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are partially unsupported",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "Dynamic Type font sizes are partially unsupported",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "1分钟2秒",
+                  "durationInSeconds" : 62.21871900558472,
+                  "name" : "testReviewLowerViewportNativeAudit()",
+                  "nodeIdentifier" : "AccessibilityViewportUITests/testReviewLowerViewportNativeAudit()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/AccessibilityViewportUITests/testReviewLowerViewportNativeAudit",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "AccessibilityViewportUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/AccessibilityViewportUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "JobPalUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "VisibleAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "VisibleAudit"
+    }
+  ]
+}

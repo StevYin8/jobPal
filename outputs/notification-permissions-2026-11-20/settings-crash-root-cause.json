@@ -1,0 +1,47 @@
+{
+  "destination_runtime": "iOS 26.5",
+  "host_os": "macOS 26.3.1 (25D771280a)",
+  "native_crash_file": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/notification-denied-v2-attachments/CE1CB2DB-1B56-42C9-87AD-450B47E7DA07.ips",
+  "native_crash_sha256": "28d1947de528e79480b71a5418f0c529e12ad6ea630c815f9d48fd52541dc7d7",
+  "exception": {
+    "codes": "0x0000000000000002, 0x000000016a7b7ff0",
+    "message": "Thread stack size exceeded due to excessive recursion",
+    "rawCodes": [
+      2,
+      6081445872
+    ],
+    "type": "EXC_BAD_ACCESS",
+    "signal": "SIGSEGV",
+    "subtype": "KERN_PROTECTION_FAILURE at 0x000000016a7b7ff0"
+  },
+  "termination": {
+    "flags": 0,
+    "code": 11,
+    "namespace": "SIGNAL",
+    "indicator": "Segmentation fault: 11",
+    "byProc": "exc handler",
+    "byPid": 99316
+  },
+  "top_symbols": [
+    "type metadata accessor for UIApplication",
+    "static UIApplication.openSettingsURLString.getter",
+    "static UIApplication.openSettingsURLString.getter",
+    "static UIApplication.openSettingsURLString.getter",
+    "static UIApplication.openSettingsURLString.getter",
+    "static UIApplication.openSettingsURLString.getter",
+    "static UIApplication.openSettingsURLString.getter",
+    "static UIApplication.openSettingsURLString.getter",
+    "closure #2 in closure #1 in closure #1 in NextActionEditor.body.getter",
+    "Section<>.init(footer:content:)",
+    "Section<>.init(content:footer:)",
+    "closure #1 in closure #1 in NextActionEditor.body.getter",
+    "Form.init(content:)",
+    "closure #1 in NextActionEditor.body.getter"
+  ],
+  "source": "JobPal-Ios/JobPal/Views/Profile/NotificationSettingsView.swift",
+  "before_source_sha256": {
+    "JobPal-Ios/JobPal/Views/Profile/NotificationSettingsView.swift": "9466d614ef2111e18ac46ae1e8d719c4064526144cbeaf1d76cef171b8dc4c13"
+  },
+  "fix": "Remove the preview extension that shadows UIApplication.openSettingsURLString and calls itself recursively. Use the actual UIKit constant.",
+  "verification": "notification-denied-v3 passed 2/0/0 after removing recursion: system Settings app opened, action retained and reminder turned off. That screenshot is Settings HOME, not the permission pane. Stricter v4/v5 passed two route contracts but failed the native Allow Notifications switch assertion. No permission-pane approval."
+}

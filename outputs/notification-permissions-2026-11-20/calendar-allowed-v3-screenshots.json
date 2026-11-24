@@ -1,0 +1,29 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testSystemCalendarGrantCancelSaveAndDuplicateCopyWarning()",
+    "name": "calendar-duplicate-copy-warning_0_11FB9237-51FA-44A4-8399-25D07DA4C5EA.png",
+    "sha256": "601564ea5a71ea52d600a03e2e1c5068bea68e6d679ebb10390292940e49c0e3",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/calendar-allowed-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/calendar-allowed-v3-attachments/EB3293EC-857A-4A6A-9095-4D607A18F37D.png",
+    "source_manifest": "source-v7-sha256.json",
+    "file": "screenshots/calendar-allowed-v3/EB3293EC-857A-4A6A-9095-4D607A18F37D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testSystemCalendarGrantCancelSaveAndDuplicateCopyWarning()",
+    "name": "calendar-native-editor-before-save_0_5BB053F7-819B-4A03-B62D-6F5F492CC78C.png",
+    "sha256": "10517fc328a954ed6c97f11692caabda8cf00ca7b8cd1a8511f8137b19fecbf8",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/calendar-allowed-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/calendar-allowed-v3-attachments/870B3AC5-596C-4A84-978F-2A3C18817997.png",
+    "source_manifest": "source-v7-sha256.json",
+    "file": "screenshots/calendar-allowed-v3/870B3AC5-596C-4A84-978F-2A3C18817997.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testSystemCalendarGrantCancelSaveAndDuplicateCopyWarning()",
+    "name": "calendar-native-editor-before-cancel_0_102AD6D0-A5CA-4B9E-827B-69BFF18156B8.png",
+    "sha256": "8c912e19f54e0558a66035c1fdb4cf7d41c20f3379f2aacc2b39fb36592f3928",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/calendar-allowed-v3.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/notification-permissions-2026-11-20/calendar-allowed-v3-attachments/C98E1DA3-EF13-4885-939C-3958D6445CF5.png",
+    "source_manifest": "source-v7-sha256.json",
+    "file": "screenshots/calendar-allowed-v3/C98E1DA3-EF13-4885-939C-3958D6445CF5.png"
+  }
+]

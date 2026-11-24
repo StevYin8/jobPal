@@ -1,0 +1,29 @@
+{
+  "source_revision_for_product": "Private workflow sheet-payload candidate based on frozen 5c7cb788",
+  "source_manifest": "compiled-source-v19-sha256.json",
+  "build_command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test-without-building",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/Project/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "LocalLegacyWorkflow",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=2484E5A9-FDD9-45AE-832A-7819762FFF50",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/DerivedData",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+    "-parallel-testing-enabled",
+    "NO",
+    "CODE_SIGNING_ALLOWED=NO"
+  ],
+  "result_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/legacy-workflow-edit-v1.xcresult",
+  "private_test_or_plan_files_changed_after_compile": [],
+  "scope": "Five focused native cases: real free upgrade default/maximum text; historical workflow stored name/UUID data, draft discard, same-ID save/relaunch, actual native reorder/save/relaunch, delete cancel/confirm preserving other flow. Private sheet-payload fix only, no Pro or transaction flags.",
+  "isolated_device": "2484E5A9-FDD9-45AE-832A-7819762FFF50"
+}

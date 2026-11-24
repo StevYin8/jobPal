@@ -1,0 +1,10 @@
+{
+  "requested_utc": "2026-11-21T09:26:22.175178+00:00",
+  "pid": 60201,
+  "signal": "SIGINT",
+  "command": "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project /Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPal.xcodeproj -scheme JobPal -testPlan Regression -configuration Debug -destination platform=iOS Simulator,id=37366ADF-00EC-4F7A-962E-562CAB8E00D5 -derivedDataPath /Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/DerivedData -parallel-testing-enabled NO -jobs 2 CODE_SIGNING_ALLOWED=NO -resultBundlePath /Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/accessibility-regression-2026-11-21/regular-full-v1.xcresult",
+  "reason": "Four observed native failures; two exact-input/state-wait corrections independently2/0/0. Stop failing attempt to preserve and inspect terminal native artifacts, reproduce remaining original-path failures, then run corrected complete suite. Not an observation-timeout restart.",
+  "not_a_completed_full_regression": true,
+  "source_inputs_still_unchanged": 305,
+  "SE_matrix_independent_terminal": "4/0/0"
+}

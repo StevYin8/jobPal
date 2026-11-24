@@ -7,6 +7,8 @@ struct JobDetailView: View {
     let jobId: UUID
     @State private var showingEdit = false
     @State private var showingStage = false
+    @State private var draftStage: ApplicationStage?
+    @State private var draftCustomStageID: UUID?
     @State private var showingNextAction = false
     @State private var showingInterview = false
     @State private var showingResumeSelection = false
@@ -42,7 +44,7 @@ struct JobDetailView: View {
             if let job { NavigationStack { AddJobView(job: job).environmentObject(dataManager) } }
         }
         .sheet(isPresented: $showingStage) {
-            if let job { JobStageEditor(job: job).environmentObject(dataManager) }
+            if let job { JobStageEditor(job: job, initialStage: draftStage, initialCustomStageID: draftCustomStageID).environmentObject(dataManager) }
         }
         .sheet(isPresented: $showingNextAction) {
             if let job { NextActionEditor(job: job) { dataManager.setNextAction($0, for: job.id) } }
@@ -73,12 +75,15 @@ struct JobDetailView: View {
     private func recordContent(_ job: Job) -> some View {
         List {
             Section {
-                JobRecordSummary(job: job).padding(.vertical, 8)
+                JobRecordSummary(job: job, showTrack: false).padding(.vertical, 8)
+                StageTrack(job: job, stage: job.detailedStage, customStageID: job.customStageID, select: job.isArchived ? nil : { stage, custom in
+                    draftStage = stage; draftCustomStageID = custom; showingStage = true
+                })
                 if job.isArchived {
-                    Text("jojo.interview.stage.archived".localized).foregroundStyle(.secondary)
+                    Text("jojo.interview.stage.archived".localized).foregroundStyle(Color.secondaryText)
                     Button("jobarchive.restore".localized) { confirmation = .restore }
                 } else {
-                    Button("jojo.interview.stage".localized) { showingStage = true }
+                    Button("jojo.interview.stage".localized) { draftStage = nil; draftCustomStageID = nil; showingStage = true }
                         .accessibilityIdentifier("tracker.detail.stage")
                 }
             }
@@ -90,13 +95,17 @@ struct JobDetailView: View {
                             Text(job.nextAction?.title ?? "jojo.detail.next.empty".localized).font(.headline)
                             if let action = job.nextAction {
                                 Text((action.isCompleted ? "jojo.detail.next.done" : "jojo.detail.next.todo").localized)
-                                    .font(.subheadline).foregroundStyle(.secondary)
+                                    .font(.subheadline).foregroundStyle(Color.secondaryText)
                                 if let due = action.dueAt {
                                     Text(due.formatted(date: .abbreviated, time: .shortened))
                                         .font(.subheadline).foregroundStyle(action.isOverdue ? Color.red : Color.secondaryText)
                                 }
                             }
                         }
+                    }
+                    if let warning = dataManager.nextActionReminderWarnings[job.id] {
+                        Text(warning.localized).font(.footnote).foregroundStyle(Color.secondaryText)
+                            .accessibilityIdentifier("tracker.next.reminder.warning")
                     }
                     if !job.isArchived {
                         Button((job.nextAction == nil ? "jojo.detail.next.add" : "jojo.detail.next.edit").localized) { showingNextAction = true }
@@ -106,7 +115,7 @@ struct JobDetailView: View {
             }
             Section("jobdetail.interview.records".localized) {
                 let interviews = dataManager.getInterviews(forJobId: job.id).sorted { $0.date > $1.date }
-                if interviews.isEmpty { Text("jobdetail.no.interview".localized).foregroundStyle(.secondary) }
+                if interviews.isEmpty { Text("jobdetail.no.interview".localized).foregroundStyle(Color.secondaryText) }
                 ForEach(interviews) { interview in
                     NavigationLink {
                         InterviewDetailView(interview: interview).environmentObject(dataManager)
@@ -114,19 +123,24 @@ struct JobDetailView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(interview.typeDisplayName).font(.headline)
                             Text(interview.date.formatted(date: .abbreviated, time: .omitted) + " · " + interview.startTime + "–" + interview.endTime)
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.subheadline).foregroundStyle(Color.secondaryText)
                             Text(interview.status.displayName + (interview.result == .none ? "" : " · " + interview.result.displayName))
                                 .font(.subheadline).foregroundStyle(Color.primaryAccent)
                         }
                         .padding(.vertical, 6)
                     }
+                    .accessibilityIdentifier("tracker.detail.interview.row")
                 }
                 if !job.isArchived {
                     if dataManager.canAddInterview(forJobId: job.id) {
-                        Button("jobdetail.add.interview".localized) { showingInterview = true }
+                        Button { showingInterview = true } label: {
+                            Text("jobdetail.add.interview".localized)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
                             .accessibilityIdentifier("tracker.detail.addInterview")
                     } else {
-                        Text("jojo.detail.interview.limit".localized).font(.subheadline).foregroundStyle(.secondary)
+                        Text("jojo.detail.interview.limit".localized).font(.subheadline).foregroundStyle(Color.secondaryText)
                     }
                 }
             }
@@ -161,10 +175,10 @@ struct JobDetailView: View {
             Section("jobdetail.resume".localized) {
                 if let id = job.selectedResumeId ?? job.resumeVersionID, let resume = dataManager.getResume(byId: id) {
                     Text(resume.name).font(.headline)
-                    Text(resume.versionName.isEmpty ? resume.fileType : resume.versionName).font(.subheadline).foregroundStyle(.secondary)
+                    Text(resume.versionName.isEmpty ? resume.fileType : resume.versionName).font(.subheadline).foregroundStyle(Color.secondaryText)
                     Button("jobdetail.preview".localized) { previewResume(resume) }
                         .accessibilityIdentifier("tracker.detail.resume.preview")
-                } else { Text("jobdetail.no.resume.selected".localized).foregroundStyle(.secondary) }
+                } else { Text("jobdetail.no.resume.selected".localized).foregroundStyle(Color.secondaryText) }
                 if !job.isArchived {
                     Button("jobdetail.change.resume".localized) { showingResumeSelection = true }
                         .accessibilityIdentifier("tracker.detail.resume.select")
@@ -183,7 +197,7 @@ struct JobDetailView: View {
                 Section("snapshot.title".localized) {
                     Text(snapshot).textSelection(.enabled)
                     if let captured = job.snapshotCapturedAt {
-                        Text(captured.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                        Text(captured.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(Color.secondaryText)
                     }
                     if !job.isArchived {
                         Button("jojo.detail.snapshot.delete".localized, role: .destructive) { confirmation = .snapshot }
@@ -199,7 +213,7 @@ struct JobDetailView: View {
                 ForEach(job.applicationEvents.sorted { $0.occurredAt > $1.occurredAt }) { event in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(event.summary ?? event.stage?.displayName ?? event.eventType.displayName)
-                        Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                        Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(Color.secondaryText)
                     }
                 }
             }
@@ -254,7 +268,7 @@ private struct LocalResumeAssociationView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(resume.name).foregroundStyle(Color.primaryText)
-                                Text(resume.fileType).font(.subheadline).foregroundStyle(.secondary)
+                                Text(resume.fileType).font(.subheadline).foregroundStyle(Color.secondaryText)
                             }
                             Spacer()
                             if dataManager.getJob(byId: jobID)?.selectedResumeId == resume.id { Image(systemName: "checkmark") }
@@ -288,6 +302,7 @@ private struct LocalResumeAssociationView: View {
 
 private struct NextActionEditor: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     let job: Job
     let onSave: (NextAction?) -> Void
     private let initialDueAt: Date
@@ -298,6 +313,8 @@ private struct NextActionEditor: View {
     @State private var isCompleted: Bool
     @State private var confirmation: ActionConfirmation?
     @State private var notificationsDenied = false
+    @State private var openingSettings = false
+    @State private var settingsOpenFailed = false
 
     init(job: Job, onSave: @escaping (NextAction?) -> Void) {
         self.job = job
@@ -335,13 +352,26 @@ private struct NextActionEditor: View {
                             Text("jojo.next.reminder.day".localized).tag(86_400)
                         }
                         if reminderChoice >= 0 && dueAt.addingTimeInterval(TimeInterval(-reminderChoice)) <= Date() {
-                            Text("jojo.next.reminder.past".localized).font(.footnote).foregroundStyle(.secondary)
+                            Text("jojo.next.reminder.past".localized).font(.footnote).foregroundStyle(Color.secondaryText)
                         }
                         if notificationsDenied && reminderChoice >= 0 {
-                            Text("jojo.next.reminder.denied".localized).font(.footnote).foregroundStyle(.secondary)
-                            if let url = URL(string: UIApplication.openSettingsURLString) {
-                                Link("jojo.next.reminder.settings".localized, destination: url)
+                            Text("jojo.next.reminder.denied".localized).font(.footnote).foregroundStyle(Color.secondaryText)
+                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                                Button("jojo.next.reminder.settings".localized) {
+                                    openingSettings = true
+                                    Task { @MainActor in
+                                        defer { openingSettings = false }
+                                        settingsOpenFailed = !(await UIApplication.shared.open(url))
+                                    }
+                                }
+                                .disabled(openingSettings)
+                                .accessibilityIdentifier("tracker.next.settings")
                             }
+                            Text("jojo.next.reminder.settings.path".localized)
+                                .font(.footnote)
+                                .foregroundStyle(Color.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("tracker.next.settings.path")
                         }
                     }
                 } footer: { Text("jojo.next.local".localized) }
@@ -372,8 +402,16 @@ private struct NextActionEditor: View {
                         .accessibilityIdentifier("tracker.next.save")
                 }
             }
-            .task {
-                notificationsDenied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                let settings = await UNUserNotificationCenter.current().notificationSettings()
+                guard !Task.isCancelled else { return }
+                notificationsDenied = settings.authorizationStatus == .denied
+            }
+            .alert("jojo.next.reminder".localized, isPresented: $settingsOpenFailed) {
+                Button("common.done".localized, role: .cancel) { }
+            } message: {
+                Text("jojo.next.reminder.settings.failed".localized)
             }
             .confirmationDialog(confirmation?.title ?? "", isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }), titleVisibility: .visible, presenting: confirmation) { action in
                 Button((action == .delete ? "jojo.next.delete" : "jojo.profile.discard.confirm").localized, role: .destructive) {

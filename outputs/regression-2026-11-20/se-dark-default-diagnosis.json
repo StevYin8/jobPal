@@ -1,0 +1,30 @@
+{
+  "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+  "run": "se-matrix-v2",
+  "tested_commit": "141179c14b56414b605d0823d1e561b75adbf70a",
+  "failure": "Second relaunch: lookup by SF Symbol identifier house.fill found no tab button",
+  "direct_AX_evidence": {
+    "pid": 13812,
+    "time": "2026-11-20 17:33:02 +0800",
+    "tab_bar": "标签页栏",
+    "buttons": [
+      {
+        "label": "首页",
+        "selected": true
+      },
+      {
+        "label": "邮件"
+      },
+      {
+        "label": "数据"
+      },
+      {
+        "label": "我的"
+      }
+    ],
+    "symbol_identifier_match": []
+  },
+  "change": "Query within actual tab bar by symbol identifier or exact localized title; retain tab count, actual tap and selected state checks",
+  "production_files_changed": false,
+  "verification": "Passed in se-query-retry-v1; structured result and native screenshots preserved. Initial failure retained."
+}

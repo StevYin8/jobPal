@@ -1,0 +1,10 @@
+{
+  "source_video": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/se-matrix-v2-attachments/4B08D78F-3788-4DAD-84CD-9AA50A53E1F7.mp4",
+  "source_sha256": "f7390c52c7947cf6f7e09a8d9fe1ec979311823b6e6576113e7dda722249ea4a",
+  "requested_seconds": 173.27833333333334,
+  "actual_seconds": 171.34166666666667,
+  "file": "se-default-relaunch-failure.png",
+  "sha256": "135946082f9f57bc780e5e1917167a91079784006d1305425d85e1006db8ce96",
+  "method": "AVAssetImageGenerator native video frame; preferred track orientation applied; no UI content edits",
+  "observation": "Home is visible with four tabs and Home selected; saved applied stage is visible. Failure is consistent with missing SF Symbol AX identifier, not a missing home screen."
+}

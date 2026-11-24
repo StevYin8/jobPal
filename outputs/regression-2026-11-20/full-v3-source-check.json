@@ -1,0 +1,16 @@
+{
+  "product_revision": "141179c14b56414b605d0823d1e561b75adbf70a",
+  "production_source_matches": true,
+  "test_source_manifest": "source-sha256.json at original build",
+  "working_test_files_changed_after_build": [
+    "JobPal-Ios/JobPalTests/StoreKitTransactionTests.swift",
+    "JobPal-Ios/JobPalUITests/AIChatAgentFlowUITests.swift",
+    "JobPal-Ios/JobPalUITests/AIResumeOptimizationUITests.swift",
+    "JobPal-Ios/JobPalUITests/LocalReviewUITests.swift",
+    "JobPal-Ios/JobPalUITests/LocalTrackerFlowUITests.swift"
+  ],
+  "working_test_files_added_after_build": [
+    "JobPal-Ios/JobPalUITests/TrackerTabQueries.swift"
+  ],
+  "note": "Test-only retests use the manifest recorded at their own build and launch; later edits are not validated by this bundle."
+}

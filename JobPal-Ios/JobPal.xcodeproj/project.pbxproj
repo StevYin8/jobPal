@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B20A20261120000100000001 /* JobPal/Configuration.storekit in Resources */ = {isa = PBXBuildFile; fileRef = B20A20261120000100000002 /* JobPal/Configuration.storekit */; };
 		EA276E762DACEF29008A8EF2 /* dev.md in Resources */ = {isa = PBXBuildFile; fileRef = EA276E752DACEF22008A8EF2 /* dev.md */; };
 		F10000102F00000100000001 /* JobPalShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F10000112F00000100000001 /* JobPalShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -50,6 +51,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		2DCA168930B17C9F00305F41 /* LocalStoreSDK.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = LocalStoreSDK.xctestplan; sourceTree = "<group>"; };
+		B20A20261120000100000002 /* JobPal/Configuration.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = JobPal/Configuration.storekit; sourceTree = SOURCE_ROOT; };
 		EA276E4B2DACEF13008A8EF2 /* JobPal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JobPal.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EA276E582DACEF15008A8EF2 /* JobPalTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JobPalTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EA276E622DACEF15008A8EF2 /* JobPalUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JobPalUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -162,15 +165,25 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		2DCA149B30B1771A00305F41 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				B20A20261120000100000002 /* JobPal/Configuration.storekit */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
 		EA276E422DACEF13008A8EF2 = {
 			isa = PBXGroup;
 			children = (
+				2DCA168930B17C9F00305F41 /* LocalStoreSDK.xctestplan */,
 				EA276E752DACEF22008A8EF2 /* dev.md */,
 				EA276E4D2DACEF13008A8EF2 /* JobPal */,
 				EA276E5B2DACEF15008A8EF2 /* JobPalTests */,
 				EA276E652DACEF15008A8EF2 /* JobPalUITests */,
 				F10000152F00000100000001 /* JobPalShareExtension */,
 				EA276E4C2DACEF13008A8EF2 /* Products */,
+				2DCA149B30B1771A00305F41 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -349,6 +362,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B20A20261120000100000001 /* JobPal/Configuration.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

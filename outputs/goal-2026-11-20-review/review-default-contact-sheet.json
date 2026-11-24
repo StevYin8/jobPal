@@ -1,0 +1,32 @@
+[
+  {
+    "label": "7 days: 1 application",
+    "original": "screenshots/regular/review-v2/review-default-近7天-DAFBE560.png",
+    "sha256": "c6b9059ea34b933cb23e2a214dc44369ebca5950ae99f5a94b8d5f1259b8ef91"
+  },
+  {
+    "label": "30 days: 2 applications",
+    "original": "screenshots/regular/review-v2/review-default-近30天-C6263A3E.png",
+    "sha256": "d19b89da7ac5885fe410d923ddeb9a6c2082dce04c74d6a017cdf34392097d05"
+  },
+  {
+    "label": "All: 3 applications",
+    "original": "screenshots/regular/review-v2/review-default-全部-C77D9810.png",
+    "sha256": "f80f60b360164067269946a730d7bf04edb84646059e723ae96534ed4d85040d"
+  },
+  {
+    "label": "All: actual 3-record list",
+    "original": "screenshots/regular/review-v2/review-default-activity.applied-3-B6D0720A.png",
+    "sha256": "a1f5e864f46383cc4f6569dd8328cce4eb3bb49a7264164e694f56c083c33d60"
+  },
+  {
+    "label": "Archived offer remains in history",
+    "original": "screenshots/regular/review-v2/review-default-activity.offer-1-562BDF23.png",
+    "sha256": "aa74722fe6da7b08048a28d40e6c45439001acd7d958689efc7ab7f902653577"
+  },
+  {
+    "label": "Record detail opens",
+    "original": "screenshots/regular/review-v2/review-default-record-detail-9FE7313A.png",
+    "sha256": "b732d77e2ef85bad5b65a0197dc2ea9b776635546564e926a7ac01c40bd20ea1"
+  }
+]

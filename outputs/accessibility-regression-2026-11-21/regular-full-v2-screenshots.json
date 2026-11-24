@@ -1,0 +1,1070 @@
+[
+  {
+    "test": "AIChatAgentFlowUITests/testAIStageSuggestionAndResumeActionSnapshots()",
+    "name": "shipping-local-review-no-ai_0_E7AB1281-04AA-40B7-B580-2769BC340537.png",
+    "sha256": "494247a211cd063abf1c085b3c48ea326469f8104b9ae8cb65179c91c20f915c",
+    "file": "screenshots/regular-full-v2/47180385-A3FC-4F59-B820-5B3C462A931C.png"
+  },
+  {
+    "test": "AIResumeOptimizationUITests/testAIResumeOptimizationFlowSnapshots()",
+    "name": "shipping-local-resume-no-ai_0_559E3E85-576D-4832-B96F-7D9F58DEE75D.png",
+    "sha256": "5e312c05bb5895a3d1242105ec1e6286bd8202ca51405f51d322db12c6b32204",
+    "file": "screenshots/regular-full-v2/467BE09E-782B-49E9-A88A-B35A8B414741.png"
+  },
+  {
+    "test": "JobPalUITestsLaunchTests/testLaunch",
+    "name": "Launch Screen_0_4C05919B-1F60-43C2-AB39-9348FF39EED5.png",
+    "sha256": "9e768f83bbdb2d9a7bfa86aaacdea12c1bab2d6440c0fb0b591f7b3aa5937818",
+    "file": "screenshots/regular-full-v2/AEEBD5C2-7B04-4603-BC0E-08275DEA5641.png"
+  },
+  {
+    "test": "JobPalUITestsLaunchTests/testLaunch",
+    "name": "Launch Screen_0_69358F32-AC7E-4539-ADA2-AEE40CBBC70F.png",
+    "sha256": "b1c3488e1612f371d5ed2f614487f7fddece84e4c45ea374d79edab5c4f16623",
+    "file": "screenshots/regular-full-v2/95D77B0F-A6E9-4D1D-AAFC-2C4FC33C3415.png"
+  },
+  {
+    "test": "JobPalUITestsLaunchTests/testLaunch",
+    "name": "Launch Screen_0_3E7E8AA5-DD9B-4D16-8467-5F6404667CBF.png",
+    "sha256": "8f4852cce3e5780c4e594b78d9b709da03963c2cd7671b8344191b83a9b0056f",
+    "file": "screenshots/regular-full-v2/7152DD04-5B62-420E-B3B3-66A8581D736B.png"
+  },
+  {
+    "test": "JobPalUITestsLaunchTests/testLaunch",
+    "name": "Launch Screen_0_7DFB4FE8-09E0-43EE-8726-EB743796787A.png",
+    "sha256": "383f1252689664652b5dba664002aa4411650f99c40ec0530c17855c83559360",
+    "file": "screenshots/regular-full-v2/60AEDB02-23D9-40F8-B449-F3E5B3E2B990.png"
+  },
+  {
+    "test": "LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch()",
+    "name": "review-language-chinese-relaunched_0_7E7F50C3-713D-44C0-99E3-7F99530DF5F2.png",
+    "sha256": "cabd3b6e39b02fa48f7f9724279815ed87d9a15e948b0d70cf191dac67b138ff",
+    "file": "screenshots/regular-full-v2/63449127-0BCB-46F3-8857-1821214279CD.png"
+  },
+  {
+    "test": "LocalReviewLanguageUITests/testReviewLanguageSwitchPersistsAcrossRelaunch()",
+    "name": "review-language-english_0_57170421-8622-41D4-AD05-2DDA713371C9.png",
+    "sha256": "5ababd9c038e2c3b09cbcca38c2a7fc8b9939e343a44bd3ad53134dee2040687",
+    "file": "screenshots/regular-full-v2/DA7A6C7A-28C2-437E-A185-049E4FEEC649.png"
+  },
+  {
+    "test": "LocalReviewUITests/testAboutLocalCapabilitiesAtMaximumText()",
+    "name": "about-local-maximum-backup_0_8D520F76-6FAF-4EFE-A36E-CD8A20485449.png",
+    "sha256": "9161dad1cef676402b5b0dba8250cd6f411d3dcb58fd1ad76a93c5fd09f712db",
+    "file": "screenshots/regular-full-v2/70362805-2263-485D-9FA1-8FFA6F6C7E86.png"
+  },
+  {
+    "test": "LocalReviewUITests/testAboutLocalCapabilitiesAtMaximumText()",
+    "name": "about-local-maximum-top_0_2218C069-09E1-4ABB-B8C3-231E38F31A05.png",
+    "sha256": "9c78dc49a94a2ea49cb40e6e8835af0799761aa226f91d04aec585f4e690edf7",
+    "file": "screenshots/regular-full-v2/DA97E5BC-CAFB-422A-B8D3-4170816C75DE.png"
+  },
+  {
+    "test": "LocalReviewUITests/testReviewPeriodAndBrandEntryAreReachable()",
+    "name": "approved-brand-about_0_B5E64B02-897C-462C-B953-1A9066D8CCF5.png",
+    "sha256": "8a37aa7eae497450e87c816171131de606f26ab3883b4dbca0f876ac0ec79002",
+    "file": "screenshots/regular-full-v2/3B722980-0510-4A20-A02E-3D3C35E0FB24.png"
+  },
+  {
+    "test": "LocalReviewUITests/testReviewPeriodAndBrandEntryAreReachable()",
+    "name": "review-real-entry_0_BDCDEAB0-C76D-48C0-9967-25350929CC0E.png",
+    "sha256": "65ad677869700abc4e6c90f15ad8f9b680616d35148e76d67a3a3d6e6cb1a71c",
+    "file": "screenshots/regular-full-v2/C784F60C-6DD5-4DD9-B2E1-E25A00980AF4.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testAboutEmailUsesSystemHandlerOrShowsActionableFallback()",
+    "name": "about-email-native-unavailable-fallback_0_88ABC69F-7432-49A7-AD2A-045222AAC325.png",
+    "sha256": "1dabe0187be1926aaf0dd1bcbea485da2444b20dbca35be4b539aa005e4b6e53",
+    "file": "screenshots/regular-full-v2/78B24A27-E636-424A-9C96-4499E5FD3525.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testAccessibilityTextProfileAndEditorRemainReachable()",
+    "name": "profile-editor-accessibility-text_0_7B30DCBF-60E3-4162-B3A3-EF7EF936FF25.png",
+    "sha256": "371e59bb15dbd579f6007c610c76fd6df9d501f5b0704aab69d46c66e7807dc8",
+    "file": "screenshots/regular-full-v2/19009F6E-9AAF-4AAC-B19A-384CAA554BA8.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testAccessibilityTextProfileAndEditorRemainReachable()",
+    "name": "profile-accessibility-text_0_2BADA33D-B588-4925-83DE-99E32EF4B823.png",
+    "sha256": "3e0bd6ddca42d3fdcbb2468b4df6fda9d7fbcf874d47dfb9c12e5a8913e211c8",
+    "file": "screenshots/regular-full-v2/509F1AC6-3407-4321-A98C-169231627B8D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testAppearancePersistsAndDarkHomeRemainsUsable()",
+    "name": "home-dark-native_0_C706DBEE-4879-43F2-80EF-6DB59BA8B37D.png",
+    "sha256": "f8bdb8a1827d0ed8658e5aa1affa1ba4e205076e98d8f65534d64cc86b2ec15d",
+    "file": "screenshots/regular-full-v2/75912A1A-AD9E-45E3-B7E6-5C7231081CCD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "name": "backup-restored-after-relaunch_0_D64FE4B4-79D4-4DDD-B1AC-077CDDC73913.png",
+    "sha256": "0279492eb281fecd819592c8e18003b0a5d22e14e5ce2d0898ba8ba4e207cf48",
+    "file": "screenshots/regular-full-v2/CE7517A4-F78D-49BB-B780-CE6732D60CBA.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "name": "backup-review-real-file_0_57F4EF9A-173F-4DA1-BDCE-5BA78E07E2BA.png",
+    "sha256": "5f4947e33cf9dae3043443622bcc6cd0f3fcf06e9fbd616b31b80d692cbffc9e",
+    "file": "screenshots/regular-full-v2/8C3A25F2-FB81-4DD3-9E44-3ADA92DABF51.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "name": "resume-file-choice-JobPal-QA-DD5E78_0_C80BC52F-745E-4607-86C2-4DDE1700E8B8.png",
+    "sha256": "9400e177a922e5fd4bcb7d94cfeab2f7d20ecbef1ab835078b8ca32f02a756dd",
+    "file": "screenshots/regular-full-v2/BDA7CBD6-1256-42CC-81BB-590CC1664C4D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "name": "backup-export-before-save_0_0BA017FF-1A80-4F4E-B940-38AA15DCDBE0.png",
+    "sha256": "e4165437600f30746f28e9fe16aafb512f737c119d647e9df477b74417b55a3b",
+    "file": "screenshots/regular-full-v2/6FFBCC40-C1D3-4DED-AD84-B319AB32C43A.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testBackupOpensNativeFilePickerAndCanCancel()",
+    "name": "backup-native-file-exporter_0_00285A6C-2542-4F81-A384-6084EDDD8C6D.png",
+    "sha256": "e81af1b83667004058016ec7ecceb881565bedcd67d017bda6ab6bf6159f683e",
+    "file": "screenshots/regular-full-v2/6BD0A464-9BD2-4C07-AB48-407B510BC032.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch()",
+    "name": "home-created-record_0_3BAF7213-C716-49AE-A187-150932362A79.png",
+    "sha256": "d2bb8c96829c8c3ba9daaa764b79ac26cb48ca3284329852a5ff824baab40b42",
+    "file": "screenshots/regular-full-v2/6A3ED560-AD26-4AAD-8E49-122AE432E8AD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "mail-owned-cleanup-after_0_30246685-CA83-47C3-AFC1-1092EE81C97D.png",
+    "sha256": "3c5014d61abe514848900a1035a348ff61cf38d6c3210f83391506e96b403ae1",
+    "file": "screenshots/regular-full-v2/23B477FC-A61F-4289-8709-7E585F029F09.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "empty-action-dark-default_0_38A90996-3D97-46FA-8C82-6809CE3A9699.png",
+    "sha256": "187e368e755bfeff15772a6951e90902d9d12132137a40ec840a796f5d16da7b",
+    "file": "screenshots/regular-full-v2/B9EB0E7F-1B56-4EBC-A17D-AF8281E2FCA0.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "empty-action-light-default_0_A380D12E-2038-458D-B0B8-87FBEA9A256E.png",
+    "sha256": "77e5d040e4908a07bcf52aa6714116b960e6605388824bf0039a6e92ac299f6b",
+    "file": "screenshots/regular-full-v2/327739FF-5FF8-4823-93A4-861180422B23.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomeCleanupIgnoresOnlyActualPendingQAMail()",
+    "name": "mail-owned-cleanup-before_0_30463C64-7DA5-4F07-B204-85100588A8BD.png",
+    "sha256": "5a92ab445cf44ffb525389e7a39c22b8b01d9be211bc57956fa1a83d7805586c",
+    "file": "screenshots/regular-full-v2/0AC7A754-8F38-4A9E-B332-91993E964697.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomePrimaryActionDefaultText()",
+    "name": "empty-action-dark-default_0_68F66632-83C6-4285-9C39-5EAA00A083D7.png",
+    "sha256": "8552ca61fd849695f68eedcba30edef14ad2b09f96266c68419f1e4e996a1370",
+    "file": "screenshots/regular-full-v2/2E11D09E-F028-4A73-8F46-8A1F6710BC5F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomePrimaryActionDefaultText()",
+    "name": "empty-action-light-default_0_290D4B9E-CF9C-43B0-9504-ECEAA3B12714.png",
+    "sha256": "b6ec9195887afa51b985ce7bf4b6dba6a012a612f68049986ce7f5797bffb402",
+    "file": "screenshots/regular-full-v2/25D5E1D1-E647-4182-A633-1B3D9F91FC30.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomePrimaryActionMaximumText()",
+    "name": "empty-action-dark-maximum_0_51C14DC5-BDB5-4FCC-BE39-ED55702CFD24.png",
+    "sha256": "7e011e8092d70a4daf41bf1c868ea72b42bb5f29ef8ab407cb352a4417327fc5",
+    "file": "screenshots/regular-full-v2/85A0DCA2-DC02-4C3C-BFFC-849FD9D23C10.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testEmptyHomePrimaryActionMaximumText()",
+    "name": "empty-action-light-maximum_0_23A2E435-FA76-4E12-8AE5-B1031FC62C1E.png",
+    "sha256": "1aad53241532db83db004dd4ad982c986daf4fc9817c18c0e5313a2cba3bf3bc",
+    "file": "screenshots/regular-full-v2/E613B8BC-A51D-4B81-B1CC-EE8CE27A469B.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testIntentionSavesLocallyAndDiscardKeepsSavedVersion()",
+    "name": "intention-native-form_0_12CF7B1F-A3CC-46DA-A34A-543014C9395C.png",
+    "sha256": "1fce46b7b6cfadcc2256064249738492c5cc23def465090877511dfca1893ec4",
+    "file": "screenshots/regular-full-v2/916F4FA4-8A4A-4D0F-A4F3-9BC43BA0F159.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testInterviewStatusArchiveRestoreAndDelete()",
+    "name": "archive-native-list_0_1A7B7B64-71BC-4F1E-A1B0-91607702F94B.png",
+    "sha256": "d3850b7ef676246ee60f69c1b2cf88b09be75f915ab7dd87b32e19e4a5859d4d",
+    "file": "screenshots/regular-full-v2/C7D9F6BF-9973-42A1-933E-7230D5C3164F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testInterviewStatusArchiveRestoreAndDelete()",
+    "name": "after-archive-confirm_0_1FEDBAD5-89D0-4578-9D43-80AE8DB4CB69.png",
+    "sha256": "0695cfa18fa3a03d8cba50139c660c13f614352f0924f07ec1cbef96a1820742",
+    "file": "screenshots/regular-full-v2/E94D2F7F-4BC7-48A7-B6D5-EB2FAD63D44F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testInterviewStatusArchiveRestoreAndDelete()",
+    "name": "interview-rescheduled_0_FE3E531D-FF47-4806-9C99-D3E4FF49BEFA.png",
+    "sha256": "4625f8581c8130a87d12814c1ef9ca9b9bc8c165f3858bd858c2c18a8b005f3e",
+    "file": "screenshots/regular-full-v2/08F7D530-2352-438E-995B-FA3D9CF161AB.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testJobFormJDTextImagesDiscardAndReload()",
+    "name": "job-jd-image-removed-text-kept_0_E55181F2-5F76-4E74-9019-621245FDB24F.png",
+    "sha256": "10683763e1df5c6f55309d534d063c712ae9ae9d5e530f4a5c35aa2c24672910",
+    "file": "screenshots/regular-full-v2/5C2414C0-424E-4F4E-9429-E3BEB9229954.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testJobFormJDTextImagesDiscardAndReload()",
+    "name": "job-jd-both-preserved-after-relaunch_0_E0E746BB-B87A-4CDE-ACE9-B5091B8729B8.png",
+    "sha256": "fa249414987df88b33b9eca75eb11ffd86bc4057b5639d98ad44d5879783c1ad",
+    "file": "screenshots/regular-full-v2/B098E359-0CA2-4968-80CB-B3D66F187462.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testJobFormJDTextImagesDiscardAndReload()",
+    "name": "job-jd-image-real-preview_0_7240892F-93E5-4E56-AB72-6FA1272FFE11.png",
+    "sha256": "d9e65382d5a9bc4be5404f8bc72357f7fe86fc989630f18ae310aeb4e43d0b16",
+    "file": "screenshots/regular-full-v2/DFE2BF33-CA8C-49F1-A53E-C5C944775390.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testJobFormJDTextImagesDiscardAndReload()",
+    "name": "job-native-jd-draft_0_6B5DDE64-9C55-4B54-99BC-75D1ABE9207F.png",
+    "sha256": "d8a70d0af86e3f9f1eff57787cd376db5f8ab5bacc81cbd7c1bed80d9814298a",
+    "file": "screenshots/regular-full-v2/53C5FC7B-B482-4EF5-A2F6-C00A0E988838.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testJobFormJDTextImagesDiscardAndReload()",
+    "name": "resume-file-choice-JoJo-JD-QA_0_015458FD-4FEF-47B0-9D73-892295769FDF.png",
+    "sha256": "1326e240b8343ef3c78a6019d516ee343c067cf9bda981ab77c1a9f7734ba126",
+    "file": "screenshots/regular-full-v2/5AF5D1C6-D958-4720-8A75-B3574C3EF90F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailImportsActualEMLFileThroughFiles()",
+    "name": "mail-native-file-preview_0_7DC22F84-1DA0-4367-82D7-08F38370C2CF.png",
+    "sha256": "74da22086b031d019de036395c272e654c9fc36d890512533564e50a1765ae8c",
+    "file": "screenshots/regular-full-v2/A4ECE188-FBF8-40A6-8D41-AEB02A0BDA79.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailImportsActualEMLFileThroughFiles()",
+    "name": "resume-file-choice-JoJoQA-LocalMail_0_97FFBFD2-35FC-4E20-8283-CFE38D8FC17A.png",
+    "sha256": "ae0526a32982b7d346f952e2c38aa6c8237d97bead2e6bd51387596a60525950",
+    "file": "screenshots/regular-full-v2/62EE6643-DA44-4E83-8A1D-A56A04696B98.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailInvalidDateErrorKeepsDraftAndFileCanBeCancelled()",
+    "name": "mail-invalid-date-error_0_95694AE0-B4C7-415F-B446-51BA15EEDC75.png",
+    "sha256": "8f973f84c1607cff5eee6c31a8f191c2d9da1ba6b5737174bb2da3dd826dfd9e",
+    "file": "screenshots/regular-full-v2/F8264EA1-7063-4FC0-8331-D089D846DC93.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-deleted-confirmed-job-retained_0_A69E477A-9B9B-4438-B32A-CD7DD7EB85DD.png",
+    "sha256": "1fb44b12c385363b11e0837cebaa7691b16aecd21ccfc2a6b048571543a52c7d",
+    "file": "screenshots/regular-full-v2/DF705E79-6482-4AC5-A601-2A3006546388.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-readable-after-relaunch_0_AD3E22AF-253A-4D3D-9271-C4D26CC64330.png",
+    "sha256": "4f8dcf08ff9eb6a87ccb74d453dccef3c0c047f52659a3b5b5c8383c439c5fc4",
+    "file": "screenshots/regular-full-v2/DA77AA4E-271F-4773-8D3F-606F8F253CF7.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-confirm-real-job_0_6097F5A6-DF14-4879-9D74-54D0F77DD086.png",
+    "sha256": "9ec87a549af129d68db2b1aa59dad3da4e793324e53afbe923006a565a24bf6f",
+    "file": "screenshots/regular-full-v2/A1B3B6B6-66A1-4414-8A73-4F27D186FE95.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-imported-review-required_0_4E2AE750-B296-4D8B-A7E1-A6DB0EF62123.png",
+    "sha256": "ef4081c58a0d27df28da0eadca4550026379442cb4c73a0dbd6aff04792cf82d",
+    "file": "screenshots/regular-full-v2/D5321451-45A2-4E70-96FF-C82A00905593.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalMailPreviewCancelConfirmDuplicateAndDeletePreserveJob()",
+    "name": "mail-real-preview-before-cancel_0_B1E06038-377B-400A-99FC-CCA5CF4A55E4.png",
+    "sha256": "4d3b409c4564afc1f4336106ff6209f8dfd17660bf62a9a4839fd4574697a882",
+    "file": "screenshots/regular-full-v2/2FEDB943-ED3E-43BE-A5D8-00EAD7213F06.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testLocalProfileCanBeSavedWithoutAccount()",
+    "name": "profile-saved-locally_0_E893DCC2-A38F-4EB1-8493-11044E1ACC11.png",
+    "sha256": "b462f84ae18c8f555251bdf97ac83d19e6fd61a960b9534da5815e399c37d99b",
+    "file": "screenshots/regular-full-v2/5DE86FFF-448B-4687-B8AE-EC87BEB4F880.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testMembershipCatalogDefaultTextCanRetryAndCloseWithoutPurchase()",
+    "name": "membership-default-actions_0_F0899756-4E35-4843-9A78-40A1F2EA8E43.png",
+    "sha256": "fd797061a05a7560c08b91f726d76557cffd722795c03c8d8a2d691919a1c717",
+    "file": "screenshots/regular-full-v2/37EAD77B-CFE5-4657-9BF8-959743D851D4.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testMembershipCatalogDefaultTextCanRetryAndCloseWithoutPurchase()",
+    "name": "membership-default-catalog_0_20E2DA30-D3A6-4D00-92AE-7C4CB094A5F7.png",
+    "sha256": "e6653c830d7c62c3b2046625fb919fb2900fbe26c81589d0abe99ad590c103b7",
+    "file": "screenshots/regular-full-v2/F35729F7-C340-4949-A5D9-DF132BD206E6.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testMembershipCatalogMaximumTextCanRetryAndCloseWithoutPurchase()",
+    "name": "membership-maximum-actions_0_5699F2C6-A749-4A2D-AE37-2F1F3D4FCFBD.png",
+    "sha256": "f87d643bbf8490c1e7752a38a14910d0809cd1a616d0c65005832a092aaae478",
+    "file": "screenshots/regular-full-v2/C85C1C50-83E5-4206-83C9-2B08A38F0CCB.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testMembershipCatalogMaximumTextCanRetryAndCloseWithoutPurchase()",
+    "name": "membership-maximum-catalog_0_09002AB9-91DF-4946-ACFE-71ED20D2A36D.png",
+    "sha256": "68ddcb0aaef26fec6f7f8563c1d67ed5d247d398392837559f6bfc50eda2e7a6",
+    "file": "screenshots/regular-full-v2/03F92D14-4812-4ECC-B9FD-7C437E9C9F03.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged()",
+    "name": "job-photos-imported-draft_0_59CEC1B6-506C-4CE1-90FE-D3F9AB0A329C.png",
+    "sha256": "ccadba9a8e808fd20ec6b20a12bc6088bc52e7839f7d12400c75e70b2fda6a70",
+    "file": "screenshots/regular-full-v2/384A96F3-1F0D-4E2A-93AB-8B87F834D7D1.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+    "name": "next-action-completed-and-deleted_0_3F7D7F34-6098-4A9A-A258-E91B067A57FB.png",
+    "sha256": "c16cbdbe97b7bb9a45bcbe92b8b6d728125fad6890c95bde706712c43c6a8d60",
+    "file": "screenshots/regular-full-v2/AB68A991-A223-4B77-9485-4F2E0DC0D50C.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+    "name": "next-action-complete-editor_0_4FB6DFF7-6BB0-4D63-8F5C-A0166E2A9BB5.png",
+    "sha256": "f258c8d3406c9470f5939ef65accffc61298e31ae22d514ffdd1497c625e8287",
+    "file": "screenshots/regular-full-v2/17C770C8-EF14-4826-9EFD-61C5965C1A66.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+    "name": "interview-result-and-feedback_0_1AA44DC3-F741-43FD-AFEC-33B3A57F0209.png",
+    "sha256": "39199b42b5f51d7655cc31306cd15ca3ce1f860397bd03fa0a49c22e9c80e90c",
+    "file": "screenshots/regular-full-v2/27581810-C936-4777-AD29-712F4BD52D17.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+    "name": "interview-result-choices_0_7DD2FA00-A79B-4ADE-A4E6-2CA549EF1268.png",
+    "sha256": "779d1c69e722347f67702d11510ba48bff32737ae51ddff7f0bf8707023fcac1",
+    "file": "screenshots/regular-full-v2/C2B4B734-12E5-4016-A07D-D95E419BAEB1.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+    "name": "detail-interview-saved_0_6EBB9471-6634-4B23-82DA-09C47415889E.png",
+    "sha256": "d33f6b1f9eb79e18bb6185b97268157b8e8379406dacb24f7ec569c6f6ea85bc",
+    "file": "screenshots/regular-full-v2/CF5BC9E9-6C36-4278-8B99-5DA2B66D2D96.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+    "name": "interview-native-form_0_C7714F39-CBC7-457C-AA05-8AF6A23CF308.png",
+    "sha256": "c3e816941845ace8cad75d1ba05706aa7298eea173331c78737de52b38c33e71",
+    "file": "screenshots/regular-full-v2/F96F7517-9A6E-47AD-BC84-75BEF5A6640C.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeDraftCanBeDiscardedAtAccessibilityTextSize()",
+    "name": "resume-form-accessibility-text_0_5541AC1E-6D3E-412F-863A-1B46BB943601.png",
+    "sha256": "9f54670179b1d37bdf8f7503649219a4cada8dd0f5e00afe8ab1d2f318186ba6",
+    "file": "screenshots/regular-full-v2/656DC075-DE59-4FBF-BAD9-E248B5A1B345.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeDraftCanBeDiscardedAtAccessibilityTextSize()",
+    "name": "resume-library-accessibility-text_0_9EB1718C-DA69-448F-B8D1-22051C10B754.png",
+    "sha256": "5f5d52522b8717b6c41bdc893c685432c9be14d422df7fe8ece1f08210895b7f",
+    "file": "screenshots/regular-full-v2/AB8F9911-94F7-44EF-B920-22EC47C442BB.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeLibraryAndFormRemainUsableInDarkAppearance()",
+    "name": "resume-form-dark_0_9E3B502F-5DCA-408B-AC72-C1106519E5E0.png",
+    "sha256": "40fe70c53e2b2457e7b30413fb42a3ee7fa1f461058eed2b290e74b7572725ca",
+    "file": "screenshots/regular-full-v2/4C40B8A8-075E-418E-B3B2-7C2BE99B0E76.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeLibraryAndFormRemainUsableInDarkAppearance()",
+    "name": "resume-library-dark_0_BC4F5701-0430-4DF8-9D5C-E49D37F9AC2D.png",
+    "sha256": "65b05a117bd27db54d3cc9fc199c52f2ff356ff7b76687bc27164425925bba2c",
+    "file": "screenshots/regular-full-v2/D342FBE6-3470-4348-A45A-AA64BFFA5E5F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+    "name": "resume-library-after-delete_0_1F0222F0-37E1-4C17-A4D6-C86D47374A88.png",
+    "sha256": "a21e3b323ee9acd22ca93024f5d1ec93ce4c9e73d718bdba723d334f430f0305",
+    "file": "screenshots/regular-full-v2/2D465D83-0251-49A0-A19F-CC9B4516FFEF.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+    "name": "resume-association-after-relaunch_0_B48A8EE9-2F53-4F96-9799-4D3718FC2503.png",
+    "sha256": "efe3d1c31492fd900c85064ed75f5fce6885687aa28123ac1ee3a5ab6e82ec22",
+    "file": "screenshots/regular-full-v2/0B8BC03D-098A-4D21-856F-06C2DF361FC4.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+    "name": "resume-pdf-linked-job-preview_0_7918D1CF-3D03-48D8-AC44-885AD1121CDC.png",
+    "sha256": "8135cb893e0f08fd88e60b41cd79a88822f57e62955f55b5fd1b610934351cfe",
+    "file": "screenshots/regular-full-v2/C0F4B084-690F-45CA-9A03-0B41FDBF7FBD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+    "name": "resume-replaced-library_0_4486B8BA-4EDE-421B-9258-3D9A896DA85A.png",
+    "sha256": "eea3cbf534ede9df1cf22a993e50927a59410efe97fe7d1f38c2ac3ac2ce45e3",
+    "file": "screenshots/regular-full-v2/19B16E58-0308-4385-BD93-9FFBEE177F66.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+    "name": "resume-file-choice-JoJo-Resume-Replacement-QA_0_B75B9947-96B3-4A10-8EBF-12991409AD58.png",
+    "sha256": "a012b97d8681be43e65aa532ac2e93b885f6acc8adae160b040f13fdd391af64",
+    "file": "screenshots/regular-full-v2/B7CD4BE3-864A-4A7A-870B-3F0E35720045.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+    "name": "resume-file-choice-JoJo-Resume-Replacement-QA_0_14CABDE9-3659-44D1-8078-5D5E974952BE.png",
+    "sha256": "8eef9632b86b90ae1b75a58c3faa944d19e1086a0ada25cf5c8a74961ecd218d",
+    "file": "screenshots/regular-full-v2/E353B718-E3A7-4AED-823C-0F44308F570C.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+    "name": "resume-txt-preview_0_BD745927-DE32-45B1-84B0-74159805238B.png",
+    "sha256": "139f382bc50370c1b874a3f6a4f2f37e20975d818a32dfe92424553b8d6e7de8",
+    "file": "screenshots/regular-full-v2/315431A9-64DE-4F8D-9594-817300A383E3.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+    "name": "resume-native-import-draft_0_960AC722-57A5-462B-B5D2-6256D36D4855.png",
+    "sha256": "0d016b66caaece11eb1cba44572b2bfa10159e67cf181aada8ee27801330426d",
+    "file": "screenshots/regular-full-v2/87183888-4848-4B78-91C6-007CF05604DE.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testResumeRealFileImportReplaceExportLinkAndDelete()",
+    "name": "resume-file-choice-JoJo-Resume-QA_0_7164983F-9A75-4695-A204-B4B6A04380D6.png",
+    "sha256": "9ae75c5bcd489a3b452c4808292380f9821b987baa7455e078babe5d6c708d24",
+    "file": "screenshots/regular-full-v2/4C73DEEE-936F-4D6E-A930-6BCF5C284416.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_666A1D57-1FC2-4345-8C30-29348E8763DE.offer-1",
+    "sha256": "c72bd03767aac92d6b2b669d8632ceec93143445b803c1225575397475f1b7f1",
+    "file": "screenshots/regular-full-v2/74DBD972-F29D-4BCC-985D-180A49D30B1D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_4BF332F9-5E89-4D6B-B7AC-A312FB68E88B.applied-3",
+    "sha256": "d3f0a301c8ea8aee5a91b49a6c170920159a81bece57503df1cb7ca86b32c833",
+    "file": "screenshots/regular-full-v2/935A4B2E-B765-4D3B-B358-100140AD353E.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_069199CF-FCED-4BC7-8C7B-46585B4DCB96.applied-top",
+    "sha256": "2360cfc3a861642095d0f2830f07fd7f604b513f5bf0266aac36fb57d125b40f",
+    "file": "screenshots/regular-full-v2/A73FACF7-1A10-4E18-A774-D40044B6B9A8.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-distribution_0_4C7D2CAF-8085-4DFB-A9B5-3F71594F90BF.interview-1",
+    "sha256": "bbee34671a9827e03b5340adf6689e8071962ed96b8757191e516c7572b089ca",
+    "file": "screenshots/regular-full-v2/5FD19FB2-0184-417A-90EE-4E3A0579893F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-distribution_0_29EB76AC-4B95-49E7-A428-F1062A373E0F.applied-1",
+    "sha256": "a709265277f1db894eda3f7392add68e0ceb9e0985b4da483348ba564f07bbfd",
+    "file": "screenshots/regular-full-v2/04480759-737D-4017-8DCE-88948F1CF23E.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_F028CB17-426C-4ADB-95A1-A7E08F9F6EEF.offer-1",
+    "sha256": "fac6107d2de55f40a30b9e7d5012373c4e2bc398502804f2afce48d25dac1b72",
+    "file": "screenshots/regular-full-v2/2468E855-4F00-44A0-BF60-A3BAEB887783.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_CC235D03-5854-4A6F-9A24-799AFEAED94A.interview-1",
+    "sha256": "ef2784cdf286e4b814f7a83c953e86af3c233f7881489817b550cd5c6ff9837b",
+    "file": "screenshots/regular-full-v2/CF179AD8-A96E-4E5D-AA87-9A037EA83EC2.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_CAD00DC5-8FBF-4DBF-AA45-43B531624789.applied-3",
+    "sha256": "54f892d124cbc38ab075c41080bc1dddc7ac7ce26e755b87eebabdb550fd7311",
+    "file": "screenshots/regular-full-v2/AFBA8CAD-4A23-437F-90B1-B17841876C9B.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_07B891CC-3732-4ED3-810A-A427ABC72DAE.applied-top",
+    "sha256": "6832c035062798e207025781a798ec99c4ca17351da6f62f21adf7d21d088c26",
+    "file": "screenshots/regular-full-v2/F3DA7EAD-CEE5-4A02-869C-CD8A60681F9D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-全部_0_BDB703AC-6CD4-4A42-A071-BBA53A347841.png",
+    "sha256": "661cdcfc077096f629785659a63b87056d39e9bda04dff883d629da29d60abf2",
+    "file": "screenshots/regular-full-v2/3F5FFE87-7035-48BB-B2A3-8B7FEAD8964A.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_E7FEF60A-9365-49D6-8A49-4D983743CDB1.applied-2",
+    "sha256": "d109d10ace56492326fc783325f50953167c746a370fd8ee83e6399384d49a43",
+    "file": "screenshots/regular-full-v2/F4D849CA-639D-4B87-8A6E-1B565CFA6DCD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_7447E46E-ABF0-4B4C-B5F2-CD5091EC1CB4.applied-top",
+    "sha256": "f126b1beba731d4ddfaa1c1c6a9294aff9b6c62d7cd479773fc11d5878072933",
+    "file": "screenshots/regular-full-v2/70B0E654-2D1C-4D28-94ED-9FE56E437E2F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-近30天_0_D7DD29C5-D18E-429B-9829-99896D9227A0.png",
+    "sha256": "73476c620ae7969cc08e8366ce010faae6b07bf89f6831de5fac3ab099580cd0",
+    "file": "screenshots/regular-full-v2/FDC1FE8A-EA93-4836-B7FE-9B3A8158D065.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-record-detail_0_263D8A28-AB12-457C-BB63-10F42B42FC48.png",
+    "sha256": "4afeb9c0107673c20197fb0ec268bd8f8c15af09bed79736703ff264e46bc722",
+    "file": "screenshots/regular-full-v2/4ABA041F-726A-4481-A6D1-15FFFFCDD4DA.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-activity_0_53EDD512-EB31-49B0-8888-A3196320EE75.applied-1",
+    "sha256": "aadc5f494b93079abfba78e2507aced6284a8b4a133ba425d9c3a89996a9c09a",
+    "file": "screenshots/regular-full-v2/7411DFA0-3E90-4996-B621-CFD40FA7E2C9.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-近7天_0_54D36216-A5C4-4621-9597-02FA07ED4713.png",
+    "sha256": "1e57a983311efb083f1685360ff5c36695739d91ebeaeeb94208bae4499e3483",
+    "file": "screenshots/regular-full-v2/2FA1E35C-D08A-4ED1-BFBF-AD99FDC56259.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-received-45_0_571FF552-75C8-4028-9A1E-D3D611803CEC.png",
+    "sha256": "363e162ee5fba3ca00f7fefe7b716f470a7ffb650e1df5a79dda833c232fd0ee",
+    "file": "screenshots/regular-full-v2/8848522E-0752-41FB-BD5E-008574A0B12D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-received-20_0_C0395CE9-F183-430C-8EBC-062917961116.png",
+    "sha256": "173edbad23678042bd911098ba9487976d81cd65e8e403b330e8540992a557b6",
+    "file": "screenshots/regular-full-v2/BA340EF0-6926-4278-9D78-9F457E8752B7.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+    "name": "review-maximum-received-2_0_D812DCF3-0B6B-426A-A21F-A19BBEA3DCEF.png",
+    "sha256": "d2ef79fa4caded44e5b179a78490c257e079ec457cb791ebc52190d3978d3ebe",
+    "file": "screenshots/regular-full-v2/77FAD1E4-8AAB-4E01-AE37-BA5D079631E2.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_C285E6CD-67D7-4B2B-8A93-B2D2F937D535.offer-1",
+    "sha256": "6f14b03c88d72c289907fdcefd0af16326d54919fb999afbcf9c2cb9e44e3172",
+    "file": "screenshots/regular-full-v2/D319A0D1-9B71-4537-A671-081BA7C3F340.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_CC2168CC-8A68-4552-BA3B-2C40F05FE32D.applied-3",
+    "sha256": "480d3eb2a45ba24a9f3c2b868f811ab3bb5735105eced1ff74d9fd7e0b0bccd9",
+    "file": "screenshots/regular-full-v2/5CD0758E-5B0A-47F6-A5FE-7313DD78B088.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_71E83377-BCB5-4E3A-B6EE-B48789FEED5C.applied-top",
+    "sha256": "480d3eb2a45ba24a9f3c2b868f811ab3bb5735105eced1ff74d9fd7e0b0bccd9",
+    "file": "screenshots/regular-full-v2/221CAEEE-48F9-4CFA-A0DA-38E44998557B.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-distribution_0_D30368F7-3275-4AE6-AF4F-A4542F5CBB4F.interview-1",
+    "sha256": "0525abec798f3945049ee423817b8315d2c40a37745db7296915f99d55839de8",
+    "file": "screenshots/regular-full-v2/67AB3BC6-C152-466F-B9E5-AF14DD74C5DD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-distribution_0_2F1AD455-2586-4430-A0C9-4982A6E7E0F8.applied-1",
+    "sha256": "cf4febd6ba848e712d6ad7d16b60e2d61d6de6c43e8c4ed145a6a90f1e361946",
+    "file": "screenshots/regular-full-v2/B91E8BA7-3BA7-4E1C-8B72-C2A66A46548A.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_C5E6E0C7-AB3F-4E40-8E06-818A77847FB3.offer-1",
+    "sha256": "d8f0c0207d28ce952ee0975f99ff525ba3d6b9cc39eafd8aad31696f056e68f0",
+    "file": "screenshots/regular-full-v2/CA1679D4-9D9B-4F3D-9127-86CF3F78BDF2.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_50BCEC2F-5035-4E71-AE5D-15758E27C045.interview-1",
+    "sha256": "71a8c71545a8af766e2d572ea6f51b3ef5e405b9818ecb4094a1747de43a1087",
+    "file": "screenshots/regular-full-v2/393BBB2F-7501-4157-9B17-11E8B4E263DE.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_E828B8CB-2764-416F-8AA9-50EDE4EA27F7.applied-3",
+    "sha256": "7a8c8f6d2f052376da8591749a5e40ce687cd355f790b607ead52be883c13dc4",
+    "file": "screenshots/regular-full-v2/4C0FBEF9-64E0-4631-9367-083481F8FF0F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_CB6E0FB4-1D83-4935-B83B-318609331D10.applied-top",
+    "sha256": "7a8c8f6d2f052376da8591749a5e40ce687cd355f790b607ead52be883c13dc4",
+    "file": "screenshots/regular-full-v2/A1656AF9-1969-43A0-8EB4-FEF6FBF59675.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-全部_0_1412EFE5-4430-4833-99CB-43A1BA168B9B.png",
+    "sha256": "be42af90d7b9a800e5b6942310a0e410f37d6faf0730677374b7c8ea6f50efaa",
+    "file": "screenshots/regular-full-v2/3224B791-6948-44D9-9FA2-FB41691FD9F5.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_DDD64781-88A7-44C2-97B9-F53068257FD8.applied-2",
+    "sha256": "c8d4130c15aa9e5667a7a8267bd9e8dab32dace075b5460319e33e3d29a02d71",
+    "file": "screenshots/regular-full-v2/B1A5DA25-B342-48AC-9423-0A6C83F1A5F8.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_9DCD42F9-D39A-40DF-A09F-D46383146279.applied-top",
+    "sha256": "c8d4130c15aa9e5667a7a8267bd9e8dab32dace075b5460319e33e3d29a02d71",
+    "file": "screenshots/regular-full-v2/48EBA091-5D36-40DF-B293-4504B3EEC60C.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-近30天_0_17C30023-599F-465F-860F-C6DEA24E4E3B.png",
+    "sha256": "b782c64a7a8f06258e915383c9f08347498f74832bf3b522053731223b786324",
+    "file": "screenshots/regular-full-v2/C140DC41-40B1-419A-B47A-C2A4B2FF7161.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-record-detail_0_02B919A9-CD67-4EB1-8476-856E6B2AA0E2.png",
+    "sha256": "013b6feee1d308d359aec6bec2a9fd98f608322bf3e8098b6ff8350775edb932",
+    "file": "screenshots/regular-full-v2/EAB4948D-C3E7-48E7-9FA4-39BAB4A3B2B1.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-activity_0_FD633030-9777-4752-A17E-8FA129BEE960.applied-1",
+    "sha256": "71e452959d216d8a6f9292cebf9839139c92ac90a65208093429706a8a6037cf",
+    "file": "screenshots/regular-full-v2/70D6A705-9778-41E5-92E9-E4E3DD3E55FD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-近7天_0_0D311AD8-C61A-4292-8453-0604B82793BC.png",
+    "sha256": "7e32c0e95dce52896118b622c056cfc40f16d2bb9d5f6e195f1a3aef699388e6",
+    "file": "screenshots/regular-full-v2/9E923AFD-2CF6-4B68-9809-64A6175BEFF5.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-received-45_0_CC21D3A0-8B08-4CB0-B811-68EC7ECE7301.png",
+    "sha256": "19243bed439ea709e9b8559fa65ea77f5d620c0ffb091781b4b211816a5ce307",
+    "file": "screenshots/regular-full-v2/61B983E1-F7DF-4140-8C17-C7B4B9060F85.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-received-20_0_4B72DF52-F420-4E5E-9D81-B7F1B33BEA55.png",
+    "sha256": "78e1aef9c1d49bc98282f7e9ef7f74ebcef5bd4982ed30384b17211200a90b6c",
+    "file": "screenshots/regular-full-v2/AE6A0EFA-6B3D-4373-A537-0C824A60A664.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords()",
+    "name": "review-default-received-2_0_7261CB16-1B35-4701-9883-04CA7B8ED868.png",
+    "sha256": "f8ac8b6b4b627afb4e46fffe12ae6da6336090d55df2814c374fda84a204efa0",
+    "file": "screenshots/regular-full-v2/4B48FC6C-84DA-426F-84EF-5BAACDA426B9.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-approved-envelope-logo_0_E3E6F95D-8B03-46A8-B8B7-3C5DF49A428D.png",
+    "sha256": "60bc1040697cb92ca6717e7681eb20820732965e1c333d60bd9f12e469bff0a8",
+    "file": "screenshots/regular-full-v2/81476628-C6D5-4507-8AE7-030C03CB748C.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-resumes_0_9BF6541D-6DBD-4FF3-877B-E3C27D006F32.png",
+    "sha256": "6b561a5ef5b93eee191cabb3c8973cb2eed0f8f5619ce9279be6ef6cdd1081c3",
+    "file": "screenshots/regular-full-v2/E5725B07-D5BD-45E2-9DD8-E998BA81B41B.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-intention-salary_0_146F2056-09D3-4A80-874C-EDB7222ACDC3.png",
+    "sha256": "94001c8bba3c85b6c2bf27ae5fc8f42428821154fe472696f75bb83bfe8f92c3",
+    "file": "screenshots/regular-full-v2/99D1FDB8-9C30-4C05-9E8F-772A3E48D304.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-intention_0_E98C7378-A870-45C9-991D-08BC9B3BB0DE.png",
+    "sha256": "512c0e7549dd29a38a8eba48928c559c9a5ad6d7738b2f31af094cd0b3a1caf0",
+    "file": "screenshots/regular-full-v2/934801B0-3E14-450E-8802-F88A3FD29F9F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-review-after-two-relaunches_0_AF8A5492-BDF6-4B3F-80BA-3B12778C478F.png",
+    "sha256": "af5076c7b7d349265da6137aa84c142282a9bdfbc0c800d0e5f7127a33f93952",
+    "file": "screenshots/regular-full-v2/1777D4AD-3D72-451F-BE88-5FC7B088D422.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-result-choices-success_0_9E284BFD-1CFB-4D7F-9AF0-8751D6842558.png",
+    "sha256": "a0d6a0fa93ef2c02ab119d29a310690a53630a1da525e96dba6c6b97f6b12795",
+    "file": "screenshots/regular-full-v2/73F2B230-D105-4940-915A-767EF20C08BF.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-interview-day_0_4402B714-1D81-4D7A-9EE9-A8F9A5377B93.png",
+    "sha256": "b9a3669af5a3192d4a5b28fb21c754d33797ae8e352f0c0cec77ed5a5b7ba6d5",
+    "file": "screenshots/regular-full-v2/58E4ACB4-DDD6-4F7C-BDD9-4D0193DA4917.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-interview-editor_0_DC580B78-C529-42D2-89DE-6C08D99FA392.png",
+    "sha256": "b9a3669af5a3192d4a5b28fb21c754d33797ae8e352f0c0cec77ed5a5b7ba6d5",
+    "file": "screenshots/regular-full-v2/AD755175-C964-41CE-8004-A57B8D925365.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-stage-draft_0_E597C0E4-113D-4CFA-A2FA-0884A4FCD8E4.png",
+    "sha256": "26c75f24bdb4ee9615b654f125f838b48e405d773b40eb51ff750e8e209ec24c",
+    "file": "screenshots/regular-full-v2/A7455D74-89C2-4A21-A615-E62E99159271.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-detail_0_797A3D78-8A7B-469A-99A9-2390EB74CE1D.png",
+    "sha256": "465d58f2d93d90d685c0ef21780c7441972eb07cc341fad7b7a9cebbd8473ce1",
+    "file": "screenshots/regular-full-v2/6511D937-E624-4EA0-9C89-E0E48A671E2A.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-three-saved-review_0_6542F4FE-8B04-4C28-956E-28215780E2E8.png",
+    "sha256": "8bc427c29559249273461562b55175a25f7d956abab3e31ca9ca212972f090e7",
+    "file": "screenshots/regular-full-v2/88DB4705-24BD-4E96-9DF4-F12A47941FD5.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-three-saved-home_0_72B9386A-ED94-464A-95A2-0427048B97CF.png",
+    "sha256": "3e43f92f5f7a7f7413d2e54fadc22ba84ad00ac6fc64be0cf6d5838e77b7baef",
+    "file": "screenshots/regular-full-v2/757A39D6-9162-41D3-8D2A-A9E607F5B7C2.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-review-empty_0_03DD5A33-AB43-44F2-8E09-256D0D5F522C.png",
+    "sha256": "93435328c1e18950cf18170c45050b848560072706c4071311afc1b4131227d2",
+    "file": "screenshots/regular-full-v2/DF85F5B9-9A95-4595-9E61-5F10DA01B36E.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-home-empty_0_635FB756-A84A-4B53-B10F-EBA2416878E5.png",
+    "sha256": "fe03b0b7a459dfc30ff9699ad7589970d1550fba95308276f7280acfab9fdc4d",
+    "file": "screenshots/regular-full-v2/804CE1D9-4190-477A-8AB7-D2671558EF27.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-profile_0_4886968C-F355-418A-AD8D-1D027F87F8B6.png",
+    "sha256": "3a27bd40c30e88f0bd034832576c9a06a6d26f38d0ee93d8afa7ceea4b784a71",
+    "file": "screenshots/regular-full-v2/A52D46C5-F49E-4AF8-9D7D-491B06111CB0.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-approved-envelope-logo_0_6C9BCD99-0103-436E-B687-10BFE34EBB97.png",
+    "sha256": "851dbdc373efed8a97f557c90eec02b153a44b555c771b632af67b696cd6076b",
+    "file": "screenshots/regular-full-v2/37904C18-7074-4F86-8195-AB4AD132F1F6.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-resumes_0_CD6970EB-B94B-4AF3-AE97-A3E834E315C2.png",
+    "sha256": "9a9c6ccbb91d1388c8842463495a1ce981c46bceedb494235d7f6eff66501926",
+    "file": "screenshots/regular-full-v2/7BBC2A46-3812-444A-A7B3-B1E16E216E68.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-intention-salary_0_C677C414-8D1E-44D3-BE53-D6DE1978379B.png",
+    "sha256": "49e56cce6d592b101988bfc4528cce324f7e9e3cdb550322fc1d8c860ffc5d86",
+    "file": "screenshots/regular-full-v2/A2CEFF93-D015-47B6-876B-5A680F394403.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-intention_0_6B6D6CCD-2D85-4DBD-95D5-AC09E0B371FC.png",
+    "sha256": "c7d046dbaf20175cb7762920b236daa17eb05962e878f4a868026ae7ace0f8c2",
+    "file": "screenshots/regular-full-v2/4B8B4139-38CD-42BC-9739-E6C1A13C46B6.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-review-after-two-relaunches_0_7AB93D17-39C8-4A26-9ADA-637997DE59A1.png",
+    "sha256": "878931243f6ba2d4df134bc89e0803a94eb2a63dd09887859323ab23bf60a8c8",
+    "file": "screenshots/regular-full-v2/63B7D506-CA56-4085-961E-0DD738CEFEDF.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-result-choices-none_0_FC82C687-986D-4131-856A-D547BCD95EE7.png",
+    "sha256": "1ac6374a64dda05a8f14215fbb8aed1e371a5aad483d0c33a8dc2708bd05df77",
+    "file": "screenshots/regular-full-v2/C11FE10F-A447-450D-8E8D-2DEAC219616E.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-result-choices-success_0_E5369463-2036-4CE4-A7B3-F893D80CE53C.png",
+    "sha256": "1ac6374a64dda05a8f14215fbb8aed1e371a5aad483d0c33a8dc2708bd05df77",
+    "file": "screenshots/regular-full-v2/A009EAA5-36D4-4954-9062-3B9D337EC3CB.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-end_0_31C97C52-E8B4-4E2E-BE54-63C2E44966E2.png",
+    "sha256": "3f4c6a8d7920276bcf1ba72741c24224948fc48341c2960d2a64fe0f3baefb8b",
+    "file": "screenshots/regular-full-v2/B0E98687-069E-4E2B-A80E-601CE3FD5FF8.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-start_0_CEDCFB61-1371-4F71-8ED1-A205C814512A.png",
+    "sha256": "7bde9cca721c066125c4f8f4b327a59d5b6b9606749f52b8b851f737b0021e27",
+    "file": "screenshots/regular-full-v2/75A044F3-AE1F-4448-9E7B-BEC5FD6E4685.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-day_0_B85EB5E8-F29D-4240-AA0A-B9A6B95FAF07.png",
+    "sha256": "7bde9cca721c066125c4f8f4b327a59d5b6b9606749f52b8b851f737b0021e27",
+    "file": "screenshots/regular-full-v2/899C440C-30F0-4AA5-AFC8-C0B71146DB06.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-editor_0_9799FB80-811C-43B0-9119-0E714893D8FF.png",
+    "sha256": "cffee2e53e049966464a2dcf6ff44c9d2f3e7577dadc8116b645794dd0f545a0",
+    "file": "screenshots/regular-full-v2/A9C426FC-1F16-4DB0-AA69-7C1BBA3320DB.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-stage-draft_0_C0B3177C-8E95-4646-BBEE-501C4214AA58.png",
+    "sha256": "ec677e18f2a470fce50269780b7ae642ffa047ad0fdc8bd7a1c4eec2ea94081b",
+    "file": "screenshots/regular-full-v2/065E16CF-1752-4C6F-ACDB-84C67B923E0A.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-detail_0_D8548E8A-87FA-4E5E-860B-8BB0ADFC5A9E.png",
+    "sha256": "4595e72f374faf9e454476319f84c7a75e22de9add78a43c334f24bf3a378551",
+    "file": "screenshots/regular-full-v2/3A7BA324-C0EA-493F-8D62-33476CE329CE.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-three-saved-review_0_49B422BF-AD4F-4B68-A4CB-F2879D91797C.png",
+    "sha256": "10cdeb026be977be84362e59af3b571ce6e67e7e3d8c63a56542fc1239b648ef",
+    "file": "screenshots/regular-full-v2/18035202-62EE-4FE2-8E77-A61085B9C3AD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-three-saved-home_0_4A69C922-1CDC-4E02-878B-392023087EDC.png",
+    "sha256": "88a310a3ded2f8ca47da65f2a6ad80951c00323100914cb08e8a1510402afb36",
+    "file": "screenshots/regular-full-v2/8AEE3C47-7449-494D-B067-F7876FF28327.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-review-empty_0_A4940E0B-31A0-47F0-9C40-30B58D15D6C2.png",
+    "sha256": "8bef9ca078abeba328f596e128bdae057d3a5ec4f50fadf4cb39a86f45026a18",
+    "file": "screenshots/regular-full-v2/8889CE38-05B5-4290-84DA-4BC31A0F9036.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-home-empty_0_60F25ECA-F8A6-483A-8030-9A356ADDEF62.png",
+    "sha256": "cc15051c22ee116ae648688ba432c3fe1dac4c790b20978cca8ccaf42c9c5263",
+    "file": "screenshots/regular-full-v2/21CC6AE5-058D-445A-A7A7-5B2D74FF3062.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-profile_0_E7E669F4-F795-457D-837E-A09437C732CE.png",
+    "sha256": "7f852715ea20f2fb2c8cd8408e2667962bb8ad6d1ca96c798be4e9d417343c7f",
+    "file": "screenshots/regular-full-v2/A1B167DA-656F-421D-9EAA-EDAD4FE4D138.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-approved-envelope-logo_0_585A3C5D-CC04-445B-9D63-72ED47008FBB.png",
+    "sha256": "b1fd430882400832bd2b90d431dab05101441d3a6fa4623884809fd29aff6866",
+    "file": "screenshots/regular-full-v2/AAE11323-E583-4422-A086-F35A0E8E3FFD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-resumes_0_A175A0FD-0D2D-4438-9670-CE3B2B920D8A.png",
+    "sha256": "735d32a5ee1d327a2d359a0003a6744f7ce6cc30d862c23144b20581586e7531",
+    "file": "screenshots/regular-full-v2/C218ECDB-5F26-4B17-8C88-61A30F46D762.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-intention-salary_0_55669C9A-2177-4273-B1EE-D93226A75236.png",
+    "sha256": "08acf7d5576563fcb1f186511120ae1565cf46a790455a80910ec7bf25df777d",
+    "file": "screenshots/regular-full-v2/5F733C59-0BCA-4864-9990-E5CD73032F42.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-intention_0_94932FF8-48C2-4ABC-B535-1F619DC97ADB.png",
+    "sha256": "b00665639c31fb2bb7a68a08b5db610e4ad27cd1f8ce529ebed6c19eeb048d2b",
+    "file": "screenshots/regular-full-v2/E10925D1-6961-407D-87ED-2F871A09B953.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-review-after-two-relaunches_0_517FE1AF-3F76-498D-9A8B-2CA7A323A514.png",
+    "sha256": "26e2dc7260c06f4fc3db219b3c6f84ea5dd84af6a0bf9866c53849ad739b9ea0",
+    "file": "screenshots/regular-full-v2/30D15712-752C-4FDF-A9CE-FF90CE132A88.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-result-choices-success_0_B1BB6D50-E485-4ECA-8021-7BFEDA67913D.png",
+    "sha256": "b65ad93c7456a6e6257b8cc9e91f3ed25d0f1303fffe590750d1cc4ebe103a28",
+    "file": "screenshots/regular-full-v2/5056155F-44F2-46CB-9F81-CD667E9621C8.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-interview-day_0_E0BCFA55-82E4-439B-A148-4F916841A0A9.png",
+    "sha256": "f7875e66589b54fc98da44aa9495158101d187ddbf6e1bcfc00bb9e16da15eaf",
+    "file": "screenshots/regular-full-v2/C3D77386-5833-455E-B0FB-06F4809B92C8.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-interview-editor_0_DA6DC3F1-19F8-40C2-A7BA-9F11953412E3.png",
+    "sha256": "f7875e66589b54fc98da44aa9495158101d187ddbf6e1bcfc00bb9e16da15eaf",
+    "file": "screenshots/regular-full-v2/FC1AB58D-B914-4F35-B23B-A49AEBCBA6A5.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-stage-draft_0_7CBAA478-4179-4883-8DB5-B21149817278.png",
+    "sha256": "3486bc4f7ee65278c3ceab27ed2474133cbd05807fe6cd7bff7d70f7ef9a2f19",
+    "file": "screenshots/regular-full-v2/BC55F0CD-09EB-4F41-99B7-67611462BCA4.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-detail_0_0D37BE0F-9B47-42F2-B98C-5FD1A9798B16.png",
+    "sha256": "a33db4b5fc34c2d6c9b3e23d4d3e513ea0583415ebeba2d0742ada68be94496e",
+    "file": "screenshots/regular-full-v2/3F8B72D8-B913-422D-B0FE-1CA0D0D84972.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-three-saved-review_0_C0FC4130-C215-4AB4-AF80-47CECF70D976.png",
+    "sha256": "28bd1043e7695b5dee8e96995a56a49f585aee05ae40d86a074d3db20987709e",
+    "file": "screenshots/regular-full-v2/24A46DB4-901D-48CE-A016-2A3AB8BB8A4B.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-three-saved-home_0_6C60E7DF-F195-41D6-8930-181278B7E8B7.png",
+    "sha256": "7fb6b7124c3e61d7aecfd19bb5b77fa525aa3a9f72fb88dfbbe8e4d6c6f6ae70",
+    "file": "screenshots/regular-full-v2/0402A99B-E492-4184-B1BF-53BA8CA16A7E.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-review-empty_0_7ACC01BC-5C45-4953-97E0-52B79D145B4F.png",
+    "sha256": "bca6675afa2454ebc3cb656ba99dfe0963a9c43bf6c520dffce2443c9a7f77a7",
+    "file": "screenshots/regular-full-v2/C9255C00-5B4F-4ABD-9F0A-3BDCFB512676.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-home-empty_0_474C0D8E-B307-4C94-881C-40AB15A52036.png",
+    "sha256": "d660af5916b75b168eb5380512c88d17797f976a0c706626ed8a330e13ca4716",
+    "file": "screenshots/regular-full-v2/87016BB8-378D-4E27-B6E9-29B49AB34392.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-profile_0_6A9EF36F-679E-4067-B9D3-9100D59FBDE6.png",
+    "sha256": "b52de923d5a54f8331b1cb757d036ebf8bb2a2b11f67117b8bbf9610dd2f3cd7",
+    "file": "screenshots/regular-full-v2/AD00FE77-5CF1-4827-BE84-541C0C9BFA87.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-approved-envelope-logo_0_F670940E-70DC-45F5-A0B5-4455BAC9FAB7.png",
+    "sha256": "1b20c64963c046791ce6f725c45ad826a61fb2c3ebb8f5ebf7e1cb63540af7cc",
+    "file": "screenshots/regular-full-v2/9D87E426-4503-40D9-B34C-F7B8E5F7F1AE.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-resumes_0_AE06580A-87B1-447A-9126-D9281461E777.png",
+    "sha256": "203f7307775f58521887d18abe3072e214f79384a3472b084f443f7a7204de7d",
+    "file": "screenshots/regular-full-v2/A2001B0D-6455-4DF9-9CA0-FC0B1EE9FD85.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-intention-salary_0_EEAE616C-B261-49FB-B03A-AE1EC5130D99.png",
+    "sha256": "5cfbbc5eec609e3fdd921e490b05ed435ecf12ea3d77d9220e7104c0b49b6811",
+    "file": "screenshots/regular-full-v2/911DE31C-D41B-4A7D-9151-DD3807FE68C7.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-intention_0_0801C0DF-1BC8-4568-86A2-5175A13AFCA1.png",
+    "sha256": "2fc53e3a63d8b00224e3d022d3ec769e1a12630381dbda23f19b5989d2fb96c0",
+    "file": "screenshots/regular-full-v2/4FE2364D-65A0-4CEF-8AA0-C232BDF6ABA5.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-review-after-two-relaunches_0_A5F2394D-48A3-428D-86DA-E7E04DAC1E95.png",
+    "sha256": "4f841f796371189b7673554c38dff69de2e80264530f8335ae438c6bf9e35919",
+    "file": "screenshots/regular-full-v2/3753CDF2-DD50-4B12-A4D7-C1E5FC6E3E78.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-result-choices-none_0_D618C3B2-DCE6-49F9-911D-7F02DF701D67.png",
+    "sha256": "53d64265b6a0bdf2b15bc652e7c8a19f47c732abc44a818bc6b43896f47eacdf",
+    "file": "screenshots/regular-full-v2/9151B594-7606-4A06-B1AB-17DD9C4A5859.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-result-choices-success_0_BAA4B759-B867-4FEB-B88E-C260EFE1EFBC.png",
+    "sha256": "53d64265b6a0bdf2b15bc652e7c8a19f47c732abc44a818bc6b43896f47eacdf",
+    "file": "screenshots/regular-full-v2/E19173E4-26A8-4B07-B357-1D02437C94ED.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-end_0_05AE14E4-76A8-44A9-AAD6-1EC71A642AA4.png",
+    "sha256": "58e99b6a4c2ebe2c70ed562f4e138be03c60da667d36eb2df442aea8664fe5ec",
+    "file": "screenshots/regular-full-v2/DF31F2BE-3299-4956-9D9F-52E6B39D35CA.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-start_0_8FBF587F-A6FE-42BB-90FB-6E11C966EE1D.png",
+    "sha256": "591ade345bbcd85bd6a2ae4bede59d72bc61d5b087432a42cf3de6af150b81f9",
+    "file": "screenshots/regular-full-v2/31501B00-DDE3-435B-9EF1-1E680C1E59AE.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-day_0_6BB6C5EA-5FBF-4721-8578-7B49A0BAB07A.png",
+    "sha256": "591ade345bbcd85bd6a2ae4bede59d72bc61d5b087432a42cf3de6af150b81f9",
+    "file": "screenshots/regular-full-v2/54571E9E-4F73-41C2-9BC7-A4813F28F5C4.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-editor_0_0E487456-F046-4281-BDEC-849555F6C1F8.png",
+    "sha256": "1c709862f194cea500da084000c2955fbc8ad56afe676568652f1d9f496f6d2a",
+    "file": "screenshots/regular-full-v2/55A95996-B18A-4F89-96AD-F06C5940F855.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-stage-draft_0_AE4772DA-E996-42E3-9284-4C287DF5762B.png",
+    "sha256": "406f0d755b552f837f8e7d945084c094af9385002606d5236aa77d2467891eb9",
+    "file": "screenshots/regular-full-v2/FA332C25-DA47-4AD0-BAC3-81B6C16817BB.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-detail_0_99C0D25D-7343-4798-A6A5-494C1DD65010.png",
+    "sha256": "6db1fea7f8a34b4b80a51f05a6bfa5cfd9a7e7f3909b2e45ee086561d2aa85f1",
+    "file": "screenshots/regular-full-v2/4E043CF7-041B-479B-9D64-A886618B0808.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-three-saved-review_0_45B96732-8E43-42BB-9FD2-1C420324BA78.png",
+    "sha256": "b15ad5f1361d1e223f763eff8b6fe8973967d2f35e4e97da719fd815337f8847",
+    "file": "screenshots/regular-full-v2/97503B40-B01A-4512-B87D-672FC96A0C8D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-three-saved-home_0_BAB7A6E3-4D5D-4387-A25E-E6A48F7EB035.png",
+    "sha256": "034ba8701966175498ae54d307ec98e5745aa1e090b7c03d6e6fc67bee46b90b",
+    "file": "screenshots/regular-full-v2/18EDF0BA-6479-4830-9300-11BB0BCA0727.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-review-empty_0_FDF8E41C-4B9C-40BA-9A63-D93AF7AC6DEF.png",
+    "sha256": "445ff2b9c06053129a14b5aa9d2bcd09f6ded46b8097abab147e20981b88a374",
+    "file": "screenshots/regular-full-v2/3FCF3D80-18F4-4782-8AAD-859BD77AFF6B.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-home-empty_0_EC9F6796-83B8-43B6-904B-30193CF69043.png",
+    "sha256": "e2592e8c53a794c660e30e2f45d1b6068c77dbe679a55705878340bcb96953f7",
+    "file": "screenshots/regular-full-v2/4E5453DD-F485-485A-A476-B7C2A1BE0B38.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-profile_0_0846E10A-A360-45A3-BF99-3405C3E2EA59.png",
+    "sha256": "8a409176bb67312b32e3c1ad2451001acaf15709793cf1c637ede115c5b25ca7",
+    "file": "screenshots/regular-full-v2/A988E40F-7BC7-4793-8175-E23E62561AAD.png"
+  },
+  {
+    "test": "NextActionSystemUITests/testDeadlineControlsCanBeCancelledWithoutSavingAnAction()",
+    "name": "notification-native-time-controls_0_D256BC98-FA13-4A8A-89DF-FC7FD5EA9413.png",
+    "sha256": "51118d8a5aa37dc537d7fbb0cdda39cc12b55b18ad4628a7f97cbbab52ddf34d",
+    "file": "screenshots/regular-full-v2/CE38D8A3-8AEA-4044-A639-77A5B53778FC.png"
+  },
+  {
+    "test": "NextActionSystemUITests/testDeadlineControlsCanBeCancelledWithoutSavingAnAction()",
+    "name": "notification-native-calendar-controls_0_8EA8B95B-D4D5-4106-A36C-637EC4642B66.png",
+    "sha256": "f5c00552f74ff30766e45e8f12df9c388d82d53374b921fa37c81c667c7875c8",
+    "file": "screenshots/regular-full-v2/8D060650-7F72-437A-891D-6EDB7B3064BA.png"
+  }
+]

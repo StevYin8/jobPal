@@ -1,0 +1,38 @@
+{
+  "started_utc": "2026-11-21T19:13:33.110295+00:00",
+  "source_revision": "567ac3a29ade9682fb449d2979bb3d349dcb01d2",
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test-without-building",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "Regression",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/search-clear-regression-2026-11-21-r2/DerivedData",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/readability-regression-2026-11-22/create-context-pair-v1.xcresult",
+    "-only-testing:JobPalUITests/LocalTrackerFlowUITests/testBackupOpensNativeFilePickerAndCanCancel",
+    "-only-testing:JobPalUITests/LocalTrackerFlowUITests/testCreateRecordWithoutAccountPersistsAfterRelaunch"
+  ],
+  "selected": [
+    "testBackupOpensNativeFilePickerAndCanCancel",
+    "testCreateRecordWithoutAccountPersistsAfterRelaunch"
+  ],
+  "before": {
+    "QA_jobs": 4,
+    "documents": 99
+  },
+  "scope": "Diagnostic context pair using the existing exact compiled App48 and unchanged UI tests. Real system export cancellation followed by the failing original creation scenario. All whitespace/save/record/relaunch assertions remain. Not a product fix, retry replacement for full208/1, or full209 execution. One foreground native UI run, no worker/queue or business injection."
+}

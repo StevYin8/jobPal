@@ -1,0 +1,61 @@
+{
+  "reviewed_utc": "2026-11-20T18:44:22.565414+00:00",
+  "method": "Actual individual native PNGs opened with view_image, no composed/generated substitute",
+  "reviewed_frames": [
+    {
+      "test": "ExternalLinksUITests/testAboutContactOpensExpectedNativeBrowserAddressAndReturns()",
+      "name": "external-contact-returned-to-about_0_D35EC5D1-1059-454C-9F83-E2CE6B650C32.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2-attachments/9C2E098A-1B90-4088-83A4-505DF32A0095.png",
+      "sha256": "14d7e3f5905ed529678186f7c498baa1e07eb41259fd9da9c3b0629b99098e52",
+      "file": "screenshots/external-links-v2/9C2E098A-1B90-4088-83A4-505DF32A0095.png"
+    },
+    {
+      "test": "ExternalLinksUITests/testLegalDocumentsAtMaximumTextOpenActualPagesAndReturn()",
+      "name": "external-maximum-legal-returned-and-upgrade-closed_0_2D78CF34-7332-4988-8D5A-01901AA1E72B.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2-attachments/A3B0C546-C0D2-4F8C-A712-28A1DEBA64A8.png",
+      "sha256": "1738b7b6d156e939bcbeb7f53cc8e98c86f48f65cf476dcee5fb07861ce37803",
+      "file": "screenshots/external-links-v2/A3B0C546-C0D2-4F8C-A712-28A1DEBA64A8.png"
+    },
+    {
+      "test": "ExternalLinksUITests/testLegalDocumentsAtMaximumTextOpenActualPagesAndReturn()",
+      "name": "external-maximum-legal-subscription-opened_0_D4D47512-092A-4405-9879-E4E486DE7469.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2-attachments/F79D55BF-BBD9-4709-B02F-8B7B360D7296.png",
+      "sha256": "2947abda72905a24c53a6187351b7ad61d27027d956164aa8ac470b04caa14a1",
+      "file": "screenshots/external-links-v2/F79D55BF-BBD9-4709-B02F-8B7B360D7296.png"
+    },
+    {
+      "test": "ExternalLinksUITests/testLegalDocumentsOpenActualPagesAndReturnToUpgrade()",
+      "name": "external-legal-privacy-actual-content_0_302DA570-C9E1-4522-91FE-5D5809273EE0.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2-attachments/EC35F198-9CB1-4944-B81C-8103B2C13D85.png",
+      "sha256": "52c5df562dba09a687c11d11d6f625b66a8c3b2893203de04659ae607d75da57",
+      "file": "screenshots/external-links-v2/EC35F198-9CB1-4944-B81C-8103B2C13D85.png"
+    },
+    {
+      "test": "ExternalLinksUITests/testLegalDocumentsOpenActualPagesAndReturnToUpgrade()",
+      "name": "external-legal-terms-actual-content_0_9220836B-881F-4B76-A48B-1B70D73E2432.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2-attachments/E386765A-63B2-474A-9909-8F70CC91F837.png",
+      "sha256": "23ac9a4b10430a45d1a7ba2393507e50230435dff069cea72d028f5f3ca974f6",
+      "file": "screenshots/external-links-v2/E386765A-63B2-474A-9909-8F70CC91F837.png"
+    },
+    {
+      "test": "ExternalLinksUITests/testLegalDocumentsOpenActualPagesAndReturnToUpgrade()",
+      "name": "external-legal-subscription-actual-content_0_E2F3CC1A-FC8D-4B9E-810B-C0E2A77AF302.png",
+      "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2.xcresult",
+      "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/recovery-validation-2026-11-20/external-links-v2-attachments/0A9EF55A-3FD5-4C35-A6F9-C5BE47B4E904.png",
+      "sha256": "4a9cc472de00db7e810a38b5c8ef1262a56c6c65ce0064fae3745574d577186a",
+      "file": "screenshots/external-links-v2/0A9EF55A-3FD5-4C35-A6F9-C5BE47B4E904.png"
+    }
+  ],
+  "findings": [
+    "Three distinct legal page headings and body text visible in Safari, correct stevyin.com host; scrolling content continues below browser toolbar.",
+    "About return frame shows contact rows, native back control and four tab controls without observed overlap.",
+    "Maximum in-app font return frame retains back and add controls; navigation title and workflow summaries truncate with ellipsis. This is not a claim all long text fits one screen.",
+    "Maximum in-app font does not change Safari system text size. External document accessibility/full legal contents are not certified."
+  ],
+  "scope": "6 frames of16 v2 PNGs; no full-site visual or VoiceOver certification"
+}

@@ -1,0 +1,47 @@
+{
+  "observed_utc": "2026-11-21T15:30:39.659024+00:00",
+  "full_source_revision": "d4761f4cfb60cf84b1685cffe98aa1861aa3165c",
+  "native_test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+  "native_full_result": {
+    "passed": 208,
+    "failed": 1,
+    "skipped": 0,
+    "unique": 209
+  },
+  "observed_UI": {
+    "system_browser_title": "我的iPhone",
+    "save_button_label": "保存",
+    "filename_identifier": "DOCPicker.filenameTextField",
+    "filename_occurrences_in_failure_hierarchy": 0,
+    "no_filename_edit_save_delete_restore_yet": true
+  },
+  "native_hierarchy_sha256": "8fde0d89fac6c118051da8218d47a35a7c48f80c2280858d3397b5c5ec96524d",
+  "source_recording_sha256": "c3334da2b44fefff74703c2b019af0038f6052951f5fc78bb1d38826ff2d892a",
+  "decoded_frame_metadata": [
+    {
+      "actual_seconds": 0,
+      "duration_seconds": 35.17666666666667,
+      "height": 2622,
+      "requested_seconds": 0,
+      "scope": "Original native video frame decoded at the reported timestamp; source recording untouched.",
+      "width": 1206,
+      "frame_sha256": "6825c6b2f29b9f9685892f1dc7a7a76af4709ac790986833c32c96e6b284083d"
+    },
+    {
+      "actual_seconds": 30.821666666666665,
+      "duration_seconds": 35.17666666666667,
+      "height": 2622,
+      "requested_seconds": 33.17666666666667,
+      "scope": "Original native video frame decoded at the reported timestamp; source recording untouched.",
+      "width": 1206,
+      "frame_sha256": "e18cb02175eef15f0d17c237b118edcdd15c96f856da9f0bef43396cd219cb32"
+    }
+  ],
+  "unchanged_dark_prelude_and_backup_result": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0
+  },
+  "cause": "Not established; native layout warning is not treated as proof. Later source-identical pass does not erase the full-run failure.",
+  "privacy_scope": "Raw UI hierarchy/video/decoded frames kept locally; no full diagnostics or backup thumbnails published."
+}

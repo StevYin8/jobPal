@@ -1,0 +1,79 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+        "deviceName" : "JobPal Local Store iOS26.4",
+        "modelName" : "iPhone 17 Pro",
+        "osBuildNumber" : "23E244",
+        "osVersion" : "26.4",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 3,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "NativeAccessibility"
+      }
+    }
+  ],
+  "environmentDescription" : "LocalAccessibility · Built with macOS 26.3.1",
+  "expectedFailures" : 0,
+  "failedTests" : 3,
+  "finishTime" : 1795288732.646,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1795288661.566,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Contrast failed",
+      "targetName" : "JobPalUITests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "LocalAccessibilityUITests/testProfileAccessibility()",
+      "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalAccessibilityUITests/testProfileAccessibility",
+      "testName" : "testProfileAccessibility()"
+    },
+    {
+      "failureText" : "Contrast failed",
+      "targetName" : "JobPalUITests",
+      "testIdentifier" : 2,
+      "testIdentifierString" : "LocalAccessibilityUITests/testReviewAccessibility()",
+      "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalAccessibilityUITests/testReviewAccessibility",
+      "testName" : "testReviewAccessibility()"
+    },
+    {
+      "failureText" : "Text clipped",
+      "targetName" : "JobPalUITests",
+      "testIdentifier" : 3,
+      "testIdentifierString" : "LocalAccessibilityUITests/testTrackerAccessibility()",
+      "testIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalAccessibilityUITests/testTrackerAccessibility",
+      "testName" : "testTrackerAccessibility()"
+    }
+  ],
+  "title" : "Test - JobPal",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "66% of failures",
+      "text" : "7 runs of 2 tests failed with Text clipped"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "66% of failures",
+      "text" : "5 runs of 2 tests failed with Dynamic Type font sizes are partially unsupported"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "66% of failures",
+      "text" : "4 runs of 2 tests failed with Contrast failed"
+    }
+  ],
+  "totalTestCount" : 3
+}

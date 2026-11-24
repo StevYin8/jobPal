@@ -1,0 +1,662 @@
+[
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-approved-envelope-logo_0_DB861293-054F-47EA-8E5D-2DF0E101B3AA.png",
+    "device": "se",
+    "sha256": "582bbb4eee160b381d0b3522cbb6a4c227eb2113b2f3d755be5ac315d0de3028",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/CCAE2011-043C-4259-9139-AABE112B04E2.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/CCAE2011-043C-4259-9139-AABE112B04E2.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-resumes_0_765AFAF0-8DE0-44CE-8F8C-478C70675942.png",
+    "device": "se",
+    "sha256": "0eafefef613446868788f42c608756e2fd424231e0effb6a8c62aa62b03ad22c",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/C6FC9962-D016-4C8F-BF2C-40BAA797B72F.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/C6FC9962-D016-4C8F-BF2C-40BAA797B72F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-intention-salary_0_EC74FC9F-69DB-47A7-A4DD-126157FBCB5C.png",
+    "device": "se",
+    "sha256": "455f986c9e1044d2f639be29f56cba0940a7c7a8fd59647ab61ff9a5400bd08d",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/E5219B36-CCA5-4914-BAB9-FB607618717B.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/E5219B36-CCA5-4914-BAB9-FB607618717B.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-intention_0_F2FF3DE0-55BE-434C-864E-90BFC27EAE22.png",
+    "device": "se",
+    "sha256": "5e39eed39ba170d515a08298546a13dd595c4c462cd27cc2e20ff58eda4f7ffb",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/5FA46598-2DC9-413D-B145-9624CA8CC01A.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/5FA46598-2DC9-413D-B145-9624CA8CC01A.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-review-after-two-relaunches_0_BE0F76DD-7DAD-42FC-B57A-17D327455DD6.png",
+    "device": "se",
+    "sha256": "4039ae7e5d531a4f61d3b25c884cac63f234e7915fdf69f790bde8f75b89bd2e",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/19CE8C11-9A92-4D17-8245-613736DE497D.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/19CE8C11-9A92-4D17-8245-613736DE497D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-result-choices-success_0_ECA930E3-4B3B-40F5-8C5F-2F209F505676.png",
+    "device": "se",
+    "sha256": "baed58a755b16288eccd5ddd3c2591b0c7add34f01cc7bd048b64e5f8199c23b",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/1100A836-7BBE-4DFA-B263-D770469B9C1F.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/1100A836-7BBE-4DFA-B263-D770469B9C1F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-interview-day_0_C3327EF4-13F2-4E01-94DD-853C3B188D2A.png",
+    "device": "se",
+    "sha256": "9aaf9dcea90ffca5bdd910d7e35de53e31ee1c2df0fb0808fb89fe34d6a940b9",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/839E21F7-8B3B-4C05-BC9A-3052DA6F7390.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/839E21F7-8B3B-4C05-BC9A-3052DA6F7390.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-interview-editor_0_FD2DF85C-F3DC-4F96-932B-1EFF74C240DC.png",
+    "device": "se",
+    "sha256": "9aaf9dcea90ffca5bdd910d7e35de53e31ee1c2df0fb0808fb89fe34d6a940b9",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/7CA027FD-73BB-4161-B9CB-FCE50CE58AA6.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/7CA027FD-73BB-4161-B9CB-FCE50CE58AA6.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-stage-draft_0_77652B27-2BCA-41D4-930D-64C10948E043.png",
+    "device": "se",
+    "sha256": "fef85f1b19f443c0473de3ec5a2fc91387d4fb84d724e4f3edb88150127dd659",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/3192C76A-DCA4-4D5D-9EC4-CD6252C051CA.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/3192C76A-DCA4-4D5D-9EC4-CD6252C051CA.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-detail_0_7DEEA442-EBFD-4E0A-939B-A7193C9DC0F0.png",
+    "device": "se",
+    "sha256": "b61db696980fa551c260ecc7e789a43cd2daf3b1127a4d05f9477d6fb6056553",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/488710C9-A9CF-4A89-839C-6C60D5865BA7.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/488710C9-A9CF-4A89-839C-6C60D5865BA7.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-three-saved-review_0_8BE7AA1F-A36E-45BA-A2A8-43EC84BD2E81.png",
+    "device": "se",
+    "sha256": "e51993eeedb3fa5a090c81d32ff334677ca75130a32d3356dd5c5d405e33e1ea",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/A54EB755-2A1D-473F-84CC-9698CF505EF4.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/A54EB755-2A1D-473F-84CC-9698CF505EF4.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-three-saved-home_0_4AC79294-3C9F-448D-90E5-392035D717E0.png",
+    "device": "se",
+    "sha256": "de797d8ece8c2adcc0b56a1da6a6425f46722336b041d4296c968b56ba0a882f",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/71146D2A-9A9B-4B83-AF7A-6A72564997B8.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/71146D2A-9A9B-4B83-AF7A-6A72564997B8.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-review-empty_0_54D0ACAC-E52F-40E7-AE54-0B39A100F022.png",
+    "device": "se",
+    "sha256": "ac3177496f5df222b6cb0f5bc6b961344e4694d2ad00cb3f58a6380da305a60a",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/1B4D2C01-C084-493E-B949-EBB3D10D1B6D.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/1B4D2C01-C084-493E-B949-EBB3D10D1B6D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-home-empty_0_3AD727E0-65AC-41D9-8636-5F97C2C9E202.png",
+    "device": "se",
+    "sha256": "66197ae050921321d23da597987cffe4fb474ed1f3e2b308fedcd36fa2e707b5",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/8663E051-5E4E-4D13-8ECD-EC632485C2E6.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/8663E051-5E4E-4D13-8ECD-EC632485C2E6.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkDefault()",
+    "name": "matrix-dark-default-profile_0_4591DEB1-5B1A-4A96-8CCD-FA07489FF76B.png",
+    "device": "se",
+    "sha256": "2f962a0e26a569cc93c7e2f1c5be0bd4c89b5827ac3435f0ec6b6dd43ad3b934",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/1638AAB9-7F6C-49D8-9D28-A4B7E3A7525C.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/1638AAB9-7F6C-49D8-9D28-A4B7E3A7525C.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-approved-envelope-logo_0_D12B7D42-709F-43C6-80FF-C8A9FA8DB58D.png",
+    "device": "se",
+    "sha256": "a1b8f5b12c72138122071dd9e3747bfd5a5dfaa3b675aa7c0a4ea82dd4393d57",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/D5827ABB-EBFA-46A8-B5CE-EF13A180538F.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/D5827ABB-EBFA-46A8-B5CE-EF13A180538F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-resumes_0_2141418B-52EB-434E-8E02-920CEBFA75C7.png",
+    "device": "se",
+    "sha256": "0b10c8bac25340d50670bbf7aa7909af9b8955867a1b7761b5ddef41bf94a977",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/996124DE-859F-4A45-9795-B52440D9790A.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/996124DE-859F-4A45-9795-B52440D9790A.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-intention-salary_0_86976558-8792-45AC-8A48-1D26467DFB7C.png",
+    "device": "se",
+    "sha256": "5732f0bfbe8e8730851dab7219162c17f32d943604b29757554f4ead953d51df",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/0B0AA079-FA7B-4B7E-B62C-BB2596D1C67C.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/0B0AA079-FA7B-4B7E-B62C-BB2596D1C67C.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-intention_0_FFCEE970-55AC-4471-9630-BCAFC68B63C8.png",
+    "device": "se",
+    "sha256": "3089f49caa9eab6c73f808e8326a3ef72665781a356ee12f2ef0d26767a6df0f",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/26FEE175-64BC-4C60-9285-0D4C0FF26C9D.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/26FEE175-64BC-4C60-9285-0D4C0FF26C9D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-review-after-two-relaunches_0_F506A38F-5536-443B-A1EB-5061E2DD52BD.png",
+    "device": "se",
+    "sha256": "a875ffc29fda5b7b94f0cee5355d2aca3547adfdbdbdaab3bd477a540594263c",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/0431DB93-0CB6-41FC-805B-CB2A9FF56E50.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/0431DB93-0CB6-41FC-805B-CB2A9FF56E50.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-result-choices-none_0_3A2E99EC-2ABB-4720-9B0A-6E89A31C1519.png",
+    "device": "se",
+    "sha256": "e52ffcc99c5cda9f85752b4cb15a32278cf5608fafff19c754f5afbc9aa723c9",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/81532045-6C82-497A-9278-C311BF164D84.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/81532045-6C82-497A-9278-C311BF164D84.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-result-choices-success_0_9C10BDA6-6A58-4E6A-90EE-8977C6EF8AF6.png",
+    "device": "se",
+    "sha256": "e52ffcc99c5cda9f85752b4cb15a32278cf5608fafff19c754f5afbc9aa723c9",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/E1C98617-2613-4F8D-B2F3-C0227748765A.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/E1C98617-2613-4F8D-B2F3-C0227748765A.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-end_0_9B6E4EAE-6D46-4700-BD03-40993556807A.png",
+    "device": "se",
+    "sha256": "e2bb335e781207b0b8a112cbdf7258dfd9b212977d9448ed8ec6fa5776bfdb50",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/188EAD60-49AC-469C-80CC-F07AA655A93F.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/188EAD60-49AC-469C-80CC-F07AA655A93F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-start_0_C228B4D8-5CE1-4607-A1F4-818712AC0FAC.png",
+    "device": "se",
+    "sha256": "a7ff825d21f8ce06fd2aebc0c96861bb325ce13e72ff766c629b0403a979ea1d",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/398F1C18-37B6-4028-81C9-6C080734E9AE.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/398F1C18-37B6-4028-81C9-6C080734E9AE.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-day_0_C7377A52-19C3-40B6-894E-605189DCA28A.png",
+    "device": "se",
+    "sha256": "46de01a674b8f0a7a16d12c4d01b6eaaf0afd1856ac7c3c561b273d2f417799a",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/637772CF-7702-4E6C-9B33-B8F8E31A8DFC.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/637772CF-7702-4E6C-9B33-B8F8E31A8DFC.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-interview-editor_0_2D23C1A2-E319-40F8-B8C6-33EF8115C1FA.png",
+    "device": "se",
+    "sha256": "44be35b7e1b84ee1cd2d17d832b74b5b079bc21fce89901ea04b04b19473edfd",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/7DBEFC83-1A23-430F-BD18-8DD34615B82C.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/7DBEFC83-1A23-430F-BD18-8DD34615B82C.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-stage-draft_0_D5D36FE8-6FBE-4225-98AA-5364ECB0900E.png",
+    "device": "se",
+    "sha256": "0d9cc05f6fb600e31129877283522e5cb9ba2bd28167a01847616d2cbe34292b",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/6DF66A2E-DD34-4DAD-A64D-B7A8E4843AD1.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/6DF66A2E-DD34-4DAD-A64D-B7A8E4843AD1.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-detail_0_CE5DED60-97FD-40F6-9241-7C4165AF13E7.png",
+    "device": "se",
+    "sha256": "d952bad3d573de938b99febb98d133b8c1e29f1c2700468b2a919edf4bb3b65d",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/6CD15C78-F2B8-4217-8CF3-46622A80F25E.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/6CD15C78-F2B8-4217-8CF3-46622A80F25E.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-three-saved-review_0_2F1AFD65-FC0D-4047-8726-D2AA125E13C2.png",
+    "device": "se",
+    "sha256": "474d20e27c797d12c1f54fbda81d0a5e2bc306c78fc27ee0e383af72407225b0",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/FF4CD4AB-16FE-4F32-A6E2-FDBCDC66BFA3.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/FF4CD4AB-16FE-4F32-A6E2-FDBCDC66BFA3.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-three-saved-home_0_D521B995-E51B-4759-8BB0-30EA191DC675.png",
+    "device": "se",
+    "sha256": "ac8098e02bed78d61ba9dea44e0739075e326ce34597102b9ebf5a218dce9920",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/24618D78-80DF-4DDB-83E3-4BA24C345869.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/24618D78-80DF-4DDB-83E3-4BA24C345869.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-review-empty_0_9198BE1A-62DF-4542-9601-C29AC9CE19F5.png",
+    "device": "se",
+    "sha256": "6c6266aa938d50d70d1eb68535ac2594a1752f3cb8ea7b4f6750ddfb8c871610",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/6B0221B3-77BC-4B2C-95C4-3D5BC27D83CD.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/6B0221B3-77BC-4B2C-95C4-3D5BC27D83CD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-home-empty_0_F6E9C089-B608-4FD1-AD02-AA5D76B4FE98.png",
+    "device": "se",
+    "sha256": "7a14b2506db9c4cf1a6a7c74c2f87808f66611fa1131bd72d14b0024085791d8",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/21E23B59-F843-4540-953D-49DFF2B98C66.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/21E23B59-F843-4540-953D-49DFF2B98C66.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixDarkMaximumText()",
+    "name": "matrix-dark-maximum-profile_0_4814218F-B8AB-4340-B285-D22AFBE29F75.png",
+    "device": "se",
+    "sha256": "84de2ebb3209877b2ab7772fdfb1d9bb035ae3468cc9c51629fa052c4e78f833",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/1CDE6F8B-EDBF-4A9E-9622-8BDCC37BA643.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/1CDE6F8B-EDBF-4A9E-9622-8BDCC37BA643.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-approved-envelope-logo_0_C5024E1D-9AB9-4DA0-8BB6-E7FF7DB933CE.png",
+    "device": "se",
+    "sha256": "dcd34dbf2901a40afb7b124e5319b8e167c641cadedd5e08c03ef0ec849eb185",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/413D037F-169D-4786-8E77-4CE3E64A9EF0.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/413D037F-169D-4786-8E77-4CE3E64A9EF0.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-resumes_0_C411D4B5-A26E-4AE0-9B05-E111F60BDB0C.png",
+    "device": "se",
+    "sha256": "d69389e78de78abcaa73cd52762e5310ee9828056a6fa4bd64920008f1dd6b7d",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/BAEB7B80-8255-46ED-9168-BF9849861217.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/BAEB7B80-8255-46ED-9168-BF9849861217.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-intention-salary_0_2C570474-3B57-417A-8686-AC05AD37C490.png",
+    "device": "se",
+    "sha256": "a27cdb11fddc557ddd1b8953ca05c7376e8080e54d559a77a405904b8c875d8b",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/0DA1B384-B9B5-4E7F-ABF9-BD9698C281DD.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/0DA1B384-B9B5-4E7F-ABF9-BD9698C281DD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-intention_0_F55EA6CF-9A73-4002-95B2-202DDBD42811.png",
+    "device": "se",
+    "sha256": "f1727eb02cd1d8b1d093ef5ca024383d13653cf99e00db652dd58e1e5fc489fa",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/FBFEC37B-5345-47A6-8A68-D01E57D51304.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/FBFEC37B-5345-47A6-8A68-D01E57D51304.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-review-after-two-relaunches_0_30F5D2F5-0F41-460A-BF53-CEE5CDCF3A15.png",
+    "device": "se",
+    "sha256": "975901f74e174027e40808f1870c66f2b73bfbc3b0939889ee9f2b1e2c3507cc",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/DBB382A9-1F65-4BB7-8C69-5B5CA9D94DD9.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/DBB382A9-1F65-4BB7-8C69-5B5CA9D94DD9.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-result-choices-success_0_D8362804-938E-432D-BFC7-7CA5800568FF.png",
+    "device": "se",
+    "sha256": "74175a3bc26cbb5fd0c10d3df738e0f948f007df5ba6678d720a815438f838aa",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/BF52495B-AB1C-4D9A-A9F5-E35F8A606F90.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/BF52495B-AB1C-4D9A-A9F5-E35F8A606F90.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-interview-day_0_F22A87DA-FABA-4B8C-9E3B-1EAA015698E7.png",
+    "device": "se",
+    "sha256": "f7efd98128c4e0d8c142dda6e8d0d99228364d5b8d63128a9172c5a6cad32600",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/51B6C8ED-D5EC-4B6B-B8AF-AF07921838A7.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/51B6C8ED-D5EC-4B6B-B8AF-AF07921838A7.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-interview-editor_0_382BAE43-F63D-4F17-8A84-508E79F0545D.png",
+    "device": "se",
+    "sha256": "f7efd98128c4e0d8c142dda6e8d0d99228364d5b8d63128a9172c5a6cad32600",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/CFEB4BCA-6376-4B5B-B0F4-44D383C2C8BD.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/CFEB4BCA-6376-4B5B-B0F4-44D383C2C8BD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-stage-draft_0_65126E66-16C9-465A-8BA2-93341E4950F7.png",
+    "device": "se",
+    "sha256": "618e09bd246ac7309574c2ca87fa3d09649b8c78d826c5afd6af3ff7c184f991",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/BDEE9B13-615E-4F45-BF26-298314129EAE.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/BDEE9B13-615E-4F45-BF26-298314129EAE.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-detail_0_E17967F1-494B-4B29-9E38-4C2CB13D2A63.png",
+    "device": "se",
+    "sha256": "bceaa045f00a9d33a9e924f06557a2343d1c8457cc3fb35d7640d0d2c1099054",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/F2AC7761-FC4A-4A9B-94CC-5AC8C4DD4648.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/F2AC7761-FC4A-4A9B-94CC-5AC8C4DD4648.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-three-saved-review_0_05EFC7C0-5B99-4AAB-B5E2-22D86E81F892.png",
+    "device": "se",
+    "sha256": "53c160565796f805a11eaccdc4b117de4a2f6025c261c04f0a7a8ab1a4366688",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/29F498D9-C227-462A-B487-E4C48BD436C2.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/29F498D9-C227-462A-B487-E4C48BD436C2.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-three-saved-home_0_ADFAEF2B-EB1C-4000-BA6F-662E3531B6FA.png",
+    "device": "se",
+    "sha256": "a8475ea1f3bca809c83a2af5762f8fd38960423547217eb531b550ed7d86c0f4",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/724ED592-942B-4B0A-95BF-3A6DAD002A43.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/724ED592-942B-4B0A-95BF-3A6DAD002A43.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-review-empty_0_F6D26999-666D-4804-9294-2728C8709E9D.png",
+    "device": "se",
+    "sha256": "e3e1be2803c207e5ead2de12f45a0297a1ad60e5406ec23366ae6f2f58afb916",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/608CD994-D96F-413F-83DA-F6518CA9982C.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/608CD994-D96F-413F-83DA-F6518CA9982C.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-home-empty_0_B0A22AAB-8A02-427F-AA8F-6497D43B0B7B.png",
+    "device": "se",
+    "sha256": "debb7a753ddac8d771bcb0cf2f36786760f47dcc39bde577f0d21d0cf2ab101c",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/05FB785E-1B84-4B60-9E01-9919047FEDE4.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/05FB785E-1B84-4B60-9E01-9919047FEDE4.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightDefault()",
+    "name": "matrix-light-default-profile_0_1D0180A0-BDCE-4E56-B7EA-988258D4A1DE.png",
+    "device": "se",
+    "sha256": "639e42efb19f6adb289ba1561c9868d3ac93b01bcb720d95397996b93d862876",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/354D6A81-63C6-4986-BE20-95B54077E851.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/354D6A81-63C6-4986-BE20-95B54077E851.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-approved-envelope-logo_0_BF8185A5-1D2D-43E9-8D3C-F82FD052157C.png",
+    "device": "se",
+    "sha256": "89276131b0ba8fb16e6868c20be8e41b87055f8cce77f1cc484a495ff209aee8",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/1CD1EABB-1606-4DA5-BDF0-21C1BA724BC5.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/1CD1EABB-1606-4DA5-BDF0-21C1BA724BC5.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-resumes_0_08F246DB-59B1-4BE7-897E-2303BF887CF4.png",
+    "device": "se",
+    "sha256": "6e2edbfedfd627a0f1173ed11c9281a880bd5cac49564bbe27239ba55aab4c39",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/459DD6A5-A8C6-494F-B547-0ACF672266B2.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/459DD6A5-A8C6-494F-B547-0ACF672266B2.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-intention-salary_0_4BFECB27-3C93-48F9-9668-224F111B8B61.png",
+    "device": "se",
+    "sha256": "3613a2ae34a89b8b0422572b7be8f8acb171c494f6fc8f27598d8d5842f65772",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/002F5C6B-6C1A-4BC2-A44A-12319047503A.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/002F5C6B-6C1A-4BC2-A44A-12319047503A.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-intention_0_A37F69F7-D510-4F6C-9B12-2BBE54DBFEB5.png",
+    "device": "se",
+    "sha256": "bfb5491e68a6f93a1461cc6d0ebf3607acb918a47140850a8f626efb17b343f7",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/6211064C-779B-42D1-A362-6FA24DFA473D.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/6211064C-779B-42D1-A362-6FA24DFA473D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-review-after-two-relaunches_0_E965B0AA-E48E-4092-B60D-FC90C8F974F8.png",
+    "device": "se",
+    "sha256": "868621b62956c71e51cf3b0f934ab8d77bc0f414293bcdf8796e11f108060a07",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/B57ECAE0-B965-4B7A-8E5B-7AE8ACE4F8AE.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/B57ECAE0-B965-4B7A-8E5B-7AE8ACE4F8AE.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-result-choices-none_0_616CB301-3A08-4924-9295-99E06DC465D7.png",
+    "device": "se",
+    "sha256": "508e891b11bb19dcee37ff7d4f63d1e2c6aeff11ab2d71d97a191d0fbddc99d7",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/2CBFCAFF-69D0-4E16-941A-1475A603BA83.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/2CBFCAFF-69D0-4E16-941A-1475A603BA83.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-result-choices-success_0_033133BF-C659-4458-B669-DAFBB3C7BED2.png",
+    "device": "se",
+    "sha256": "508e891b11bb19dcee37ff7d4f63d1e2c6aeff11ab2d71d97a191d0fbddc99d7",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/632825B4-7B31-40B5-A35A-A06E4052A7CA.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/632825B4-7B31-40B5-A35A-A06E4052A7CA.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-end_0_0B75F779-E8E8-460E-B3C9-16B3AF13574A.png",
+    "device": "se",
+    "sha256": "d477d91f390128f5352a0ca28edc3632eb70468ed3b7b915a5c5e39480341951",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/045C32E3-8BA0-4558-ACBD-2B1B98B64505.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/045C32E3-8BA0-4558-ACBD-2B1B98B64505.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-start_0_92DB0E12-B63C-40ED-8EBF-731F5A5A4573.png",
+    "device": "se",
+    "sha256": "a570e30d9a3715aa7c2ce1d9066f66b3f96dbdf681303f22c66d976423c70342",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/0B61F956-9AD3-4E77-B117-197B315B79FC.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/0B61F956-9AD3-4E77-B117-197B315B79FC.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-day_0_C2474241-CECC-44BC-9EBE-523194CF9963.png",
+    "device": "se",
+    "sha256": "0d91c9251428b159c44edcfb3da1c0d3e84c3cb0129d750b56c93aa70fcb4e18",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/F1C404DF-2F60-4BB3-AFBD-7FF8BD5C3CBD.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/F1C404DF-2F60-4BB3-AFBD-7FF8BD5C3CBD.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-interview-editor_0_B436F498-BA95-4EB8-81B9-829751FB727E.png",
+    "device": "se",
+    "sha256": "06274dfdc8f18eb1e81775caec0fdfa10c287c8c84a221deca28ac46afd607c2",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/0D370444-8348-4045-A7C7-6D92AA3E3844.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/0D370444-8348-4045-A7C7-6D92AA3E3844.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-stage-draft_0_99129E5D-5D70-4C26-9BEC-CFFEAFB4F1D3.png",
+    "device": "se",
+    "sha256": "0d9e2698055f327e5921072ae62792b411bcf3ff7fda276260568571a050cb6d",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/C818E33E-0DC4-4658-99AC-C42B93821D72.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/C818E33E-0DC4-4658-99AC-C42B93821D72.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-detail_0_97BF192F-465F-4BBA-A489-40BD1F6576BC.png",
+    "device": "se",
+    "sha256": "4c017d4d168fa90f7099a16ecb67c4eaa0d14d86741ab213726bd5eaeb38047c",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/6920127E-BF90-459C-9693-E4AE978B6162.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/6920127E-BF90-459C-9693-E4AE978B6162.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-three-saved-review_0_42057890-E485-41C9-B320-B4FC7A7DD291.png",
+    "device": "se",
+    "sha256": "e7219934044d92ee5b7d9f544b5a49e35bb25f69d8367ef49f19d9043615ede6",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/CBD44F19-63AF-4C1F-80F0-0EE3817FF54C.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/CBD44F19-63AF-4C1F-80F0-0EE3817FF54C.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-three-saved-home_0_A492D83B-5597-4BC1-993A-7BF33C4D151F.png",
+    "device": "se",
+    "sha256": "ad1e0c001dffdeecf8b47b8b0cce5830adb086f3d9d2c467b36b392934b62463",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/58B86233-5133-4BD7-B6EF-6207BD9D8D9F.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/58B86233-5133-4BD7-B6EF-6207BD9D8D9F.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-review-empty_0_5D40970D-D1A1-4EC1-B9C6-E924BFC32DB7.png",
+    "device": "se",
+    "sha256": "4ae76e59fc9110426863a2562c120166d03b489d172e96d206b7a51958601b00",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/CE67B7A2-8025-4882-AD99-A42DB645E1B6.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/CE67B7A2-8025-4882-AD99-A42DB645E1B6.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-home-empty_0_C3B759C2-854D-4A0F-9BE0-376FEBA7C88C.png",
+    "device": "se",
+    "sha256": "ccc56ce58f2f033bbe34cd008760b805bd249bd8ae57513a2b8b5a98dc5fe7a5",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/FBACCAF8-92A7-47C8-9A89-C6692CF0A89D.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/FBACCAF8-92A7-47C8-9A89-C6692CF0A89D.png"
+  },
+  {
+    "test": "LocalTrackerFlowUITests/testVisualMatrixLightMaximumText()",
+    "name": "matrix-light-maximum-profile_0_80FF7C91-A1A6-4801-BA19-B453C20F3663.png",
+    "device": "se",
+    "sha256": "c3b11de75b7ecfe393542e131d8b21ea49eb06ecd46c95e337a89c5d4be6a20c",
+    "source_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1.xcresult",
+    "source_attachment": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/final-regression-2026-11-20/se-matrix-v1-attachments/C35BEF53-89EC-40AC-9728-EC0E5795AA38.png",
+    "compiled_revision": "726d514bd08bd1719b799ec841782292cc3a88b6",
+    "file": "screenshots/se/se-matrix-v1/C35BEF53-89EC-40AC-9728-EC0E5795AA38.png"
+  }
+]

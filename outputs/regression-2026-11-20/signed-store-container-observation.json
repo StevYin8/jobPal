@@ -1,0 +1,14 @@
+{
+  "container_path_changed": true,
+  "old_container_exists": false,
+  "onboarding_completion_retained": true,
+  "local_mail_file_present": true,
+  "local_mail_file_bytes": 5995,
+  "local_mail_file_sha256": "5d1e9024e4ecf9cff8a21b5e862df3d36f07e4b694bbf4e8a4c00100e831f3c9",
+  "current_data_snapshot": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/regression-2026-11-20/signed-store-current-data",
+  "byte_for_byte_match_to_before_install_proven": false,
+  "explicit_main_app_uninstall_or_reset_performed": false,
+  "note": "The signed test installation relocated the app data container. Prior local mail and onboarding state are present; no pre-install content hash was captured, so exact unchanged-data claims are not made.",
+  "preserved_message_count": 13,
+  "known_qa_message_count": 13
+}

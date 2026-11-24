@@ -1,0 +1,36 @@
+{
+  "started_utc": "2026-11-21T13:42:06.858707+00:00",
+  "source_revision": "d4761f4cfb60cf84b1685cffe98aa1861aa3165c",
+  "source_manifest": "source-build-v1-sha256.json",
+  "source_files": 305,
+  "command": [
+    "/Volumes/Extra/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+    "test-without-building",
+    "-project",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/JobPal-Ios/JobPal.xcodeproj",
+    "-scheme",
+    "JobPal",
+    "-testPlan",
+    "Regression",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "platform=iOS Simulator,id=37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+    "-derivedDataPath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/search-clear-regression-2026-11-21-r2/DerivedData",
+    "-parallel-testing-enabled",
+    "NO",
+    "-jobs",
+    "2",
+    "CODE_SIGNING_ALLOWED=NO",
+    "-resultBundlePath",
+    "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/search-clear-regression-2026-11-21-r2/review-pair-v1.xcresult",
+    "-only-testing:JobPalUITests/LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText",
+    "-only-testing:JobPalUITests/LocalTrackerFlowUITests/testReviewPeriodsDrillThroughRealDatedAndArchivedRecords"
+  ],
+  "before": {
+    "QA_jobs": 4,
+    "documents": 90
+  },
+  "scope": "Fresh build/two review cases/complete ordinary209/four SE cells as specified by mode. Serial UI; no worker/queue. Old results retained, no account/Pro/data injection."
+}

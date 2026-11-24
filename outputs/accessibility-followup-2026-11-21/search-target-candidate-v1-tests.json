@@ -1,0 +1,62 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "AE7F7B03-8F8F-4CFE-9CED-6E75A151A027",
+      "deviceName" : "JobPal Local Store iOS26.4",
+      "modelName" : "iPhone 17 Pro",
+      "osBuildNumber" : "23E244",
+      "osVersion" : "26.4",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "24秒",
+                  "durationInSeconds" : 24.39503300189972,
+                  "name" : "testClearTargetDefaultText()",
+                  "nodeIdentifier" : "SearchTargetUITests/testClearTargetDefaultText()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/SearchTargetUITests/testClearTargetDefaultText",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "26秒",
+                  "durationInSeconds" : 26.2171870470047,
+                  "name" : "testClearTargetMaximumText()",
+                  "nodeIdentifier" : "SearchTargetUITests/testClearTargetMaximumText()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/SearchTargetUITests/testClearTargetMaximumText",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SearchTargetUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/SearchTargetUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "JobPalUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "SearchTargets",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "SearchTargets"
+    }
+  ]
+}

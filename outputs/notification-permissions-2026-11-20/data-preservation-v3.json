@@ -1,0 +1,31 @@
+{
+  "before_container": "/Users/yin/Library/Developer/CoreSimulator/Devices/F51A9406-86A2-4346-BADC-9B32E94480FD/data/Containers/Data/Application/43C6F805-E35C-4F56-BA5D-7164E9C9616F",
+  "after_container": "/Users/yin/Library/Developer/CoreSimulator/Devices/F51A9406-86A2-4346-BADC-9B32E94480FD/data/Containers/Data/Application/CA2CFA5E-5F3F-4E0E-8502-D799A807E164",
+  "documents_count_before": 3,
+  "documents_changed_or_missing": [],
+  "preference_changed_keys": [
+    "SKTransactionUpdatesLastChecked",
+    "savedJobs"
+  ],
+  "core_entries": {
+    "savedJobs": {
+      "before_count": 2,
+      "after_count": 3,
+      "existing_entries_equal": true,
+      "added_count": 1
+    },
+    "savedInterviews": {
+      "before_count": 0,
+      "after_count": 0,
+      "existing_entries_equal": true,
+      "added_count": 0
+    },
+    "savedResumes": {
+      "before_count": 0,
+      "after_count": 0,
+      "existing_entries_equal": true,
+      "added_count": 0
+    }
+  },
+  "scope": "Native v1 selected notification denial; v2 exposed recursion crash before saving its draft; v3 used existing denied permission without reset and passed settings/off. Only a new QA job/action is expected in v3."
+}

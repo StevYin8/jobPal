@@ -1,0 +1,6 @@
+{
+  "run": "backup-probe-v2",
+  "records_and_document_bytes_equal_after_preview_cancel": true,
+  "input_sha256": "fdd683746e5bd92ee40b1fa2dce8e9e1eda496fcc2e7a36058758b1fda8517bf",
+  "scope": "Exact bytes from failed full export opened native preview and cancelled, no actual restore."
+}

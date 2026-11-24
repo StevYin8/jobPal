@@ -340,7 +340,7 @@ final class MailOAuthService: NSObject, ASWebAuthenticationPresentationContextPr
         guard connection.provider == .gmail,
               let credential = try? SecureCredentialStore.shared.load(OAuthCredential.self, reference: connection.keychainCredentialReference),
               let url = URL(string: "https://oauth2.googleapis.com/revoke") else { return }
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: url, timeoutInterval: 15)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = formEncoded(["token": credential.refreshToken ?? credential.accessToken])

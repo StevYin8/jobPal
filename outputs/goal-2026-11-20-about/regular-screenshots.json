@@ -1,0 +1,22 @@
+[
+  {
+    "file": "regular-about-local-maximum-backup.png",
+    "test": "LocalReviewUITests/testAboutLocalCapabilitiesAtMaximumText()",
+    "sha256": "9508c3685b89136b080c6268f03b59bd67eb28ce3397e03bb0aaf8a1678c6fdf"
+  },
+  {
+    "file": "regular-about-local-maximum-top.png",
+    "test": "LocalReviewUITests/testAboutLocalCapabilitiesAtMaximumText()",
+    "sha256": "c08218e9277b55ce2b54bb600a70f7925100b6cd6609a56f486aa403e0b95c4c"
+  },
+  {
+    "file": "regular-approved-brand-about.png",
+    "test": "LocalReviewUITests/testReviewPeriodAndBrandEntryAreReachable()",
+    "sha256": "c9de6c9ffa918ddbffacc74d6e7aab403889dbe1298540328a475a1003ef005f"
+  },
+  {
+    "file": "regular-review-real-entry.png",
+    "test": "LocalReviewUITests/testReviewPeriodAndBrandEntryAreReachable()",
+    "sha256": "9943fdf76f99dfb5d37f11ed3d705b89eb9e0511a1b8951bc6f7ffd4dba4fc1a"
+  }
+]

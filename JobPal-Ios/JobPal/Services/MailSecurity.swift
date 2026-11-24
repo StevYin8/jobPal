@@ -122,13 +122,23 @@ enum ProtectedMailStoreError: Error {
     case applicationSupportUnavailable
 }
 
-final class ProtectedMailStore {
+protocol MailTrackingStore {
+    func loadConnections() throws -> [MailConnection]
+    func saveConnections(_ values: [MailConnection]) throws
+    func loadCandidates() throws -> [PendingMailCandidate]
+    func saveCandidates(_ values: [PendingMailCandidate]) throws
+    func loadMessages() throws -> [BrowsableMailMessage]
+    func saveMessages(_ values: [BrowsableMailMessage]) throws
+}
+
+final class ProtectedMailStore: MailTrackingStore {
     static let shared = ProtectedMailStore()
     private let fileManager = FileManager.default
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    private init() {}
+    private let rootDirectory: URL?
+    init(directory: URL? = nil) { rootDirectory = directory }
 
     func loadConnections() throws -> [MailConnection] {
         try read([MailConnection].self, fileName: "connections.json") ?? []
@@ -168,19 +178,14 @@ final class ProtectedMailStore {
     private func write<T: Encodable>(_ value: T, fileName: String) throws {
         let folder = try directory()
         let destination = folder.appendingPathComponent(fileName)
-        let temporary = folder.appendingPathComponent(".\(UUID().uuidString).tmp")
+        // Atomic replacement includes file protection; nothing can throw after
+        // the replacement has committed while the caller still sees a failure.
         let data = try encoder.encode(value)
-        try data.write(to: temporary, options: [.atomic, .completeFileProtection])
-        if fileManager.fileExists(atPath: destination.path) {
-            _ = try fileManager.replaceItemAt(destination, withItemAt: temporary)
-        } else {
-            try fileManager.moveItem(at: temporary, to: destination)
-        }
-        try fileManager.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: destination.path)
+        try data.write(to: destination, options: [.atomic, .completeFileProtection])
     }
 
     private func directory() throws -> URL {
-        guard let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+        guard let base = rootDirectory ?? fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             throw ProtectedMailStoreError.applicationSupportUnavailable
         }
         let folder = base.appendingPathComponent("JobPalMail", isDirectory: true)

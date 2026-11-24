@@ -1,0 +1,18 @@
+{
+  "verified_utc": "2026-11-21T07:50:48.248457+00:00",
+  "native_result": {
+    "result": "Failed",
+    "passedTests": 0,
+    "failedTests": 1,
+    "skippedTests": 0,
+    "totalTestCount": 1
+  },
+  "launch": "Actual IDE Product Test, private local-schema5 candidate",
+  "raw_bundle": "/Volumes/Extra/Restored-2026-11-16/Profiles/.openclaw/project-teams/agents/jobpal-build/code/4efa5d2305a3/.local/manual-store-validation-2026-11-21/LocalFixtureDerivedData/JobPal-alqhtiugqtfhvaatpvygsnawrepf/Logs/Test/Test-LocalStoreValidation-2026.11.21_15-48-10-+0800.xcresult",
+  "source_manifest": "local-fixture-sdk-v1-source-sha256.json",
+  "changed_since_compile": [],
+  "SKU_price_name_objects_equal_original": true,
+  "original_guard_and_test_source_unchanged": true,
+  "purchase_reached": false,
+  "conclusion": "Fresh official local schema5 also fails at pre-transaction readback Code3. Synced/old schema is not sufficient explanation; do not replace original fixture as a claimed fix."
+}

@@ -1,0 +1,68 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "37366ADF-00EC-4F7A-962E-562CAB8E00D5",
+      "deviceName" : "JobPal117-VisibleQA",
+      "modelName" : "iPhone 17 Pro",
+      "osBuildNumber" : "23F77",
+      "osVersion" : "26.5",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "Invalid frame dimension (negative or non-finite).",
+                      "nodeType" : "Runtime Warning"
+                    }
+                  ],
+                  "duration" : "2分钟34秒",
+                  "durationInSeconds" : 154.6679949760437,
+                  "name" : "testProgressNextActionAndInterviewPersistTogether()",
+                  "nodeIdentifier" : "LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testProgressNextActionAndInterviewPersistTogether",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "11分钟",
+                  "durationInSeconds" : 673.0697079896927,
+                  "name" : "testReviewPeriodsDrillThroughAtMaximumText()",
+                  "nodeIdentifier" : "LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests/testReviewPeriodsDrillThroughAtMaximumText",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LocalTrackerFlowUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests/LocalTrackerFlowUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "JobPalUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/JobPal/JobPalUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "LocalCritical",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "NativeCritical"
+    }
+  ]
+}
