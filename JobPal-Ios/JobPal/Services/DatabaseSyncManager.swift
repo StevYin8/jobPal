@@ -479,6 +479,8 @@ class DatabaseSyncManager: ObservableObject {
         if let feedback = interview.feedback {
             dict["feedback"] = feedback
         }
+        dict["reflectionQuestions"] = interview.reflectionQuestions
+        dict["reflectionPreparation"] = interview.reflectionPreparation
         
         return dict
     }
@@ -655,6 +657,8 @@ class DatabaseSyncManager: ObservableObject {
             notes: notes,
             result: result,
             feedback: feedback,
+            reflectionQuestions: dict["reflectionQuestions"] as? String,
+            reflectionPreparation: dict["reflectionPreparation"] as? String,
             isAddedToCalendar: isAddedToCalendar
         )
     }

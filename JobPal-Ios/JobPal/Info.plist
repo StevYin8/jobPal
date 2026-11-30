@@ -78,6 +78,8 @@
 	<string>我们会将您的面试/待办添加到日历，便于提醒与查看。</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>JobPal 需要访问网络来连接 AI 服务。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo for your local JobPal profile.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>保存职位相关图片到相册。</string>
 	<key>NSPhotoLibraryUsageDescription</key>

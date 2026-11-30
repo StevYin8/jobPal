@@ -251,7 +251,7 @@
 "subscription.feature" = "Features";
 "subscription.free" = "Free";
 "subscription.pro" = "Pro";
-"subscription.job.limit" = "Up to 20 active jobs";
+"subscription.job.limit" = "Up to 5 active jobs";
 "subscription.job.unlimited" = "Unlimited";
 "subscription.interview.limit" = "2 per job";
 "subscription.interview.unlimited" = "Unlimited";
@@ -318,7 +318,7 @@
 
 /* Upgrade Prompt */
 "upgrade.prompt.title" = "Upgrade to Pro";
-"upgrade.prompt.message.job" = "Free users can keep up to 20 active jobs. Archive some jobs or upgrade to Pro to keep adding more.";
+"upgrade.prompt.message.job" = "The free plan supports 5 active jobs. Archive a finished job to free up a slot, or unlock Pro for unlimited active jobs.";
 "upgrade.prompt.message.interview" = "Free version allows up to 2 interviews per job. Upgrade to Pro for unlimited interviews and more advanced features.";
 "upgrade.prompt.message.ai" = "Free users get 15 basic AI chats each month. AI resume matching, JD parsing, interview parsing and other advanced AI features are Pro exclusive.";
 "upgrade.prompt.message.data" = "Import and export are available to everyone.";
@@ -663,6 +663,8 @@
 "interview.stats.entry.subtitle" = "View your interview performance by company, role, and stage";
 "interview.stats.entry.button" = "View";
 "interview.stats.summary" = "Summary";
+"jojo.analytics.interview.group" = "%d interviews, %d passed";
+"jojo.analytics.interview.scope" = "Includes non-canceled interviews for active records. The pass rate uses interviews with a recorded success or failure; rounds follow the interview dates for each record.";
 "interview.stats.total" = "Total";
 "interview.stats.passed" = "Passed";
 "interview.stats.pass.rate" = "Pass Rate";
@@ -1850,6 +1852,9 @@
 "mail.connections.connect" = "Connect";
 "mail.imap.explanation" = "Enable IMAP on the provider website and create a dedicated app authorization code for JobPal. Never enter your mailbox password.";
 "mail.imap.email" = "Full email address";
+"mail.imap.authorization.title" = "Authorize email";
+"mail.imap.server" = "IMAP server";
+"mail.imap.verify.connect" = "Verify and connect";
 "mail.imap.authorization.code" = "App authorization code";
 "mail.imap.confirm.dedicated" = "I created a dedicated authorization code for JobPal";
 "mail.imap.revocation.notice" = "The authorization code can read mailbox content. You can revoke it at any time in provider settings.";
@@ -1923,6 +1928,58 @@
 
 // JoJo 陪伴
 "jojo.home.title" = "My job search";
+"review.tab.jobs" = "Jobs";
+"review.progress.wish" = "Wish";
+"review.jobs.search" = "Search company or job";
+"review.jobs.clear.filters" = "Clear filters";
+"review.jobs.saved" = "Wishlist";
+"review.jobs.add" = "Add job";
+"review.jobs.add.record" = "Add record";
+"review.applied.age" = "Applied %d days ago";
+"review.mail.reschedule.title" = "Interview time changed";
+"review.mail.view.all" = "View all";
+"review.progress.rejected" = "Rejected";
+"review.progress.records" = "Applications";
+"review.progress.count" = "%d positions";
+"review.calendar" = "View calendar";
+"review.calendar.title" = "Calendar";
+"review.calendar.week" = "This week";
+"review.calendar.unscheduled" = "Unscheduled";
+"review.calendar.follow.up" = "Follow-up";
+"review.calendar.month" = "Month view";
+"review.calendar.all" = "Show full week";
+"review.calendar.empty" = "Nothing scheduled for these dates";
+"review.calendar.previous" = "Previous period";
+"review.calendar.next" = "Next period";
+"review.title" = "Job search review";
+"review.up.next" = "Up next";
+"review.follow.up" = "Follow up";
+"review.recent" = "Recent activity";
+"review.days.7" = "Last 7 days";
+"review.days.30" = "Last 30 days";
+"review.more" = "Detailed statistics";
+"review.no.interview" = "No upcoming interviews";
+"review.no.follow.up" = "No positions to follow up";
+"review.applied" = "Applied";
+"review.responded" = "Replies";
+"review.interviewed" = "Interviews";
+"review.saved.only" = "No applications to review yet";
+"review.saved.only.detail" = "You have %d saved jobs. Record an application to track its progress here.";
+"review.saved.only.action" = "View saved jobs";
+"review.waiting" = "No reply recorded";
+"review.detail.progress" = "Progress";
+"review.detail.materials" = "Job information";
+"review.detail.notes" = "Notes";
+"review.detail.my.notes" = "My notes";
+"review.detail.resume.original" = "Resume and listing";
+"review.detail.original" = "Original listing";
+"review.mail.source" = "From email";
+"review.mail.synced" = "Last synced";
+"review.mail.recent" = "Recently received";
+"review.mail.schedule" = "Reschedule interview";
+"review.mail.record.only" = "Record email only";
+"review.mail.original.time" = "Original time";
+"review.mail.new.time" = "New time";
 "jojo.empty.title" = "Start with your first record";
 "jojo.empty.message" = "Save a company, a role and your next step. JoJo is here to help you keep moving.";
 "jojo.add.record" = "Add job record";
@@ -1945,6 +2002,18 @@
 "jojo.interview.role" = "Role";
 "jojo.interview.missing.job" = "The linked job is missing. Go back and try again.";
 "jojo.interview.schedule" = "Interview time";
+"jojo.interview.record" = "Interview record";
+"jojo.first.use.title" = "Getting started";
+"jojo.first.use.heading" = "Your job search,\nin one place.";
+"jojo.first.use.message" = "Save roles, track applications, and organize your interviews.";
+"jojo.first.use.add" = "Add your first job";
+"jojo.first.use.skip" = "Skip";
+"jojo.interview.reflection" = "Interview reflection";
+"jojo.interview.reflection.write" = "Write a reflection";
+"jojo.interview.reflection.performance" = "Performance";
+"jojo.interview.reflection.questions" = "Interview questions";
+"jojo.interview.reflection.prepare" = "Preparation for next time";
+"jojo.interview.reflection.discard.title" = "Discard changes to this reflection?";
 "jojo.interview.day" = "Date";
 "jojo.interview.format" = "Interview type";
 "jojo.interview.custom" = "Use a custom type";
@@ -2092,7 +2161,7 @@
 
 "jojo.backup.attachments" = "Attachment files";
 
-"jojo.backup.scope" = "Backups include applications, interviews, resume files, role images, your profile, custom workflows, and existing history. Email passwords, login credentials, and system calendars are excluded.";
+"jojo.backup.scope" = "Backups include applications, interviews, resume files, role images, your profile, custom workflows, and existing history. Email bodies, pending mail, mailbox connections and credentials, login information, and system calendars are excluded.";
 
 "jojo.backup.export" = "Export full backup";
 
@@ -2137,6 +2206,8 @@
 "jojo.backup.restored" = "Restored %d applications, %d interviews, and %d resumes; skipped %d existing records.";
 
 "jojo.backup.recovery.title" = "Some local records cannot be read";
+"jojo.backup.recovery.retry" = "Retry reading records";
+"jojo.backup.recovery.retry.failed" = "Local records still couldn’t be read. Save a copy of the original data or restore from a valid backup.";
 
 "jojo.backup.recovery.message" = "Original records are protected from being overwritten. Save a raw copy, then restore a valid backup. You can cancel before confirming.";
 
@@ -2196,7 +2267,7 @@
 "jojo.form.error.image" = "This image is unreadable or exceeds 25 MB. Choose another image.";
 "jojo.form.error.image.count" = "You can save up to five JD images. Remove an image first.";
 "jojo.form.error.archived" = "This record is archived. Restore it before editing.";
-"jojo.form.error.quota" = "The free plan supports 20 active records. Archive finished applications before adding another.";
+"jojo.form.error.quota" = "The free plan supports 5 active records. Archive finished applications before adding another.";
 "jojo.form.error.workflow" = "This workflow or stage is unavailable. Select a valid stage or switch to the built-in workflow.";
 "jojo.form.error.resume" = "The linked resume no longer exists. Select a resume or remove the link.";
 "jojo.form.required.help" = "Company and position are required. You can add other details later.";
@@ -2231,3 +2302,168 @@
 "jojo.form.workflow.select.stage" = "Select a stage";
 "jojo.form.date.include" = "Add an application date";
 "jojo.form.date.help" = "Leave this off when the application date is unknown. It will not be replaced with today.";
+
+"mail.pending.save.failed" = "Could not save. Check that local data is readable, the selected record is still available, and there is capacity for a new record. Your input is kept so you can adjust it and retry.";
+
+// Offline mail import
+"mail.local.source" = "Local import";
+"mail.local.import" = "Import email";
+"mail.local.required" = "Enter the sender, subject and message body.";
+"mail.local.too.large" = "Message too large: sender up to 1 KB, subject up to 4 KB, body up to 1 MB.";
+"mail.local.duplicate" = "This email has already been imported or processed.";
+"mail.local.sender" = "Sender";
+"mail.local.subject" = "Subject";
+"mail.local.body" = "Message body";
+"mail.local.review" = "Review later";
+"mail.local.explanation" = "Paste email content you choose to keep on this device. Review it before linking or creating a job record. This does not connect a mailbox or send email.";
+"mail.local.backup.boundary" = "Current backups include confirmed job events, but exclude email bodies, pending emails and mailbox credentials. Keep your original emails.";
+"mail.search.empty" = "No matching emails";
+"mail.filter.clear" = "Clear filters";
+
+"mail.local.original" = "View original email";
+
+"mail.local.more" = "More";
+
+"jojo.about.description" = "Track your job search on this device without an account. JoJo helps you keep track of progress and your next step.";
+"jojo.about.tracking" = "Job records";
+"jojo.about.tracking.detail" = "Keep role details, job descriptions, progress, next steps and history.";
+"jojo.about.interviews" = "Interview plans";
+"jojo.about.interviews.detail" = "Record interview times, places, results and feedback. Calendar and reminders require separate permission.";
+"jojo.about.mail.detail" = "Import email locally and confirm job links. Mailbox connections require provider configuration and your authorization.";
+"jojo.about.resume.detail" = "Import, preview, replace and export resume files, and link them to job records.";
+"jojo.about.analytics.detail" = "Review job and interview statistics based on your local records.";
+"jojo.about.backup.detail" = "Manually export and restore local backups. Email bodies, pending mail and mailbox credentials are excluded.";
+"jojo.about.copy.email" = "Copy contact email";
+"jojo.about.open.failed" = "Could not open the link. Check that a browser or mail app is available. You can also copy the contact email.";
+
+"jojo.workflow.unreadable" = "Local workflow or job data could not be read. Changes are blocked to protect it. Export an original copy before restoring a valid backup.";
+"jojo.workflow.retry" = "Read again";
+"jojo.workflow.delete.title" = "Delete this workflow?";
+"jojo.workflow.delete.detail" = "Linked records keep their current progress and history and return to the built-in workflow. Jobs and attachments are kept.";
+"jojo.workflow.save.failed" = "Could not save. Check local data and keep stages still used by job records. Move those records before removing their stages. Your draft is kept.";
+
+"jojo.analytics.all" = "All records";
+"jojo.analytics.with.interview" = "Jobs with interviews";
+"jojo.analytics.completed" = "Jobs with completed interviews";
+"jojo.analytics.interview.records" = "Interview records";
+"jojo.analytics.overview" = "Local record overview";
+"jojo.analytics.scope" = "Includes all unarchived local job records and their non-canceled interviews. Multiple interviews for one job count as one job and multiple interview records.";
+"jojo.analytics.stages" = "Current stages";
+"jojo.analytics.stages.help" = "Each job is counted once in its current stage. Tap to view matching records. Counts do not imply historical stages.";
+"jojo.analytics.recent.applications" = "Last 7 days · application dates";
+"jojo.analytics.dates.help" = "Counts the application dates entered in job records, including today. Records without an application date are excluded; creation dates are not substituted.";
+"jojo.analytics.recent.interviews" = "Last 7 days · interview schedule";
+"jojo.analytics.interview.day" = "%d interviews · %d jobs";
+"jojo.analytics.interviews.help" = "Counts scheduled, rescheduled and completed interviews by their scheduled date, including today. Canceled interviews are excluded. Tap to view related jobs.";
+"jojo.analytics.no.records" = "No records in this selection.";
+"jojo.analytics.unreadable" = "Some local data could not be read. Statistics are hidden to avoid showing read failures as zero.";
+"jojo.workflow.add" = "Add workflow";
+
+"jojo.interview.calendar.settings" = "Open Settings";
+"jojo.interview.calendar.copy.scope" = "A copy was saved to the system calendar. That copy is managed by Calendar; rescheduling, canceling or deleting in JobPal does not automatically change it. Review and update it in Calendar.";
+
+/* JobPal iOS application review and profile */
+"tracker.design.home.review" = "View review";
+"tracker.design.home.interview" = "View interview";
+"tracker.design.home.upcoming" = "Next interview";
+"tracker.design.today" = "Today";
+"tracker.design.detail.track" = "Application progress";
+"tracker.design.archive.confirm" = "Archive this application?";
+"tracker.design.delete.confirm" = "Delete this application?";
+"tracker.design.intention.title" = "Job preferences";
+"tracker.design.intention.view" = "View job preferences";
+"tracker.design.intention.save" = "Save preferences";
+"tracker.design.intention.availability" = "Job search status";
+"tracker.design.intention.availability.looking" = "Actively looking";
+"tracker.design.intention.availability.open" = "Open to opportunities";
+"tracker.design.intention.availability.paused" = "Not looking";
+"tracker.design.avatar.current" = "Current profile photo";
+"tracker.design.avatar.help" = "Your photo appears on your profile.";
+"tracker.design.avatar.camera" = "Take photo";
+"tracker.design.avatar.library" = "Choose from Photos";
+"tracker.design.avatar.remove" = "Remove photo";
+"tracker.design.avatar.loading" = "Preparing photo";
+"tracker.design.avatar.invalid" = "Could not open this photo. Choose another.";
+"tracker.design.avatar.unavailable" = "The camera is unavailable. You can choose a photo from your library.";
+"tracker.design.avatar.denied" = "Allow JobPal to use the camera in Settings.";
+"tracker.design.avatar.settings" = "Open Settings";
+"tracker.design.analytics.trend" = "Activity trend";
+"tracker.design.analytics.analysis" = "Application analysis";
+"tracker.design.analytics.conversion" = "Stage conversion";
+"tracker.design.analytics.conversion.subtitle" = "Reply, interview and offer rates";
+"tracker.design.analytics.conversion.help" = "Counts are based on applications sent in the selected period. Outcomes recorded through today are counted independently for each stage.";
+"tracker.design.analytics.dimensions" = "Compare applications";
+"tracker.design.analytics.dimensions.subtitle" = "Source, city, role and resume";
+"tracker.design.analytics.dimensions.help" = "Tap a group to see its applications. Roles are grouped by job title.";
+"tracker.design.analytics.dimension.source" = "Source";
+"tracker.design.analytics.dimension.city" = "City";
+"tracker.design.analytics.dimension.role" = "Role";
+"tracker.design.analytics.dimension.resume" = "Resume";
+"tracker.design.analytics.metric.applied" = "Applied";
+"tracker.design.analytics.metric.reply" = "Replies";
+"tracker.design.analytics.metric.interview" = "Interviews";
+"tracker.design.analytics.metric.offer" = "Offers";
+"tracker.design.analytics.records.applied" = "Application records";
+"tracker.design.analytics.records.reply" = "Reply records";
+"tracker.design.analytics.records.interview" = "Interview records";
+"tracker.design.analytics.records.offer" = "Offer records";
+"tracker.design.analytics.view.records" = "View records";
+"tracker.design.analytics.unknown" = "Not specified";
+"tracker.design.calendar.week" = "Week";
+"tracker.design.calendar.month" = "Month";
+"tracker.design.calendar.today" = "Back to today";
+"tracker.design.calendar.upcoming" = "Coming up";
+"tracker.design.mail.inbox" = "Inbox";
+"tracker.design.mail.review" = "Review update";
+"tracker.design.mail.confirm" = "Confirm update";
+"tracker.design.onboarding.later" = "Maybe later";
+"tracker.design.detail.history" = "Activity history";
+"tracker.design.stage.all" = "Show all stages";
+"tracker.design.stage.less" = "Show fewer stages";
+"tracker.design.form.job" = "Record date";
+"tracker.design.form.interview" = "Role information and application stage";
+"tracker.design.analytics.tab" = "Stats";
+"tracker.design.home.records" = "Job records";
+"tracker.design.home.search" = "Search company or position";
+"tracker.design.home.saved" = "Saved";
+"tracker.design.detail.title" = "Application details";
+"tracker.design.detail.update" = "Update progress";
+"tracker.design.stage.interview" = "Interviewing";
+"tracker.design.intention.more" = "More preferences";
+"tracker.design.onboarding.sample" = "See sample records";
+"tracker.design.backup.title" = "Take your job history with you";
+"tracker.design.backup.subtitle" = "Export a backup or restore from an existing file.";
+"tracker.design.resume.title" = "My resumes";
+"tracker.design.resume.count" = "Local documents · %d";
+
+"pro.title" = "JobPal Pro";
+"pro.hero.subtitle" = "Track every application and see what works.";
+"pro.profile.free" = "Free";
+"pro.profile.active" = "Unlocked";
+"pro.upgrade" = "Unlock Pro";
+"pro.features.title" = "Pro features";
+"pro.feature.jobs" = "Unlimited active jobs";
+"pro.feature.jobs.detail" = "Keep as many opportunities active as you need.";
+"pro.feature.resumes" = "Manage multiple resumes";
+"pro.feature.resumes.detail" = "Keep a tailored resume for each kind of role.";
+"pro.feature.workflows" = "Custom application workflows";
+"pro.feature.workflows.detail" = "Set application and interview stages that suit you.";
+"pro.feature.analytics" = "Conversion by source and resume";
+"pro.feature.analytics.detail" = "Compare how your channels and resumes perform.";
+"pro.jobs.limit.title" = "Active job limit reached";
+"pro.active" = "JobPal Pro is unlocked";
+"pro.legacy.active" = "Your existing Pro subscription is active";
+"pro.manage.subscription" = "Manage existing subscription";
+"pro.restore" = "Restore purchases";
+"pro.restore.success" = "JobPal Pro has been restored.";
+"pro.restore.empty" = "There are no Pro purchases to restore for this Apple Account.";
+"pro.restore.failed" = "Could not restore purchases. Try again later.";
+"pro.purchase.lifetime" = "One payment for lifetime access";
+"pro.purchase.description" = "The App Store handles purchases and restores.";
+"pro.purchase.button" = "Unlock Pro for %@";
+"pro.purchase.pending" = "Purchase awaiting approval. Pro unlocks automatically once approved.";
+"pro.purchase.failed" = "Could not complete the purchase. Try again later.";
+"pro.loading" = "Loading App Store product";
+"pro.unavailable" = "App Store pricing is temporarily unavailable.";
+"pro.retry" = "Reload";
+"mail.local.inbox.hint" = "Paste an email to identify and track application updates on this device.";

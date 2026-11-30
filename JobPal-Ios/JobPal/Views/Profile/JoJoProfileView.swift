@@ -8,81 +8,101 @@ struct JoJoProfileView: View {
     @State private var showingEditor = false
 
     var body: some View {
-        List {
-            Section {
-                profileHeader.padding(.vertical, 8)
-                Button {
-                    showingEditor = true
-                } label: {
-                    Label("jojo.profile.edit".localized, systemImage: "person.crop.circle")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                TrackerHeader(title: LocalizedStrings.profileTitle.localized) {
+                    TrackerIconButton(symbol: "square.and.pencil", title: "jojo.profile.edit".localized) { showingEditor = true }
+                        .accessibilityIdentifier("tracker.profile.edit")
                 }
-                .accessibilityIdentifier("tracker.profile.edit")
-                NavigationLink {
-                    JobIntentionEditView()
-                } label: {
-                    Label("job.intention.card.title".localized, systemImage: "location.magnifyingglass")
-                }
-                .accessibilityIdentifier("tracker.profile.intention")
-            }
+                profileHeader
 
-            Section("profile.tools".localized) {
+                TrackerSectionHeading(title: "profile.tools".localized) {}
+                    .padding(.top, 20).padding(.bottom, 4)
+                VStack(spacing: 0) {
+                NavigationLink {
+                    SubscriptionUpgradeView()
+                } label: {
+                    TrackerRow(title: "pro.title".localized, symbol: "sparkles",
+                               value: (dataManager.isSubscriptionActive ? "pro.profile.active" : "pro.profile.free").localized,
+                               height: 48)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("tracker.profile.pro")
                 NavigationLink {
                     ResumeManagementView().environmentObject(dataManager)
                 } label: {
-                    Label(LocalizedStrings.profileResumeManagement.localized, systemImage: "doc.text")
+                    TrackerRow(title: LocalizedStrings.profileResumeManagement.localized, symbol: "doc.text",
+                               value: dataManager.resumes.count.formatted(), height: 48)
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("tracker.profile.resumes")
                 NavigationLink {
                     JobArchiveView().environmentObject(dataManager)
                 } label: {
-                    Label("profile.job.archive.tool".localized, systemImage: "archivebox")
+                    profileLabel("profile.job.archive.tool".localized, "archivebox")
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("tracker.profile.archive")
                 if TrackerFeatureFlags.releaseCAdvancedOrganization {
                     NavigationLink {
                         WorkflowManagementView().environmentObject(dataManager)
                     } label: {
-                        Label("workflow.title".localized, systemImage: "list.bullet.rectangle")
+                        profileLabel("workflow.title".localized, "list.bullet.rectangle")
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("tracker.profile.workflows")
                 }
-            }
 
-            Section(LocalizedStrings.profileSettings.localized) {
+                }
+                .padding(.horizontal, 11)
+                .modifier(TrackerPaper())
+                TrackerSectionHeading(title: LocalizedStrings.profileSettings.localized) {}
+                    .padding(.top, 20).padding(.bottom, 4)
+                VStack(spacing: 0) {
                 NavigationLink {
                     DataImportExportView().environmentObject(dataManager)
                 } label: {
-                    Label("jojo.profile.backup".localized, systemImage: "externaldrive")
+                    profileLabel("jojo.profile.backup".localized, "externaldrive")
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("tracker.profile.backup")
                 if TrackerFeatureFlags.emailConnections {
                     NavigationLink {
                         MailConnectionsView().environmentObject(dataManager)
                     } label: {
-                        Label("mail.connections.title".localized, systemImage: "envelope")
+                        profileLabel("mail.connections.title".localized, "envelope")
                     }
+                    .buttonStyle(.plain)
                 }
                 NavigationLink {
                     LanguageSettingsView().environmentObject(LanguageManager.shared)
                 } label: {
-                    Label(LocalizedStrings.profileLanguageSettings.localized, systemImage: "globe")
+                    profileLabel(LocalizedStrings.profileLanguageSettings.localized, "globe")
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("tracker.profile.language")
                 NavigationLink {
                     AppearanceSettingsView().environmentObject(ThemeManager.shared)
                 } label: {
-                    Label(LocalizedStrings.appearanceSettings.localized, systemImage: "circle.lefthalf.filled")
+                    profileLabel(LocalizedStrings.appearanceSettings.localized, "circle.lefthalf.filled")
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("tracker.profile.appearance")
                 NavigationLink {
                     AboutUsView()
                 } label: {
-                    Label(LocalizedStrings.profileAboutUs.localized, systemImage: "info.circle")
+                    profileLabel(LocalizedStrings.profileAboutUs.localized, "info.circle")
                 }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("tracker.profile.about")
+                }
+                .padding(.horizontal, 11)
+                .modifier(TrackerPaper())
             }
+            .padding(.horizontal, TrackerLayout.inset)
+            .padding(.bottom, 16)
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(Color.background)
+        .background(TrackerLayout.canvas)
         .navigationTitle(LocalizedStrings.profileTitle.localized)
         .navigationBarTitleDisplayMode(.large)
         .sheet(isPresented: $showingEditor) {
@@ -90,17 +110,52 @@ struct JoJoProfileView: View {
         }
     }
     private var profileHeader: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-        return layout {
-            JoJoIllustration(pose: .welcome, size: 64)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(profile.displayName).font(.title2.bold()).foregroundStyle(Color.primaryText)
-                Text(profile.userTitle.isEmpty ? "jojo.profile.subtitle".localized : profile.userTitle)
-                    .font(.subheadline).foregroundStyle(Color.secondaryText)
+        NavigationLink {
+            JobIntentionEditView()
+        } label: {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+            layout {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("job.intention.card.title".localized)
+                        .font(.caption.weight(.bold)).foregroundStyle(TrackerLayout.blue)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(TrackerLayout.panel, in: RoundedRectangle(cornerRadius: 8))
+                    Text(profile.displayName).font(.title.bold()).foregroundStyle(TrackerLayout.ink)
+                    Text(profileSubtitle).font(.footnote).foregroundStyle(TrackerLayout.label)
+                    Label("tracker.design.intention.view".localized, systemImage: "chevron.right")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(TrackerLayout.blue)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let data = profile.avatarData {
+                    TrackerProfileAvatar(data: data, size: 80)
+                } else {
+                    JoJoIllustration(pose: .search, size: 120)
+                }
             }
+            .padding(16)
+            .frame(minHeight: 164)
+            .background {
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(LinearGradient(colors: [TrackerLayout.paper, TrackerLayout.panel.opacity(0.66)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(TrackerLayout.divider))
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("tracker.profile.intention")
+    }
+
+    private var profileSubtitle: String {
+        if let intention = profile.jobIntention, intention.isValid {
+            return ([intention.position] + intention.workCities).joined(separator: " · ")
+        }
+        return profile.userTitle.isEmpty ? "jojo.profile.subtitle".localized : profile.userTitle
+    }
+
+    private func profileLabel(_ title: String, _ icon: String) -> some View {
+        TrackerRow(title: title, symbol: icon, height: 48)
     }
 
 }

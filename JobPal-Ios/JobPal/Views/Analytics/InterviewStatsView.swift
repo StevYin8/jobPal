@@ -17,50 +17,79 @@ struct InterviewStatsView: View {
     }
     
     var body: some View {
-        ZStack {
-            Color.background
-                .ignoresSafeArea()
-            
-            ScrollView {
-                VStack(spacing: 16) {
-                    if stats.totalInterviews > 0 {
-                        // 模块1：面试概览
-                        InterviewSummaryCard(stats: stats)
-                        
-                        // 模块2：面试类型统计
-                        InterviewTypeChart(stats: stats)
-                        
-                        // 模块3：按公司统计
-                        CompanyStatsView(stats: stats)
-                        
-                        // 模块4：按岗位统计
-                        JobTitleStatsView(stats: stats)
-                        
-                        // 模块5：面试轮次表现
-                        StagePerformanceView(stats: stats)
-                        
-                        // 模块6：时间趋势分析
-                        InterviewTrendChart(stats: stats)
-                    } else {
-                        // 空状态
-                        EmptyInterviewStatsView()
+        List {
+            if stats.totalInterviews == 0 {
+                Section {
+                    VStack(spacing: 16) {
+                        JoJoIllustration(pose: .thinking, size: 112)
+                        Text("interview.stats.empty.title".localized).font(.headline)
+                        Text("interview.stats.empty.subtitle".localized).font(.body).foregroundStyle(Color.secondaryText)
                     }
-                    
-                    Spacer(minLength: 40)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity).padding(.vertical, 24)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
+            } else {
+                Section {
+                    valueRow("interview.stats.total".localized, value: String(stats.totalInterviews))
+                    valueRow("interview.stats.passed".localized, value: String(stats.passCount))
+                    valueRow("interview.stats.failed".localized, value: String(stats.failCount))
+                    valueRow("interview.stats.pass.rate".localized, value: stats.passCount + stats.failCount == 0 ? "interview.stats.no.data".localized : String(format: "%.0f%%", stats.passRate))
+                    if let recent = stats.recentInterview {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("interview.stats.recent".localized).font(.subheadline).foregroundStyle(Color.secondaryText)
+                            Text(recent.companyName)
+                            Text(recent.date.formatted(date: .abbreviated, time: .shortened)).font(.subheadline)
+                        }
+                    }
+                } header: { Text("interview.stats.summary".localized) } footer: { Text("jojo.analytics.interview.scope".localized) }
+                Section("interview.stats.type.title".localized) {
+                    ForEach(stats.typeStats) { item in valueRow(item.type, value: String(item.count)) }
+                }
+                Section("interview.stats.company.title".localized) {
+                    ForEach(stats.companyStats) { item in
+                        groupRow(item.company, count: item.interviewCount, passed: item.passCount)
+                        if item.hasOffer { Label("interview.stats.offer".localized, systemImage: "checkmark.seal") }
+                    }
+                }
+                Section("interview.stats.jobtitle.title".localized) {
+                    ForEach(stats.jobTitleStats) { item in groupRow(item.jobTitle, count: item.interviewCount, passed: item.passCount) }
+                }
+                Section("interview.stats.stage.title".localized) {
+                    ForEach(stats.stageStats) { item in groupRow(item.stage, count: item.totalCount, passed: item.passCount) }
+                }
+                Section("interview.stats.trend.title".localized) {
+                    ForEach(stats.monthlyStats) { item in groupRow("\(item.year) \(item.monthLabel)", count: item.interviewCount, passed: item.passCount) }
+                }
             }
         }
+        .listStyle(.insetGrouped)
+        .monospacedDigit()
+        .scrollContentBackground(.hidden).background(Color.background)
         .navigationTitle("interview.stats.title".localized)
         .navigationBarTitleDisplayMode(.inline)
     }
-    
+
+    private func groupRow(_ name: String, count: Int, passed: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(name).font(.headline)
+            Text(String(format: "jojo.analytics.interview.group".localized, count, passed))
+                .font(.subheadline).foregroundStyle(Color.secondaryText)
+        }.padding(.vertical, 4)
+    }
+
+    private func valueRow(_ title: String, value: String) -> some View {
+        LabeledContent {
+            Text(value).foregroundStyle(Color.secondaryText)
+        } label: {
+            Text(title).foregroundStyle(Color.primaryText)
+        }
+    }
+
     // 计算统计数据
     private func calculateStats() -> InterviewStats {
         // 过滤已归档的职位，归档数据不参与统计
-        let archivedJobIds = Set(dataManager.jobs.filter { $0.isArchived }.map { $0.id })
-        let interviews = dataManager.interviews.filter { !archivedJobIds.contains($0.jobId) }
+        let activeJobIds = Set(dataManager.jobs.filter { !$0.isArchived }.map(\.id))
+        let interviews = dataManager.interviews.filter { activeJobIds.contains($0.jobId) && $0.status != .canceled }
         let jobs = dataManager.jobs.filter { !$0.isArchived }
         
         // 总面试次数
@@ -266,611 +295,6 @@ struct MonthStat: Identifiable {
             return monthNames[month - 1]
         }
         return "\(month)"
-    }
-}
-
-// MARK: - 模块1：面试概览
-
-struct InterviewSummaryCard: View {
-    let stats: InterviewStats
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // 标题
-            HStack {
-                Image(systemName: "chart.bar.fill")
-                    .font(.system(size: 18))
-                    .foregroundColor(Color(hex: "007AFF"))
-                
-                Text("interview.stats.summary".localized)
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(Color.primaryText)
-                
-                Spacer()
-            }
-            
-            // 统计数据
-            HStack(spacing: 16) {
-                StatItemView(
-                    value: "\(stats.totalInterviews)",
-                    label: "interview.stats.total".localized,
-                    color: Color(hex: "007AFF")
-                )
-                
-                StatItemView(
-                    value: "\(stats.passCount)",
-                    label: "interview.stats.passed".localized,
-                    color: Color(hex: "34C759")
-                )
-                
-                StatItemView(
-                    value: String(format: "%.0f%%", stats.passRate),
-                    label: "interview.stats.pass.rate".localized,
-                    color: Color(hex: "FF9500")
-                )
-                
-                StatItemView(
-                    value: "\(stats.failCount)",
-                    label: "interview.stats.failed".localized,
-                    color: Color(hex: "FF3B30")
-                )
-            }
-            
-            // 最近一次面试
-            if let recent = stats.recentInterview {
-                Divider()
-                
-                HStack {
-                    Image(systemName: "clock.fill")
-                        .font(.system(size: 14))
-                        .foregroundColor(Color.secondaryText)
-                    
-                    Text("interview.stats.recent".localized)
-                        .font(.system(size: 14))
-                        .foregroundColor(Color.secondaryText)
-                    
-                    Spacer()
-                    
-                    Text("\(formatDate(recent.date)) - \(recent.companyName)")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(Color.primaryText)
-                        .lineLimit(1)
-                }
-            }
-        }
-        .padding(16)
-        .background(Color.secondaryBackground)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
-    }
-    
-    private func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: LanguageManager.shared.actualLanguage.rawValue)
-        formatter.dateFormat = LanguageManager.shared.actualLanguage == .chinese ? "M月d日" : "MMM d"
-        return formatter.string(from: date)
-    }
-}
-
-struct StatItemView: View {
-    let value: String
-    let label: String
-    let color: Color
-    
-    var body: some View {
-        VStack(spacing: 4) {
-            Text(value)
-                .font(.system(size: 20, weight: .bold))
-                .foregroundColor(color)
-            
-            Text(label)
-                .font(.system(size: 11))
-                .foregroundColor(Color.secondaryText)
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-// MARK: - 模块2：面试类型统计
-
-struct InterviewTypeChart: View {
-    let stats: InterviewStats
-    
-    private let colors: [Color] = [
-        Color(hex: "007AFF"),
-        Color(hex: "FF9500"),
-        Color(hex: "34C759"),
-        Color(hex: "AF52DE"),
-        Color(hex: "FF3B30"),
-        Color(hex: "5856D6")
-    ]
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // 标题
-            HStack {
-                Image(systemName: "chart.pie.fill")
-                    .font(.system(size: 18))
-                    .foregroundColor(Color(hex: "AF52DE"))
-                
-                Text("interview.stats.type.title".localized)
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(Color.primaryText)
-                
-                Spacer()
-            }
-            
-            if stats.typeStats.isEmpty {
-                Text("interview.stats.no.data".localized)
-                    .font(.system(size: 14))
-                    .foregroundColor(Color.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 20)
-            } else {
-                // 水平柱状图
-                VStack(spacing: 12) {
-                    ForEach(Array(stats.typeStats.prefix(6).enumerated()), id: \.element.id) { index, typeStat in
-                        TypeBarView(
-                            typeStat: typeStat,
-                            maxCount: stats.typeStats.first?.count ?? 1,
-                            color: colors[index % colors.count]
-                        )
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .background(Color.secondaryBackground)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
-    }
-}
-
-struct TypeBarView: View {
-    let typeStat: TypeStat
-    let maxCount: Int
-    let color: Color
-    
-    var body: some View {
-        HStack(spacing: 12) {
-            Text(typeStat.type)
-                .font(.system(size: 14))
-                .foregroundColor(Color.primaryText)
-                .frame(width: 80, alignment: .leading)
-                .lineLimit(1)
-            
-            GeometryReader { geometry in
-                let ratio = CGFloat(typeStat.count) / CGFloat(max(maxCount, 1))
-                
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.gray.opacity(0.15))
-                    
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(color)
-                        .frame(width: geometry.size.width * ratio)
-                }
-            }
-            .frame(height: 24)
-            
-            Text("\(typeStat.count)")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(color)
-                .frame(width: 30, alignment: .trailing)
-        }
-    }
-}
-
-// MARK: - 模块3：按公司统计
-
-struct CompanyStatsView: View {
-    let stats: InterviewStats
-    @State private var showAll = false
-    
-    private var displayedStats: [CompanyStat] {
-        showAll ? Array(stats.companyStats) : Array(stats.companyStats.prefix(5))
-    }
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // 标题
-            HStack {
-                Image(systemName: "building.2.fill")
-                    .font(.system(size: 18))
-                    .foregroundColor(Color(hex: "FF9500"))
-                
-                Text("interview.stats.company.title".localized)
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(Color.primaryText)
-                
-                Spacer()
-            }
-            
-            if stats.companyStats.isEmpty {
-                Text("interview.stats.no.data".localized)
-                    .font(.system(size: 14))
-                    .foregroundColor(Color.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 20)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(displayedStats) { companyStat in
-                        CompanyStatRow(stat: companyStat)
-                        
-                        if companyStat.id != displayedStats.last?.id {
-                            Divider()
-                                .padding(.leading, 16)
-                        }
-                    }
-                }
-                .background(Color.background)
-                .cornerRadius(10)
-                
-                // 显示更多按钮
-                if stats.companyStats.count > 5 {
-                    Button(action: { showAll.toggle() }) {
-                        HStack {
-                            Spacer()
-                            Text(showAll ? "interview.stats.show.less".localized : "interview.stats.show.more".localized)
-                                .font(.system(size: 14))
-                                .foregroundColor(Color(hex: "007AFF"))
-                            Image(systemName: showAll ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 12))
-                                .foregroundColor(Color(hex: "007AFF"))
-                            Spacer()
-                        }
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .background(Color.secondaryBackground)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
-    }
-}
-
-struct CompanyStatRow: View {
-    let stat: CompanyStat
-    
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(stat.company)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(Color.primaryText)
-                    .lineLimit(1)
-                
-                HStack(spacing: 8) {
-                    Text("\(stat.interviewCount) " + "interview.stats.interviews".localized)
-                        .font(.system(size: 12))
-                        .foregroundColor(Color.secondaryText)
-                    
-                    if stat.hasOffer {
-                        HStack(spacing: 2) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 10))
-                            Text("interview.stats.offer".localized)
-                                .font(.system(size: 11))
-                        }
-                        .foregroundColor(Color(hex: "34C759"))
-                    }
-                }
-            }
-            
-            Spacer()
-            
-            Text(String(format: "%.0f%%", stat.passRate))
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(stat.passRate >= 50 ? Color(hex: "34C759") : Color(hex: "FF9500"))
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-    }
-}
-
-// MARK: - 模块4：按岗位统计
-
-struct JobTitleStatsView: View {
-    let stats: InterviewStats
-    @State private var showAll = false
-    
-    private var displayedStats: [JobTitleStat] {
-        showAll ? Array(stats.jobTitleStats) : Array(stats.jobTitleStats.prefix(5))
-    }
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // 标题
-            HStack {
-                Image(systemName: "briefcase.fill")
-                    .font(.system(size: 18))
-                    .foregroundColor(Color(hex: "5856D6"))
-                
-                Text("interview.stats.jobtitle.title".localized)
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(Color.primaryText)
-                
-                Spacer()
-            }
-            
-            if stats.jobTitleStats.isEmpty {
-                Text("interview.stats.no.data".localized)
-                    .font(.system(size: 14))
-                    .foregroundColor(Color.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 20)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(displayedStats) { titleStat in
-                        JobTitleStatRow(stat: titleStat)
-                        
-                        if titleStat.id != displayedStats.last?.id {
-                            Divider()
-                                .padding(.leading, 16)
-                        }
-                    }
-                }
-                .background(Color.background)
-                .cornerRadius(10)
-                
-                // 显示更多按钮
-                if stats.jobTitleStats.count > 5 {
-                    Button(action: { showAll.toggle() }) {
-                        HStack {
-                            Spacer()
-                            Text(showAll ? "interview.stats.show.less".localized : "interview.stats.show.more".localized)
-                                .font(.system(size: 14))
-                                .foregroundColor(Color(hex: "007AFF"))
-                            Image(systemName: showAll ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 12))
-                                .foregroundColor(Color(hex: "007AFF"))
-                            Spacer()
-                        }
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .background(Color.secondaryBackground)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
-    }
-}
-
-struct JobTitleStatRow: View {
-    let stat: JobTitleStat
-    
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(stat.jobTitle)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(Color.primaryText)
-                    .lineLimit(1)
-                
-                Text("\(stat.interviewCount) " + "interview.stats.interviews".localized + " / \(stat.passCount) " + "interview.stats.passed.short".localized)
-                    .font(.system(size: 12))
-                    .foregroundColor(Color.secondaryText)
-            }
-            
-            Spacer()
-            
-            Text(String(format: "%.0f%%", stat.passRate))
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(stat.passRate >= 50 ? Color(hex: "34C759") : Color(hex: "FF9500"))
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-    }
-}
-
-// MARK: - 模块5：面试轮次表现
-
-struct StagePerformanceView: View {
-    let stats: InterviewStats
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // 标题
-            HStack {
-                Image(systemName: "stairs")
-                    .font(.system(size: 18))
-                    .foregroundColor(Color(hex: "34C759"))
-                
-                Text("interview.stats.stage.title".localized)
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(Color.primaryText)
-                
-                Spacer()
-            }
-            
-            if stats.stageStats.isEmpty {
-                Text("interview.stats.stage.no.data".localized)
-                    .font(.system(size: 14))
-                    .foregroundColor(Color.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 20)
-            } else {
-                VStack(spacing: 12) {
-                    ForEach(stats.stageStats) { stageStat in
-                        StageBarView(stat: stageStat)
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .background(Color.secondaryBackground)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
-    }
-}
-
-struct StageBarView: View {
-    let stat: StageStat
-    
-    private var barColor: Color {
-        if stat.passRate >= 60 {
-            return Color(hex: "34C759")
-        } else if stat.passRate >= 30 {
-            return Color(hex: "FF9500")
-        } else {
-            return Color(hex: "FF3B30")
-        }
-    }
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(stat.stage)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(Color.primaryText)
-                
-                Spacer()
-                
-                Text(String(format: "%.0f%%", stat.passRate))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(barColor)
-                
-                Text("(\(stat.passCount)/\(stat.totalCount))")
-                    .font(.system(size: 12))
-                    .foregroundColor(Color.secondaryText)
-            }
-            
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.gray.opacity(0.15))
-                    
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(barColor)
-                        .frame(width: geometry.size.width * CGFloat(stat.passRate / 100))
-                }
-            }
-            .frame(height: 8)
-        }
-    }
-}
-
-// MARK: - 模块6：时间趋势分析
-
-struct InterviewTrendChart: View {
-    let stats: InterviewStats
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // 标题
-            HStack {
-                Image(systemName: "chart.line.uptrend.xyaxis")
-                    .font(.system(size: 18))
-                    .foregroundColor(Color(hex: "007AFF"))
-                
-                Text("interview.stats.trend.title".localized)
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(Color.primaryText)
-                
-                Spacer()
-            }
-            
-            if stats.monthlyStats.allSatisfy({ $0.interviewCount == 0 }) {
-                Text("interview.stats.no.data".localized)
-                    .font(.system(size: 14))
-                    .foregroundColor(Color.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 20)
-            } else {
-                // 图例
-                HStack(spacing: 16) {
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(Color(hex: "007AFF"))
-                            .frame(width: 8, height: 8)
-                        Text("interview.stats.trend.interview".localized)
-                            .font(.system(size: 12))
-                            .foregroundColor(Color.secondaryText)
-                    }
-                    
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(Color(hex: "34C759"))
-                            .frame(width: 8, height: 8)
-                        Text("interview.stats.trend.passed".localized)
-                            .font(.system(size: 12))
-                            .foregroundColor(Color.secondaryText)
-                    }
-                    
-                    Spacer()
-                }
-                
-                // 简化的柱状图
-                HStack(alignment: .bottom, spacing: 8) {
-                    ForEach(stats.monthlyStats) { monthStat in
-                        VStack(spacing: 4) {
-                            // 数值
-                            if monthStat.interviewCount > 0 {
-                                Text("\(monthStat.interviewCount)")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(Color(hex: "007AFF"))
-                            }
-                            
-                            // 柱状图
-                            ZStack(alignment: .bottom) {
-                                // 面试次数柱
-                                RoundedRectangle(cornerRadius: 4)
-                                    .fill(Color(hex: "007AFF").opacity(0.3))
-                                    .frame(height: barHeight(for: monthStat.interviewCount))
-                                
-                                // 通过次数柱
-                                RoundedRectangle(cornerRadius: 4)
-                                    .fill(Color(hex: "34C759"))
-                                    .frame(height: barHeight(for: monthStat.passCount))
-                            }
-                            .frame(width: 36)
-                            
-                            // 月份标签
-                            Text(monthStat.monthLabel)
-                                .font(.system(size: 10))
-                                .foregroundColor(Color.secondaryText)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                }
-                .frame(height: 140)
-            }
-        }
-        .padding(16)
-        .background(Color.secondaryBackground)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
-    }
-    
-    private func barHeight(for count: Int) -> CGFloat {
-        let maxCount = stats.monthlyStats.map { $0.interviewCount }.max() ?? 1
-        let ratio = CGFloat(count) / CGFloat(max(maxCount, 1))
-        return max(ratio * 100, count > 0 ? 8 : 0)
-    }
-}
-
-// MARK: - 空状态视图
-
-struct EmptyInterviewStatsView: View {
-    var body: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "calendar.badge.clock")
-                .font(.system(size: 60))
-                .foregroundColor(Color.gray.opacity(0.4))
-            
-            Text("interview.stats.empty.title".localized)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundColor(Color.primaryText)
-            
-            Text("interview.stats.empty.subtitle".localized)
-                .font(.system(size: 14))
-                .foregroundColor(Color.secondaryText)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 60)
     }
 }
 

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobPal · iOS 原生对照</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 -apple-system, system-ui, sans-serif; color: #152039; background: #f1f8ff; }
+    body { max-width: 890px; margin: 0 auto; padding: 28px clamp(14px, 4vw, 40px) 64px; }
+    h1 { margin: 0 0 6px; font-size: 30px; }
+    h2 { margin: 0 0 12px; font-size: 20px; }
+    p { max-width: 65ch; color: #54647a; margin: 0; }
+    nav { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 16px 0 26px; }
+    a { color: #005da9; text-underline-offset: 3px; }
+    section { margin-top: 26px; border-top: 1px solid #d6e8fa; padding-top: 19px; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 3vw, 26px); }
+    figure { margin: 0; min-width: 0; }
+    figcaption { margin-bottom: 6px; font-size: 14px; color: #54647a; }
+    img { display: block; width: 100%; height: auto; outline: 1px solid #e2eaf3; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>清爽列表 · iOS 原生对照</h1>
+    <p>左侧为定稿，右侧为 iPhone 17 Pro 模拟器截图。岗位、邮件、日期和系统状态栏使用测试数据与系统设置。首次使用展示深色外观，邮件导入与简历表单展示最大辅助字号。</p>
+    <nav aria-label="页面">
+      <a href="#home">我的求职</a><a href="#detail">职位详情</a><a href="#stage">更新进度</a>
+      <a href="#calendar">日程</a><a href="#mail">邮件</a><a href="#review">求职回顾</a><a href="#profile">我的</a>
+      <a href="#first-use">首次使用</a><a href="#interview">面试详情</a><a href="#reflection">面试复盘</a>
+      <a href="#mail-import">导入邮件</a><a href="#authorization">邮箱授权</a><a href="#resume">添加简历</a>
+      <a href="#backup">备份恢复预览</a>
+    </nav>
+  </header>
+  <main id="screens"></main>
+  <script>
+    const screens = [
+      ["home", "我的求职"], ["detail", "职位详情"], ["stage", "更新进度"],
+      ["calendar", "日程"], ["mail", "邮件"], ["review", "求职回顾"], ["profile", "我的"],
+      ["first-use", "首次使用"], ["interview", "面试详情"], ["reflection", "面试复盘"],
+      ["mail-import", "导入邮件", "导入邮件-辅助字号"], ["authorization", "邮箱授权"],
+      ["resume", "添加简历", "添加简历-辅助字号"], ["backup", "备份恢复预览"]
+    ];
+    const root = document.getElementById("screens");
+    for (const [id, title, nativeTitle = title] of screens) {
+      const section = document.createElement("section");
+      section.id = id;
+      const heading = document.createElement("h2");
+      heading.textContent = title;
+      section.append(heading);
+      const pair = document.createElement("div");
+      pair.className = "pair";
+      for (const [label, folder, filename] of [["定稿", "页面图", title], ["模拟器", "本轮模拟器截图", nativeTitle]]) {
+        const figure = document.createElement("figure");
+        const caption = document.createElement("figcaption");
+        caption.textContent = label;
+        const image = document.createElement("img");
+        image.src = folder + "/" + filename + ".png";
+        image.alt = title + " · " + label;
+        image.loading = "lazy";
+        figure.append(caption, image);
+        pair.append(figure);
+      }
+      section.append(pair);
+      if (id === "home" || id === "detail") {
+        const more = document.createElement("a");
+        more.href = id === "home" ? "本轮模拟器截图/我的求职-深色.png" : "本轮模拟器截图/职位详情-面试中.png";
+        more.textContent = id === "home" ? "深色首页截图" : "面试中阶段截图";
+        section.append(more);
+      }
+      root.append(section);
+    }
+  </script>
+</body>
+</html>

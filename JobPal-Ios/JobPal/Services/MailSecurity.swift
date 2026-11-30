@@ -128,7 +128,9 @@ final class ProtectedMailStore {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    private init() {}
+    private let storageDirectory: URL?
+
+    init(directory: URL? = nil) { storageDirectory = directory }
 
     func loadConnections() throws -> [MailConnection] {
         try read([MailConnection].self, fileName: "connections.json") ?? []
@@ -153,6 +155,14 @@ final class ProtectedMailStore {
 
     func saveMessages(_ messages: [BrowsableMailMessage]) throws {
         try write(messages, fileName: "messages.json")
+    }
+
+    func loadLocalImports() throws -> [LocalMailImport] {
+        try read([LocalMailImport].self, fileName: "local-imports.json") ?? []
+    }
+
+    func saveLocalImports(_ imports: [LocalMailImport]) throws {
+        try write(imports, fileName: "local-imports.json")
     }
 
     func clear(connectionID: UUID) throws {
@@ -180,10 +190,10 @@ final class ProtectedMailStore {
     }
 
     private func directory() throws -> URL {
-        guard let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+        guard let base = storageDirectory ?? fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             throw ProtectedMailStoreError.applicationSupportUnavailable
         }
-        let folder = base.appendingPathComponent("JobPalMail", isDirectory: true)
+        let folder = storageDirectory == nil ? base.appendingPathComponent("JobPalMail", isDirectory: true) : base
         if !fileManager.fileExists(atPath: folder.path) {
             try fileManager.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.complete])
         }

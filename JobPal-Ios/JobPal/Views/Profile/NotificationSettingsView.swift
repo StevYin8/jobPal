@@ -192,13 +192,6 @@ struct NotificationItem: View {
     }
 }
 
-// 为了预览，模拟UIApplication
-extension UIApplication {
-    static var openSettingsURLString: String {
-        return UIApplication.openSettingsURLString
-    }
-}
-
 struct NotificationSettingsView_Previews: PreviewProvider {
     static var previews: some View {
         NotificationSettingsView()

@@ -35,6 +35,11 @@ struct AddJobView: View {
 
     var body: some View {
         Form {
+            TrackerFormIntro(title: job == nil ? "review.jobs.add".localized : LocalizedStrings.editJobTitle.localized,
+                             subtitle: "tracker.design.form.job".localized, symbol: "briefcase")
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+
             Section {
                 field(LocalizedStrings.addJobCompanyName.localized, placeholder: LocalizedStrings.addJobCompanyPlaceholder.localized,
                       text: $draft.company, id: "tracker.form.company", focus: .company)
@@ -135,21 +140,26 @@ struct AddJobView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .scrollContentBackground(.hidden)
-        .background(Color.background)
-        .navigationTitle(job == nil ? LocalizedStrings.addJobTitle.localized : LocalizedStrings.editJobTitle.localized)
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden()
+        .background(TrackerLayout.canvas)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            TrackerSheetHeader(title: job == nil ? "review.jobs.add".localized : LocalizedStrings.editJobTitle.localized,
+                               cancelIdentifier: "tracker.form.cancel") {
+                focused = nil
+                if changed { discarding = true } else { dismiss() }
+            }
+            .disabled(busy)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            TrackerFormAction(title: (job == nil ? "review.jobs.add.record" : "common.save").localized, action: save)
+                .disabled(!draft.requiredFieldsValid || !workflowValid || !urlValid || busy || (job != nil && !changed))
+                .accessibilityIdentifier("tracker.form.save")
+                .padding(.horizontal, TrackerLayout.inset)
+                .padding(.vertical, 6)
+                .background(TrackerLayout.canvas)
+        }
+        .toolbar(.hidden, for: .navigationBar)
         .interactiveDismissDisabled(changed || busy)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("common.cancel".localized) { focused = nil; if changed { discarding = true } else { dismiss() } }
-                    .disabled(busy).accessibilityIdentifier("tracker.form.cancel")
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("common.save".localized, action: save)
-                    .disabled(!draft.requiredFieldsValid || !workflowValid || !urlValid || busy || (job != nil && !changed))
-                    .accessibilityIdentifier("tracker.form.save")
-            }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("common.done".localized) { focused = nil }.accessibilityIdentifier("tracker.form.keyboard.done")
@@ -233,8 +243,11 @@ struct AddJobView: View {
             Toggle("jojo.form.date.include".localized, isOn: Binding(get: { draft.applicationDate != nil }, set: { draft.applicationDate = $0 ? initialDate : nil }))
                 .accessibilityIdentifier("tracker.form.date.include")
             if draft.applicationDate != nil {
-                DatePicker(LocalizedStrings.addJobDate.localized, selection: Binding(get: { draft.applicationDate ?? initialDate }, set: { draft.applicationDate = $0 }), displayedComponents: .date)
-                    .accessibilityIdentifier("tracker.form.date")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(LocalizedStrings.addJobDate.localized).font(.subheadline).foregroundStyle(Color.secondaryText)
+                    AccessibleDatePicker(title: LocalizedStrings.addJobDate.localized, selection: Binding(get: { draft.applicationDate ?? initialDate }, set: { draft.applicationDate = $0 }), components: .date)
+                        .accessibilityIdentifier("tracker.form.date")
+                }
             }
         } header: { heading("jojo.form.progress".localized) } footer: { Text("jojo.form.date.help".localized).foregroundStyle(Color.secondaryText) }
     }
@@ -244,6 +257,7 @@ struct AddJobView: View {
             Text(title).font(.subheadline).foregroundStyle(Color.secondaryText)
             TextField(title, text: text, prompt: Text(placeholder).foregroundColor(Color.secondaryText))
                 .focused($focused, equals: focus).accessibilityIdentifier(id)
+                .modifier(TrackerFieldStyle())
         }
         .padding(.vertical, 4)
     }

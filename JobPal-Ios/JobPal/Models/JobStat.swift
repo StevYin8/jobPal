@@ -349,3 +349,43 @@ enum ActionType: Identifiable {
         }
     }
 }
+
+/// Counts and destinations share the same record selection. No inferred funnel history.
+struct LocalAnalyticsSnapshot {
+    enum Filter: Hashable {
+        case all, stage(ApplicationStage), withInterview, completedInterview
+        case appliedDay(Date), interviewDay(Date)
+    }
+    let jobs: [Job]
+    let interviews: [Interview]
+    let calendar: Calendar
+    let today: Date
+
+    init(jobs: [Job], interviews: [Interview], now: Date = Date(), calendar: Calendar = .current) {
+        self.jobs = jobs.filter { !$0.isArchived }
+        let ids = Set(self.jobs.map(\.id))
+        self.interviews = interviews.filter { ids.contains($0.jobId) && $0.status != .canceled }
+        self.calendar = calendar
+        self.today = calendar.startOfDay(for: now)
+    }
+
+    var days: [Date] { (0..<7).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) } }
+    func records(_ filter: Filter) -> [Job] {
+        let ids: Set<UUID>?
+        switch filter {
+        case .withInterview: ids = Set(interviews.map(\.jobId))
+        case .completedInterview: ids = Set(interviews.filter { $0.status == .completed }.map(\.jobId))
+        case .interviewDay(let date): ids = Set(interviews.filter { calendar.isDate($0.date, inSameDayAs: date) }.map(\.jobId))
+        default: ids = nil
+        }
+        return jobs.filter { job in
+            if let ids { return ids.contains(job.id) }
+            switch filter {
+            case .stage(let stage): return job.detailedStage == stage
+            case .appliedDay(let date): return job.applicationDate.map { calendar.isDate($0, inSameDayAs: date) } ?? false
+            default: return true
+            }
+        }
+    }
+    func interviewCount(on day: Date) -> Int { interviews.filter { calendar.isDate($0.date, inSameDayAs: day) }.count }
+}

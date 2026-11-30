@@ -16,6 +16,7 @@ class UserProfileManager: ObservableObject {
     
     private let userNameKey = "user_profile_name"
     private let userTitleKey = "user_profile_title"
+    private let avatarKey = "user_profile_avatar"
     private let jobIntentionKey = "user_job_intention_v2"  // 新版本 key
     private let legacyJobIntentionsKey = "user_job_intentions"  // 旧版本 key
     
@@ -42,6 +43,14 @@ class UserProfileManager: ObservableObject {
         }
     }
     
+    @Published private(set) var avatarData: Data?
+
+    func setLocalAvatar(_ data: Data?) {
+        if let data { defaults.set(data, forKey: avatarKey) }
+        else { defaults.removeObject(forKey: avatarKey) }
+        avatarData = data
+    }
+
     @Published var isSyncing: Bool = false
     
     // MARK: - Computed Properties
@@ -90,6 +99,7 @@ class UserProfileManager: ObservableObject {
         self.defaults = defaults
         _userName = Published(initialValue: defaults.string(forKey: userNameKey) ?? "")
         _userTitle = Published(initialValue: defaults.string(forKey: userTitleKey) ?? "")
+        _avatarData = Published(initialValue: defaults.data(forKey: avatarKey))
         // 初始化包装值而非赋 nil；赋 nil 会触发观察器，先于读取删除已有意向。
         _jobIntention = Published(initialValue: nil)
         _jobIntention = Published(initialValue: loadJobIntention())
@@ -99,6 +109,7 @@ class UserProfileManager: ObservableObject {
         userName = defaults.string(forKey: userNameKey) ?? ""
         userTitle = defaults.string(forKey: userTitleKey) ?? ""
         jobIntention = loadJobIntention()
+        avatarData = defaults.data(forKey: avatarKey)
     }
 
     // MARK: - Public Methods

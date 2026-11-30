@@ -137,6 +137,7 @@ final class LocalResumeFileStoreTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
         let owned = try LocalResumeFileStore(manager: manager).save(name: "副本", attachment: text())
         external.id = UUID(); external.fileURL = owned.fileURL
+        manager.isSubscriptionActive = true
         manager.addResume(external)
         manager.deleteResume(withId: owned.id)
         XCTAssertTrue(FileManager.default.fileExists(atPath: try XCTUnwrap(owned.fileURL).path), "其他记录引用同文件时保留")

@@ -81,6 +81,8 @@ struct Interview: Identifiable, Codable {
     var status: InterviewStatus
     var result: InterviewResult
     var feedback: String?
+    var reflectionQuestions: String?
+    var reflectionPreparation: String?
     var isAddedToCalendar: Bool = false
     
     // 格式化的日期字符串（短格式）
@@ -130,7 +132,7 @@ struct Interview: Identifiable, Codable {
         return customTypeName.isEmpty ? type.displayName : customTypeName
     }
     
-    init(id: UUID = UUID(), jobId: UUID, companyName: String, jobTitle: String, date: Date,startTime: String, endTime: String ,location: String, type: InterviewType, status: InterviewStatus = .scheduled, customTypeName: String, notes: String, result: InterviewResult = .none, feedback: String? = nil, isAddedToCalendar: Bool = false) {
+    init(id: UUID = UUID(), jobId: UUID, companyName: String, jobTitle: String, date: Date,startTime: String, endTime: String ,location: String, type: InterviewType, status: InterviewStatus = .scheduled, customTypeName: String, notes: String, result: InterviewResult = .none, feedback: String? = nil, reflectionQuestions: String? = nil, reflectionPreparation: String? = nil, isAddedToCalendar: Bool = false) {
         self.id = id
         self.jobId = jobId
         self.companyName = companyName
@@ -145,6 +147,36 @@ struct Interview: Identifiable, Codable {
         self.notes = notes
         self.result = result
         self.feedback = feedback
+        self.reflectionQuestions = reflectionQuestions
+        self.reflectionPreparation = reflectionPreparation
         self.isAddedToCalendar = isAddedToCalendar
     }
 } 
+
+extension Interview {
+    var scheduledStart: Date? {
+        let parts = startTime.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2, (0..<24).contains(parts[0]), (0..<60).contains(parts[1]) else { return nil }
+        return Calendar.current.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: date)
+    }
+
+    /// The interview editor stores the day and the local clock times separately.
+    func rescheduled(to newStart: Date, calendar: Calendar = .current) -> Interview? {
+        let clock = DateFormatter()
+        clock.locale = Locale(identifier: "en_US_POSIX")
+        clock.timeZone = calendar.timeZone
+        clock.dateFormat = "HH:mm"
+        guard status == .scheduled || status == .rescheduled,
+              let oldStart = clock.date(from: startTime), let oldEnd = clock.date(from: endTime),
+              oldEnd > oldStart else { return nil }
+        let newEnd = newStart.addingTimeInterval(oldEnd.timeIntervalSince(oldStart))
+        guard calendar.isDate(newStart, inSameDayAs: newEnd) else { return nil }
+        var updated = self
+        updated.date = calendar.startOfDay(for: newStart)
+        updated.startTime = clock.string(from: newStart)
+        updated.endTime = clock.string(from: newEnd)
+        updated.status = .rescheduled
+        updated.isAddedToCalendar = false
+        return updated
+    }
+}

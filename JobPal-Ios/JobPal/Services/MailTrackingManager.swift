@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import CryptoKit
 
 @MainActor
 final class MailTrackingManager: ObservableObject {
@@ -13,16 +14,22 @@ final class MailTrackingManager: ObservableObject {
 
     private var syncingConnectionIDs = Set<UUID>()
     private var isConnecting = false
-    private let store = ProtectedMailStore.shared
+    private var localImports: [LocalMailImport] = []
+    private var localImportsReadable = true
+    private var remoteStateReadable = true
+    private static let localConnectionID = UUID(uuidString: "79BD1306-6213-45F4-B43A-01E866097424")!
+    private let store: ProtectedMailStore
     private let credentialStore = SecureCredentialStore.shared
 
-    private init() {
+    init(store: ProtectedMailStore = .shared) {
+        self.store = store
         do {
             connections = try store.loadConnections()
             candidates = try store.loadCandidates()
         } catch {
             connections = []
             candidates = []
+            remoteStateReadable = false
             lastError = .unknown
         }
         do {
@@ -32,6 +39,16 @@ final class MailTrackingManager: ObservableObject {
         } catch {
             // A damaged message cache must not hide connected accounts.
             for index in connections.indices { connections[index].mailboxSnapshotVersion = nil }
+            lastError = .unknown
+        }
+        do {
+            localImports = try store.loadLocalImports()
+            messages += localImports.map(\.message)
+            messages.sort { $0.message.receivedAt > $1.message.receivedAt }
+            candidates += localImports.compactMap(\.candidate).filter { $0.expiresAt > Date() }
+        } catch {
+            // Preserve an unreadable original rather than overwriting it on the next import.
+            localImportsReadable = false
             lastError = .unknown
         }
     }
@@ -96,7 +113,7 @@ final class MailTrackingManager: ObservableObject {
     }
 
     func syncAll(jobs: [Job]) async {
-        guard !isSyncing else { return }
+        guard TrackerFeatureFlags.emailConnections, !isSyncing else { return }
         isSyncing = true
         defer { isSyncing = false }
         for connection in connections where !connection.isPaused {
@@ -105,7 +122,7 @@ final class MailTrackingManager: ObservableObject {
     }
 
     func sync(connectionID: UUID, jobs: [Job]) async {
-        guard !syncingConnectionIDs.contains(connectionID),
+        guard TrackerFeatureFlags.emailConnections, !syncingConnectionIDs.contains(connectionID),
               let index = connections.firstIndex(where: { $0.id == connectionID }), !connections[index].isPaused else { return }
         syncingConnectionIDs.insert(connectionID)
         defer { syncingConnectionIDs.remove(connectionID) }
@@ -173,17 +190,59 @@ final class MailTrackingManager: ObservableObject {
         }
     }
 
+    /// User initiated, offline, no clipboard read and no provider authorization.
+    func importLocalMail(sender: String, subject: String, body: String, receivedAt: Date, jobs: [Job]) throws {
+        guard localImportsReadable else { throw MailConnectionErrorCode.unknown }
+        let sender = sender.trimmingCharacters(in: .whitespacesAndNewlines)
+        let subject = subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !sender.isEmpty, !subject.isEmpty, !body.isEmpty else { throw LocalMailImportError.required }
+        guard sender.utf8.count <= 1_024, subject.utf8.count <= 4_096, body.utf8.count <= 1_048_576 else { throw LocalMailImportError.tooLarge }
+        // Length-delimited identity, independent of the form's default receipt date.
+        let identity = try JSONEncoder().encode([sender, subject, body])
+        let messageID = SHA256.hash(data: identity).map { String(format: "%02x", $0) }.joined()
+        guard !localImports.contains(where: { $0.message.message.immutableMessageID == messageID }) else { throw LocalMailImportError.duplicate }
+        let message = MailMessageEnvelope(immutableMessageID: messageID, sender: sender, subject: subject,
+            receivedAt: receivedAt, bodyText: body, links: [])
+        let classification = MailRuleEngine.classify(message)
+        let hash = SourceMessageHasher.hash(provider: .local, stableAccountID: "local", immutableMessageID: messageID)
+        guard !jobs.contains(where: { $0.applicationEvents.contains(where: { $0.sourceMessageHash == hash }) }) else { throw LocalMailImportError.duplicate }
+        let match = ApplicationMailMatcher.bestMatch(classification: classification, message: message, jobs: jobs)
+        let candidate = PendingMailCandidate(mailConnectionID: Self.localConnectionID, sourceLineageID: Self.localConnectionID,
+            provider: .local, immutableMessageID: messageID, sourceMessageHash: hash, receivedAt: receivedAt,
+            senderDisplay: sender, subjectDisplay: subject, summary: classification.summary,
+            suggestedEventType: classification.eventType ?? .note, suggestedApplicationID: match.jobID,
+            suggestedCompany: classification.company, suggestedPosition: classification.position,
+            suggestedOccurredAt: receivedAt, classificationConfidence: classification.confidence, matchConfidence: match.confidence)
+        let item = BrowsableMailMessage(connectionID: Self.localConnectionID, message: message)
+        let updated = localImports + [LocalMailImport(message: item, candidate: candidate)]
+        try store.saveLocalImports(updated)
+        localImports = updated
+        messages.append(item)
+        messages.sort { $0.message.receivedAt > $1.message.receivedAt }
+        candidates.append(candidate)
+    }
+
     func candidate(id: UUID) -> PendingMailCandidate? { candidates.first { $0.id == id } }
 
     func removeCandidate(id: UUID) {
+        let previous = candidates
+        let isLocal = candidates.first(where: { $0.id == id })?.provider == .local
         candidates.removeAll { $0.id == id }
-        try? persist()
+        do { if isLocal { try persistLocalImports() } else { try persist() } }
+        catch { candidates = previous; lastError = .unknown }
     }
 
-    func ignoreCandidate(id: UUID, notJobMail: Bool) {
-        guard let index = candidates.firstIndex(where: { $0.id == id }) else { return }
+    @discardableResult
+    func ignoreCandidate(id: UUID, notJobMail: Bool) -> Bool {
+        guard let index = candidates.firstIndex(where: { $0.id == id }), candidates[index].state == .pending else { return false }
+        let previous = candidates[index]
         candidates[index].state = notJobMail ? .notJobMail : .ignored
-        try? persist()
+        do {
+            if previous.provider == .local { try persistLocalImports() } else { try persist() }
+            return true
+        }
+        catch { candidates[index] = previous; lastError = .unknown; return false }
     }
 
     func clearCandidates(connectionID: UUID? = nil) {
@@ -234,6 +293,7 @@ final class MailTrackingManager: ObservableObject {
     }
 
     private func validateCanConnect(provider: MailProvider) throws {
+        guard remoteStateReadable else { throw MailConnectionErrorCode.unknown }
         guard TrackerFeatureFlags.isMailProviderEnabled(provider) else { throw MailConnectionErrorCode.configurationMissing }
         guard connections.count < maximumConnections else { throw MailConnectionErrorCode.providerRateLimited }
         guard !connections.contains(where: { $0.provider == provider && !TrackerFeatureFlags.releaseCAdvancedOrganization }) else {
@@ -242,8 +302,22 @@ final class MailTrackingManager: ObservableObject {
     }
 
     private func persist() throws {
+        guard remoteStateReadable else { throw MailConnectionErrorCode.unknown }
         try store.saveConnections(connections)
-        try store.saveCandidates(candidates)
+        try store.saveCandidates(candidates.filter { $0.provider != .local })
+        try persistLocalImports()
+    }
+
+    private func persistLocalImports() throws {
+        if localImportsReadable {
+            let updated = localImports.map { item -> LocalMailImport in
+                var item = item
+                item.candidate = candidates.first { $0.provider == .local && $0.immutableMessageID == item.message.message.immutableMessageID }
+                return item
+            }
+            try store.saveLocalImports(updated)
+            localImports = updated
+        }
     }
 
     private func deduplicated(_ values: [PendingMailCandidate]) -> [PendingMailCandidate] {

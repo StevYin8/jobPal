@@ -4,21 +4,38 @@ import UserNotifications
 /// 详情始终根据 ID 读取当前记录，查看页面不会自动关联或改写简历。
 struct JobDetailView: View {
     @EnvironmentObject private var dataManager: DataManager
+    @Environment(\.dismiss) private var dismiss
     let jobId: UUID
     @State private var showingEdit = false
     @State private var showingStage = false
+    @State private var showingJobActions = false
     @State private var showingNextAction = false
     @State private var showingInterview = false
+    @State private var showingLimit = false
+    @State private var showingUpgrade = false
     @State private var showingResumeSelection = false
     @State private var preview: ResumeFilePreview?
     @State private var fileMessage: String?
     @State private var confirmation: DetailConfirmation?
+    @State private var section: DetailSection = .progress
+
+    private enum DetailSection: String, CaseIterable {
+        case progress, materials, notes
+        var title: String { "review.detail.\(rawValue)".localized }
+    }
 
     init(job: Job) { jobId = job.id }
     private var job: Job? { dataManager.getJob(byId: jobId) }
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            TrackerChildHeader(title: "tracker.design.detail.title".localized, back: { dismiss() }) {
+                if job?.isArchived == false {
+                    TrackerIconButton(symbol: "ellipsis", title: LocalizedStrings.dashboardSelectAction.localized) { showingJobActions = true }
+                        .accessibilityIdentifier("tracker.detail.edit")
+                }
+            }
+            .padding(.horizontal, TrackerLayout.inset)
             if let job { recordContent(job) }
             else {
                 VStack(spacing: 16) {
@@ -28,16 +45,8 @@ struct JobDetailView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle("jobdetail.title".localized)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if job?.isArchived == false {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("jobdetail.edit".localized) { showingEdit = true }
-                        .accessibilityIdentifier("tracker.detail.edit")
-                }
-            }
-        }
+        .background(TrackerLayout.canvas.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showingEdit) {
             if let job { NavigationStack { AddJobView(job: job).environmentObject(dataManager) } }
         }
@@ -54,159 +63,262 @@ struct JobDetailView: View {
             NavigationStack { LocalResumeAssociationView(jobID: jobId).environmentObject(dataManager) }
         }
         .sheet(item: $preview) { ResumePreviewView(fileURL: $0.url) }
+        .sheet(isPresented: $showingUpgrade) { ProUpgradeSheet() }
+        .alert("pro.jobs.limit.title".localized, isPresented: $showingLimit) {
+            Button("pro.upgrade".localized) { showingUpgrade = true }
+            Button("common.cancel".localized, role: .cancel) {}
+        } message: { Text(LocalizedStrings.upgradePromptMessageJob.localized) }
         .alert("jojo.detail.file.unavailable".localized, isPresented: Binding(get: { fileMessage != nil }, set: { if !$0 { fileMessage = nil } })) {
             Button("common.done".localized) { fileMessage = nil }
         } message: { Text(fileMessage ?? "") }
+        .confirmationDialog(LocalizedStrings.dashboardSelectAction.localized, isPresented: $showingJobActions, titleVisibility: .visible) {
+            Button("jobdetail.edit".localized) { showingEdit = true }
+                .accessibilityIdentifier("tracker.detail.edit.action")
+            Button("dashboard.archive".localized) { confirmation = .archive }
+            Button("common.delete".localized, role: .destructive) { confirmation = .delete }
+        }
         .confirmationDialog(confirmation?.title ?? "", isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }), titleVisibility: .visible, presenting: confirmation) { action in
             switch action {
             case .restore:
                 Button("jobarchive.restore.confirm".localized) {
-                    if let job { dataManager.unarchiveJob(job) }
+                    if let job {
+                        if dataManager.canAddNewJob() { dataManager.unarchiveJob(job) }
+                        else { showingLimit = true }
+                    }
                 }
             case .snapshot:
                 Button("common.delete".localized, role: .destructive) { dataManager.deleteJobDescriptionSnapshot(for: jobId) }
+            case .archive:
+                Button("dashboard.archive".localized) { if let job { dataManager.archiveJob(job); dismiss() } }
+            case .delete:
+                Button("common.delete".localized, role: .destructive) {
+                    if let job { dataManager.deleteJob(job); dismiss() }
+                }
             }
             Button("common.cancel".localized, role: .cancel) { }
         }
     }
 
     private func recordContent(_ job: Job) -> some View {
-        List {
-            Section {
-                JobRecordSummary(job: job).padding(.vertical, 8)
-                if job.isArchived {
-                    Text("jojo.interview.stage.archived".localized).foregroundStyle(.secondary)
-                    Button("jobarchive.restore".localized) { confirmation = .restore }
-                } else {
-                    Button("jojo.interview.stage".localized) { showingStage = true }
-                        .accessibilityIdentifier("tracker.detail.stage")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    JobSearchCompanyMark(company: job.companyName, large: true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(job.companyName).font(.subheadline.weight(.semibold)).foregroundStyle(TrackerLayout.blue)
+                        Text(job.position).font(.title2.bold()).foregroundStyle(TrackerLayout.ink)
+                        Text([job.location ?? "", job.salary].filter { !$0.isEmpty }.joined(separator: " · "))
+                            .font(.footnote).foregroundStyle(TrackerLayout.label)
+                    }
                 }
+                .padding(.top, 8)
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Text("tracker.design.detail.track".localized)
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(TrackerLayout.ink)
+                        Spacer(minLength: 8)
+                        TrackerStageTag(job: job)
+                    }
+                    JobSearchProgress(job: job)
+                    if job.isArchived {
+                        Button("jobarchive.restore".localized) { confirmation = .restore }
+                    } else {
+                        TrackerFormAction(title: "tracker.design.detail.update".localized) { showingStage = true }
+                            .accessibilityIdentifier("tracker.detail.stage")
+                    }
+                }
+                .padding(15)
+                .modifier(TrackerPaper(radius: 23))
+                JobSearchSections(options: DetailSection.allCases, selection: $section, title: { $0.title },
+                                  identifierPrefix: "tracker.detail.section")
+                Group {
+                    switch section {
+                    case .progress: progressContent(job)
+                    case .materials: materialContent(job)
+                    case .notes:
+                        TrackerSectionHeading(title: "review.detail.my.notes".localized) {}
+                        let row = TrackerRow(title: job.notes.flatMap { $0.isEmpty ? nil : $0 } ?? "jobdetail.no.notes".localized,
+                                             symbol: "note.text", showsChevron: !job.isArchived)
+                        if !job.isArchived {
+                            Button { showingEdit = true } label: { row }
+                                .buttonStyle(.plain)
+                        } else {
+                            row
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, TrackerLayout.inset)
+            .padding(.bottom, 20)
+        }
+        .background(TrackerLayout.canvas)
+    }
+
+    private func progressContent(_ job: Job) -> some View {
+        let interviews = dataManager.getInterviews(forJobId: job.id)
+        let upcoming = interviews.filter {
+            ($0.status == .scheduled || $0.status == .rescheduled) && ($0.scheduledStart ?? $0.date) >= Date()
+        }.min { ($0.date, $0.startTime) < ($1.date, $1.startTime) }
+        let events = job.applicationEvents.sorted { $0.occurredAt > $1.occurredAt }
+        return VStack(alignment: .leading, spacing: 5) {
+            TrackerSectionHeading(title: "jojo.detail.next".localized) {}
+            if let upcoming {
+                NavigationLink {
+                    InterviewDetailView(interview: upcoming)
+                } label: {
+                    TrackerRow(title: upcoming.typeDisplayName, symbol: "video",
+                               subtitle: upcoming.date.formatted(.dateTime.month().day()) + " · " + upcoming.startTime,
+                               showsDivider: false)
+                        .padding(.horizontal, 11)
+                        .modifier(TrackerPaper())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("tracker.detail.upcomingInterview")
             }
             if !job.isArchived || job.nextAction != nil {
-                Section("jojo.detail.next".localized) {
-                    HStack(alignment: .top, spacing: 12) {
-                        JoJoIllustration(pose: job.nextAction?.isCompleted == true ? .cheer : .thinking, size: 64)
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(job.nextAction?.title ?? "jojo.detail.next.empty".localized).font(.headline)
-                            if let action = job.nextAction {
-                                Text((action.isCompleted ? "jojo.detail.next.done" : "jojo.detail.next.todo").localized)
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                                if let due = action.dueAt {
-                                    Text(due.formatted(date: .abbreviated, time: .shortened))
-                                        .font(.subheadline).foregroundStyle(action.isOverdue ? Color.red : Color.secondaryText)
+                let action = job.nextAction
+                let row = TrackerRow(title: action?.title ?? "jojo.detail.next.empty".localized,
+                                     symbol: action?.isCompleted == true ? "checkmark.circle" : "clock",
+                                     subtitle: action?.dueAt?.formatted(date: .abbreviated, time: .shortened),
+                                     showsChevron: !job.isArchived)
+                    if !job.isArchived {
+                        Button { showingNextAction = true } label: { row }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("tracker.detail.nextAction")
+                    } else {
+                        row
+                    }
+            }
+            TrackerSectionHeading(title: "tracker.design.detail.history".localized) {
+                if !job.isArchived {
+                    Button("jobdetail.add.interview".localized) { showingInterview = true }
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("tracker.detail.addInterview")
+                }
+            }
+            .padding(.top, 10)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(events) { event in
+                    HStack(alignment: .top, spacing: 11) {
+                        Circle().fill(event.id == events.first?.id ? TrackerLayout.accent : TrackerLayout.color("9BB6CD", dark: "788EA6"))
+                            .frame(width: 7, height: 7).padding(.top, 7)
+                            .frame(width: 8)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(event.summary ?? event.stage?.displayName ?? event.eventType.displayName)
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(TrackerLayout.ink)
+                                .accessibilityIdentifier("tracker.detail.event.summary")
+                            HStack(spacing: 7) {
+                                Text(event.occurredAt.formatted(date: .abbreviated, time: .omitted))
+                                    .font(.caption).foregroundStyle(TrackerLayout.label)
+                                if event.sourceType == .confirmedMail {
+                                    Text("review.mail.source".localized).font(.caption2).foregroundStyle(TrackerLayout.blue)
+                                        .padding(.horizontal, 4).padding(.vertical, 1)
+                                        .background(TrackerLayout.control, in: RoundedRectangle(cornerRadius: 3))
                                 }
                             }
                         }
                     }
-                    if !job.isArchived {
-                        Button((job.nextAction == nil ? "jojo.detail.next.add" : "jojo.detail.next.edit").localized) { showingNextAction = true }
-                            .accessibilityIdentifier("tracker.detail.nextAction")
-                    }
-                }
-            }
-            Section("jobdetail.interview.records".localized) {
-                let interviews = dataManager.getInterviews(forJobId: job.id).sorted { $0.date > $1.date }
-                if interviews.isEmpty { Text("jobdetail.no.interview".localized).foregroundStyle(.secondary) }
-                ForEach(interviews) { interview in
-                    NavigationLink {
-                        InterviewDetailView(interview: interview).environmentObject(dataManager)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(interview.typeDisplayName).font(.headline)
-                            Text(interview.date.formatted(date: .abbreviated, time: .omitted) + " · " + interview.startTime + "–" + interview.endTime)
-                                .font(.subheadline).foregroundStyle(.secondary)
-                            Text(interview.status.displayName + (interview.result == .none ? "" : " · " + interview.result.displayName))
-                                .font(.subheadline).foregroundStyle(Color.primaryAccent)
+                    .padding(.bottom, 12)
+                    .background(alignment: .leading) {
+                        if event.id != events.last?.id {
+                            TrackerLayout.panelBorder.frame(width: 1).padding(.top, 10)
+                                .padding(.leading, 3.5).offset(y: 7)
                         }
-                        .padding(.vertical, 6)
-                    }
-                }
-                if !job.isArchived {
-                    if dataManager.canAddInterview(forJobId: job.id) {
-                        Button("jobdetail.add.interview".localized) { showingInterview = true }
-                            .accessibilityIdentifier("tracker.detail.addInterview")
-                    } else {
-                        Text("jojo.detail.interview.limit".localized).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
             }
-            Section("jojo.detail.information".localized) {
-                LabeledContent("jobdetail.salary".localized, value: job.salary.isEmpty ? "jojo.detail.unfilled".localized : job.salary)
+            .padding(.leading, 6)
+            ForEach(interviews.filter { $0.id != upcoming?.id }.sorted { $0.date > $1.date }) { interview in
+                NavigationLink { InterviewDetailView(interview: interview) } label: {
+                    TrackerRow(title: interview.typeDisplayName, symbol: "calendar",
+                               subtitle: interview.date.formatted(date: .abbreviated, time: .omitted) + " · " + interview.startTime,
+                               value: interview.status.displayName)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func materialContent(_ job: Job) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            TrackerSectionHeading(title: "jojo.detail.information".localized) {}
                 if let location = job.location, !location.isEmpty {
-                    if let url = webURL(location) { Link(location, destination: url) }
-                    else {
-                        Text(location).textSelection(.enabled)
-                        if let url = mapsURL(location) { Link("jojo.detail.open.map".localized, destination: url) }
+                    let url = webURL(location) ?? mapsURL(location)
+                    let row = TrackerRow(title: location, symbol: "mappin", subtitle: "addjob.location.label".localized,
+                                         showsChevron: url != nil)
+                    if let url {
+                        Link(destination: url) { row }.buttonStyle(.plain)
+                    } else {
+                        row
                     }
                 }
-                if let raw = job.jobUrl, !raw.isEmpty {
-                    if let url = webURL(raw) { Link(raw, destination: url).accessibilityIdentifier("tracker.detail.url") }
-                    else { Text(raw).textSelection(.enabled) }
-                }
-                if let source = job.sourceType { LabeledContent("jojo.detail.source".localized, value: source.displayName) }
-                if let sourceURL = job.sourceURL, sourceURL != job.jobUrl, let url = webURL(sourceURL) {
-                    Link(sourceURL, destination: url)
+                TrackerRow(title: "jobdetail.salary".localized, symbol: "banknote",
+                           value: job.salary.isEmpty ? "jojo.detail.unfilled".localized : job.salary, showsChevron: false)
+                if let source = job.sourceType {
+                    TrackerRow(title: "jojo.detail.source".localized, symbol: "tray", value: source.displayName, showsChevron: false)
                 }
                 if let date = job.applicationDate {
-                    LabeledContent("jojo.detail.applied.date".localized, value: date.formatted(date: .abbreviated, time: .omitted))
+                    TrackerRow(title: "jojo.detail.applied.date".localized, symbol: "calendar",
+                               value: date.formatted(date: .abbreviated, time: .omitted), showsChevron: false)
+                }
+            TrackerSectionHeading(title: "review.detail.resume.original".localized) {
+                if !job.isArchived {
+                    Button("jobdetail.change.resume".localized) { showingResumeSelection = true }
+                        .padding(.vertical, 8)
+                        .accessibilityIdentifier("tracker.detail.resume.select")
                 }
             }
+            .padding(.top, 17)
+            if let id = job.selectedResumeId ?? job.resumeVersionID, let resume = dataManager.getResume(byId: id) {
+                Button { previewResume(resume) } label: { TrackerRow(title: resume.name, symbol: "doc.text") }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("tracker.detail.resume.preview")
+            } else {
+                TrackerRow(title: "jobdetail.no.resume.selected".localized, symbol: "doc.text", showsChevron: false)
+            }
+            if let raw = job.jobUrl, !raw.isEmpty {
+                if let url = webURL(raw) {
+                    Link(destination: url) {
+                        TrackerRow(title: "review.detail.original".localized, symbol: "link")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("tracker.detail.url")
+                } else { Text(raw).textSelection(.enabled) }
+            }
+            if let sourceURL = job.sourceURL, sourceURL != job.jobUrl, let url = webURL(sourceURL) {
+                Link(destination: url) { TrackerRow(title: "jojo.detail.source".localized, symbol: "link") }.buttonStyle(.plain)
+            }
             if [job.contactPerson, job.contactEmail, job.contactPhone].contains(where: { $0?.isEmpty == false }) {
-                Section("jojo.detail.contacts".localized) {
+                TrackerDetailGroup("jojo.detail.contacts".localized) {
                     ForEach(Array([job.contactPerson, job.contactEmail, job.contactPhone].compactMap { $0 }.filter { !$0.isEmpty }.enumerated()), id: \.offset) { _, contact in
                         Text(contact).textSelection(.enabled)
                     }
                 }
-            }
-            Section("jobdetail.resume".localized) {
-                if let id = job.selectedResumeId ?? job.resumeVersionID, let resume = dataManager.getResume(byId: id) {
-                    Text(resume.name).font(.headline)
-                    Text(resume.versionName.isEmpty ? resume.fileType : resume.versionName).font(.subheadline).foregroundStyle(.secondary)
-                    Button("jobdetail.preview".localized) { previewResume(resume) }
-                        .accessibilityIdentifier("tracker.detail.resume.preview")
-                } else { Text("jobdetail.no.resume.selected".localized).foregroundStyle(.secondary) }
-                if !job.isArchived {
-                    Button("jobdetail.change.resume".localized) { showingResumeSelection = true }
-                        .accessibilityIdentifier("tracker.detail.resume.select")
-                }
+                .padding(.top, 17)
             }
             if job.descriptionType == .text, let description = job.description, !description.isEmpty {
-                Section("jojo.form.jd.text".localized) { Text(description).textSelection(.enabled).accessibilityIdentifier("tracker.detail.jd.text") }
+                TrackerDetailGroup("jojo.form.jd.text".localized) { Text(description).textSelection(.enabled).accessibilityIdentifier("tracker.detail.jd.text") }
             }
             if let paths = job.descriptionImagePaths, !paths.isEmpty {
-                Section("jojo.form.jd.images".localized) { JobDescriptionImagesView(imagePaths: paths) }
+                TrackerDetailGroup("jojo.form.jd.images".localized) { JobDescriptionImagesView(imagePaths: paths) }
             }
             if job.descriptionType == .images, let description = job.description, !description.isEmpty {
-                Section("jojo.form.jd.text".localized) { Text(description).textSelection(.enabled).accessibilityIdentifier("tracker.detail.jd.text") }
+                TrackerDetailGroup("jojo.form.jd.text".localized) { Text(description).textSelection(.enabled).accessibilityIdentifier("tracker.detail.jd.text") }
             }
             if let snapshot = job.jobDescriptionSnapshot {
-                Section("snapshot.title".localized) {
+                TrackerDetailGroup("snapshot.title".localized) {
                     Text(snapshot).textSelection(.enabled)
                     if let captured = job.snapshotCapturedAt {
-                        Text(captured.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                        Text(captured.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(Color.secondaryText)
                     }
                     if !job.isArchived {
                         Button("jojo.detail.snapshot.delete".localized, role: .destructive) { confirmation = .snapshot }
                     }
                 }
             }
-            Section("jobdetail.notes".localized) {
-                Text(job.notes?.isEmpty == false ? job.notes! : "jobdetail.no.notes".localized)
-                    .textSelection(.enabled)
-                    .foregroundStyle(job.notes?.isEmpty == false ? Color.primaryText : Color.secondaryText)
-            }
-            Section("jojo.detail.timeline".localized) {
-                ForEach(job.applicationEvents.sorted { $0.occurredAt > $1.occurredAt }) { event in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(event.summary ?? event.stage?.displayName ?? event.eventType.displayName)
-                        Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(Color.background)
     }
 
     private func webURL(_ value: String) -> URL? {
@@ -228,15 +340,40 @@ struct JobDetailView: View {
     }
 }
 
+private struct TrackerDetailGroup<Content: View>: View {
+    var title: String
+    @ViewBuilder var content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TrackerSectionHeading(title: title) {}
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 private struct ResumeFilePreview: Identifiable {
     let id = UUID()
     let url: URL
 }
 
 private enum DetailConfirmation: Identifiable {
-    case restore, snapshot
+    case restore, snapshot, archive, delete
     var id: String { String(describing: self) }
-    var title: String { (self == .restore ? "jobarchive.restore.title" : "jojo.detail.snapshot.confirm").localized }
+    var title: String {
+        switch self {
+        case .restore: "jobarchive.restore.title".localized
+        case .snapshot: "jojo.detail.snapshot.confirm".localized
+        case .archive: "tracker.design.archive.confirm".localized
+        case .delete: "tracker.design.delete.confirm".localized
+        }
+    }
 }
 
 private struct LocalResumeAssociationView: View {
@@ -254,7 +391,7 @@ private struct LocalResumeAssociationView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(resume.name).foregroundStyle(Color.primaryText)
-                                Text(resume.fileType).font(.subheadline).foregroundStyle(.secondary)
+                                Text(resume.fileType).font(.subheadline).foregroundStyle(Color.secondaryText)
                             }
                             Spacer()
                             if dataManager.getJob(byId: jobID)?.selectedResumeId == resume.id { Image(systemName: "checkmark") }
@@ -329,18 +466,21 @@ private struct NextActionEditor: View {
                         .accessibilityIdentifier("tracker.next.hasDue")
                     if hasDueDate {
                         DatePicker("jojo.next.due".localized, selection: $dueAt)
+                            .accessibilityIdentifier("tracker.next.due")
                         Picker("jojo.next.reminder".localized, selection: $reminderChoice) {
                             Text("jojo.next.reminder.none".localized).tag(-1)
                             Text("jojo.next.reminder.hour".localized).tag(3_600)
                             Text("jojo.next.reminder.day".localized).tag(86_400)
                         }
+                        .accessibilityIdentifier("tracker.next.reminder")
                         if reminderChoice >= 0 && dueAt.addingTimeInterval(TimeInterval(-reminderChoice)) <= Date() {
-                            Text("jojo.next.reminder.past".localized).font(.footnote).foregroundStyle(.secondary)
+                            Text("jojo.next.reminder.past".localized).font(.footnote).foregroundStyle(Color.secondaryText)
                         }
                         if notificationsDenied && reminderChoice >= 0 {
-                            Text("jojo.next.reminder.denied".localized).font(.footnote).foregroundStyle(.secondary)
+                            Text("jojo.next.reminder.denied".localized).font(.footnote).foregroundStyle(Color.secondaryText)
                             if let url = URL(string: UIApplication.openSettingsURLString) {
                                 Link("jojo.next.reminder.settings".localized, destination: url)
+                                    .accessibilityIdentifier("tracker.next.settings")
                             }
                         }
                     }

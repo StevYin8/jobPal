@@ -6,7 +6,9 @@ import PDFKit
 /// 本地附件与职位关联共用同一份简历，不在查看时自动关联。
 struct ResumeManagementView: View {
     @EnvironmentObject private var dataManager: DataManager
+    @Environment(\.dismiss) private var dismiss
     @State private var sheet: ResumeSheet?
+    @State private var showingUpgrade = false
     @State private var pendingEdit: Resume?
     @State private var deleting: Resume?
     @State private var showingLimit = false
@@ -23,6 +25,14 @@ struct ResumeManagementView: View {
 
     var body: some View {
         List {
+            if !dataManager.resumes.isEmpty {
+                Section {
+                    TrackerFormIntro(title: "tracker.design.resume.title".localized,
+                                     subtitle: String(format: "tracker.design.resume.count".localized, dataManager.resumes.count),
+                                     symbol: "doc.text")
+                        .listRowBackground(Color.clear)
+                }
+            }
             if dataManager.resumes.isEmpty {
                 Section {
                     JoJoCompanionCard(pose: .thinking,
@@ -37,6 +47,8 @@ struct ResumeManagementView: View {
                     ForEach(dataManager.resumes) { resume in
                         HStack(alignment: .top, spacing: 8) {
                             Button { sheet = .preview(resume) } label: {
+                                HStack(alignment: .top, spacing: 10) {
+                                JobSearchRowIcon(symbol: "doc.text")
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text(resume.name).font(.headline).foregroundStyle(Color.primaryText)
                                     if resume.isDefault {
@@ -51,6 +63,7 @@ struct ResumeManagementView: View {
                                         Label("jojo.resume.missing.short".localized, systemImage: "exclamationmark.triangle")
                                             .font(.subheadline).foregroundStyle(Color.secondaryText)
                                     }
+                                }
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                 .contentShape(Rectangle())
@@ -82,8 +95,9 @@ struct ResumeManagementView: View {
                     Text("jojo.resume.library.help".localized).foregroundStyle(Color.secondaryText)
                 }
                 Section {
-                    Button(action: add) { Label("resume.management.add.button".localized, systemImage: "plus") }
+                    TrackerFormAction(title: "resume.management.add.button".localized, action: add)
                         .accessibilityIdentifier("tracker.resumes.add")
+                        .listRowBackground(Color.clear)
                 }
             }
             Section {
@@ -92,16 +106,16 @@ struct ResumeManagementView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color.background)
-        .navigationTitle("resume.management.title".localized)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: add) { Image(systemName: "plus").frame(minWidth: 44, minHeight: 44) }
-                    .accessibilityLabel("resume.management.add.button".localized)
+        .background(TrackerLayout.canvas)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            TrackerChildHeader(title: "resume.management.title".localized, back: { dismiss() }) {
+                TrackerIconButton(symbol: "plus", title: "resume.management.add.button".localized, action: add)
                     .accessibilityIdentifier("tracker.resumes.add.toolbar")
             }
+            .padding(.horizontal, TrackerLayout.inset)
+            .background(TrackerLayout.canvas)
         }
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(item: $sheet, onDismiss: {
             if let pendingEdit {
                 self.pendingEdit = nil
@@ -123,8 +137,10 @@ struct ResumeManagementView: View {
             Button("common.cancel".localized, role: .cancel) { deleting = nil }
         } message: { _ in Text("jojo.resume.delete.message".localized) }
         .alert("jojo.resume.limit.title".localized, isPresented: $showingLimit) {
-            Button("common.done".localized, role: .cancel) {}
+            Button("pro.upgrade".localized) { showingUpgrade = true }
+            Button("common.cancel".localized, role: .cancel) {}
         } message: { Text("jojo.resume.error.quota".localized) }
+        .sheet(isPresented: $showingUpgrade) { ProUpgradeSheet() }
     }
 
     private func add() {
@@ -162,15 +178,20 @@ struct AddResumeView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField("resume.management.name".localized, text: $name,
-                              prompt: Text("resume.management.name".localized).foregroundColor(Color.secondaryText), axis: .vertical)
-                        .textInputAutocapitalization(.sentences)
-                        .accessibilityIdentifier("tracker.resumes.form.name")
-                } header: { Text("resume.management.name".localized).foregroundStyle(Color.secondaryText) }
-                Section {
+        TrackerSheetForm(title: existingResume == nil ? "resume.management.add.title".localized : "resume.management.edit".localized,
+                         cancelIdentifier: "tracker.resumes.form.cancel") {
+            if !busy {
+                if changed { discarding = true } else { cancel() }
+            }
+        } fields: {
+            TrackerFormField(title: "resume.management.name".localized) {
+                TextField("resume.management.name".localized, text: $name,
+                          prompt: Text("resume.management.name".localized).foregroundColor(TrackerLayout.label), axis: .vertical)
+                    .textInputAutocapitalization(.sentences)
+                    .accessibilityIdentifier("tracker.resumes.form.name")
+            }
+            TrackerFormField(title: "jojo.resume.file".localized) {
+                VStack(alignment: .leading, spacing: 8) {
                     if let attachment {
                         LabeledContent("jojo.resume.file".localized) {
                             Text(attachment.filename).foregroundStyle(Color.secondaryText)
@@ -190,54 +211,46 @@ struct AddResumeView: View {
                     Button { importing = true } label: {
                         Label(existingResume != nil || attachment != nil ? "resume.management.replace.file".localized : "resume.management.select.file".localized,
                               systemImage: "doc.badge.plus")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("tracker.resumes.form.file")
-                } header: { Text("jojo.resume.file".localized).foregroundStyle(Color.secondaryText) } footer: {
-                    Text("jojo.resume.file.help".localized).foregroundStyle(Color.secondaryText)
-                }
-                if existingResume != nil {
-                    Section { Text("jojo.resume.replace.help".localized).foregroundStyle(Color.secondaryText) }
-                }
-                if busy { Section { ProgressView("jojo.resume.saving".localized) } }
-            }
-            .scrollContentBackground(.hidden)
-            .background(Color.background)
-            .navigationTitle(existingResume == nil ? "resume.management.add.title".localized : "resume.management.edit".localized)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("common.cancel".localized) { if changed { discarding = true } else { cancel() } }
-                        .disabled(busy).accessibilityIdentifier("tracker.resumes.form.cancel")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("common.save".localized, action: save)
-                        .disabled(!canSave).accessibilityIdentifier("tracker.resumes.form.save")
                 }
             }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .plainText]) { result in
-                switch result {
-                case .success(let url):
-                    do {
-                        let selected = try LocalResumeAttachment.read(url)
-                        attachment = selected
-                        if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            name = (selected.filename as NSString).deletingPathExtension
-                        }
-                    } catch { errorMessage = error.localizedDescription }
-                case .failure(let error):
-                    if (error as NSError).code != NSUserCancelledError { errorMessage = error.localizedDescription }
-                }
+            Text("jojo.resume.file.help".localized).font(.footnote).foregroundStyle(TrackerLayout.label)
+            if existingResume != nil {
+                Text("jojo.resume.replace.help".localized).font(.footnote).foregroundStyle(TrackerLayout.label)
             }
-            .confirmationDialog("jojo.resume.discard.title".localized, isPresented: $discarding, titleVisibility: .visible) {
-                Button("jojo.resume.discard".localized, role: .destructive, action: cancel)
-                    .accessibilityIdentifier("tracker.resumes.form.discard")
-                Button("common.cancel".localized, role: .cancel) {}
-            }
-            .alert("resume.management.alert.title".localized, isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-                Button("common.done".localized) { errorMessage = nil }
-            } message: { Text(errorMessage ?? "") }
-            .interactiveDismissDisabled(changed || busy)
+        } footer: {
+            if busy { ProgressView("jojo.resume.saving".localized) }
+            TrackerFormAction(title: "common.save".localized, action: save)
+                .disabled(!canSave).accessibilityIdentifier("tracker.resumes.form.save")
         }
+        .presentationDetents([.fraction(0.62), .large])
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .plainText]) { result in
+            switch result {
+            case .success(let url):
+                do {
+                    let selected = try LocalResumeAttachment.read(url)
+                    attachment = selected
+                    if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        name = (selected.filename as NSString).deletingPathExtension
+                    }
+                } catch { errorMessage = error.localizedDescription }
+            case .failure(let error):
+                if (error as NSError).code != NSUserCancelledError { errorMessage = error.localizedDescription }
+            }
+        }
+        .confirmationDialog("jojo.resume.discard.title".localized, isPresented: $discarding, titleVisibility: .visible) {
+            Button("jojo.resume.discard".localized, role: .destructive, action: cancel)
+                .accessibilityIdentifier("tracker.resumes.form.discard")
+            Button("common.cancel".localized, role: .cancel) {}
+        }
+        .alert("resume.management.alert.title".localized, isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("common.done".localized) { errorMessage = nil }
+                .accessibilityIdentifier("tracker.resumes.form.alert.close")
+        } message: { Text(errorMessage ?? "") }
+        .interactiveDismissDisabled(changed || busy)
     }
 
     private func cancel() { onComplete(nil); dismiss() }

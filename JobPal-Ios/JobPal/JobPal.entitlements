@@ -8,13 +8,9 @@
 	<array>
 		<string>Default</string>
 	</array>
-	<key>com.apple.developer.icloud-container-identifiers</key>
-	<array/>
-	<key>com.apple.developer.icloud-services</key>
-	<array>
-		<string>CloudKit</string>
-	</array>
 	<key>com.apple.security.application-groups</key>
-	<array/>
+	<array>
+		<string>group.com.stev.dev.JobPal</string>
+	</array>
 </dict>
 </plist>

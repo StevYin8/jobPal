@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MailConnectionsView: View {
     @EnvironmentObject private var dataManager: DataManager
+    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var manager = MailTrackingManager.shared
     private let showsMailEntry: Bool
     @State private var selectedIMAPProvider: MailProvider?
@@ -33,13 +34,21 @@ struct MailConnectionsView: View {
             }
 
             Section("mail.connections.providers".localized) {
-                ForEach(MailProvider.allCases) { provider in
+                ForEach(MailProvider.allCases.filter { $0 != .local }) { provider in
                     providerRow(provider)
                 }
             }
 
         }
-        .navigationTitle("mail.connections.title".localized)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(TrackerLayout.canvas)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            TrackerChildHeader(title: "mail.connections.title".localized, back: { dismiss() }) {}
+                .padding(.horizontal, TrackerLayout.inset)
+                .background(TrackerLayout.canvas)
+        }
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(item: $selectedIMAPProvider) { provider in
             IMAPAuthorizationView(provider: provider) { email, code in
                 await connectIMAP(provider: provider, email: email, code: code)
@@ -72,10 +81,10 @@ struct MailConnectionsView: View {
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(connection.provider.displayName).font(.headline)
-                    Text(connection.displayEmail).font(.caption).foregroundColor(.secondary)
+                    Text(connection.displayEmail).font(.caption).foregroundColor(Color.secondaryText)
                     Text(String(format: "mail.inbox.cached.count".localized,
                                 manager.messages.filter { $0.connectionID == connection.id }.count))
-                        .font(.caption2).foregroundColor(.secondary)
+                        .font(.caption2).foregroundColor(Color.secondaryText)
                 }
                 Spacer()
                 Text(syncStatus(connection))
@@ -119,20 +128,12 @@ struct MailConnectionsView: View {
             if provider.isOAuth { Task { await connectOAuth(provider) } }
             else { selectedIMAPProvider = provider }
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: providerIcon(provider)).frame(width: 28).foregroundColor(.accentColor)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(provider.displayName).foregroundColor(.primary)
-                    Text(provider.isOAuth ? "mail.connections.oauth.subtitle".localized : "mail.connections.imap.subtitle".localized)
-                        .font(.caption).foregroundColor(.secondary)
-                }
-                Spacer()
-                if !TrackerFeatureFlags.isMailProviderEnabled(provider) {
-                    Text(MailConnectionErrorCode.configurationMissing.localizedDescription).font(.caption2).foregroundColor(.orange)
-                }
-                Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
-            }
+            TrackerRow(title: provider.displayName, symbol: providerIcon(provider),
+                       subtitle: (provider.isOAuth ? "mail.connections.oauth.subtitle" : "mail.connections.imap.subtitle").localized,
+                       value: TrackerFeatureFlags.isMailProviderEnabled(provider) ? nil : MailConnectionErrorCode.configurationMissing.localizedDescription)
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("tracker.mail.provider.\(provider.rawValue)")
         .disabled(isWorking || manager.connections.count >= manager.maximumConnections)
     }
 
@@ -171,7 +172,7 @@ struct MailConnectionsView: View {
     }
 
     private func providerIcon(_ provider: MailProvider) -> String {
-        switch provider { case .gmail: return "envelope.badge"; case .microsoft: return "envelope"; case .qq: return "q.circle"; case .netease163: return "number.circle" }
+        switch provider { case .local: return "doc.text"; case .gmail: return "envelope.badge"; case .microsoft: return "envelope"; case .qq: return "q.circle"; case .netease163: return "number.circle" }
     }
 }
 
@@ -186,40 +187,60 @@ private struct IMAPAuthorizationView: View {
     @State private var connectionFailed = false
 
     var body: some View {
-        NavigationView {
-            Form {
-                Section {
-                    Text("mail.imap.explanation".localized).font(.footnote)
-                    if let url = ProviderConfig.bundled[provider]?.authorizationHelpURL {
-                        Link("mail.imap.help".localized, destination: url)
-                    }
-                    if connectionFailed {
-                        Text(MailTrackingManager.shared.lastError?.localizedDescription ?? MailConnectionErrorCode.invalidAuthorizationCode.localizedDescription)
-                            .foregroundColor(.red).font(.footnote)
-                    }
-                }
-                Section {
-                    TextField("mail.imap.email".localized, text: $email).textInputAutocapitalization(.never).keyboardType(.emailAddress)
-                    SecureField("mail.imap.authorization.code".localized, text: $authorizationCode)
-                    Toggle("mail.imap.confirm.dedicated".localized, isOn: $confirmed)
-                }
-                Section { Text("mail.imap.revocation.notice".localized).font(.footnote).foregroundColor(.secondary) }
+        TrackerSheetForm(title: "mail.imap.authorization.title".localized,
+                         cancelIdentifier: "tracker.mail.imap.cancel") {
+            if !isConnecting { dismiss() }
+        } fields: {
+            TrackerFormField(title: "mail.imap.email".localized) {
+                TextField("mail.imap.email".localized, text: $email)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.emailAddress)
+                    .accessibilityIdentifier("tracker.mail.imap.email")
             }
-            .interactiveDismissDisabled(isConnecting)
-            .navigationTitle(provider.displayName)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("common.cancel".localized) { dismiss() }.disabled(isConnecting) }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("mail.connections.connect".localized) {
-                        Task {
-                            isConnecting = true
-                            if await onConnect(email, authorizationCode) { dismiss() } else { connectionFailed = true }
-                            isConnecting = false
-                        }
-                    }
-                    .disabled(email.isEmpty || authorizationCode.isEmpty || !confirmed || isConnecting)
+            if let host = ProviderConfig.bundled[provider]?.imapHost {
+                TrackerFormField(title: "mail.imap.server".localized) {
+                    Text(host).frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel("mail.imap.server".localized)
+                        .accessibilityValue(host)
+                        .accessibilityIdentifier("tracker.mail.imap.server")
                 }
             }
+            TrackerFormField(title: "mail.imap.authorization.code".localized) {
+                SecureField("mail.imap.authorization.code".localized, text: $authorizationCode)
+                    .accessibilityIdentifier("tracker.mail.imap.code")
+            }
+            Text("mail.imap.explanation".localized).font(.footnote).foregroundStyle(TrackerLayout.label)
+            if let url = ProviderConfig.bundled[provider]?.authorizationHelpURL {
+                Link("mail.imap.help".localized, destination: url)
+                    .font(.footnote)
+            }
+            Toggle("mail.imap.confirm.dedicated".localized, isOn: $confirmed)
+                .accessibilityIdentifier("tracker.mail.imap.confirm")
+            Text("mail.imap.revocation.notice".localized).font(.footnote).foregroundStyle(TrackerLayout.label)
+            if connectionFailed {
+                Text(MailTrackingManager.shared.lastError?.localizedDescription ?? MailConnectionErrorCode.invalidAuthorizationCode.localizedDescription)
+                    .foregroundStyle(.red).font(.footnote)
+            }
+        } footer: {
+            if isConnecting { ProgressView() }
+            TrackerFormAction(title: "mail.imap.verify.connect".localized, action: connect)
+                .disabled(email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                          authorizationCode.isEmpty || !confirmed || isConnecting)
+                .accessibilityIdentifier("tracker.mail.imap.connect")
+        }
+        .presentationDetents([.fraction(0.72), .large])
+        .interactiveDismissDisabled(isConnecting)
+    }
+
+    private func connect() {
+        isConnecting = true
+        connectionFailed = false
+        Task {
+            defer { isConnecting = false }
+            if await onConnect(email.trimmingCharacters(in: .whitespacesAndNewlines), authorizationCode) {
+                dismiss()
+            } else { connectionFailed = true }
         }
     }
 }

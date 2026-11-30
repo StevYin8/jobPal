@@ -162,7 +162,7 @@ class DataManager: ObservableObject {
         }
         
         // 监听登录通知
-        setupLoginObserver()
+        if TrackerFeatureFlags.databaseSync { setupLoginObserver() }
     }
 
     func reloadShareImports() {
@@ -188,8 +188,7 @@ class DataManager: ObservableObject {
             snapshotCapturedAt: rawText.isEmpty ? nil : item.createdAt
         )
         job.applicationEvents.append(ApplicationEvent(applicationID: job.id, eventType: .saved, occurredAt: item.createdAt, stageEffectiveAt: Date(), sourceType: .shareExtension, summary: "从分享导入", stage: .saved))
-        addJob(job)
-        discardShareImport(item)
+        if addJob(job) { discardShareImport(item) }
     }
 
     func discardShareImport(_ item: ShareImportItem) {
@@ -205,7 +204,10 @@ class DataManager: ObservableObject {
                 DispatchQueue.main.async {
                     guard let self,
                           let index = self.jobs.firstIndex(where: { $0.id == job.id }),
-                          self.jobs[index].nextAction == action else { return }
+                          self.jobs[index].nextAction == action else {
+                        NextActionNotificationManager.cancel(identifiers)
+                        return
+                    }
                     action.notificationIDs = identifiers
                     self.jobs[index].nextAction = action
                     self.saveJobs()
@@ -274,16 +276,9 @@ class DataManager: ObservableObject {
     
     @MainActor
     private func setupStoreKitObserver() {
-        // 监听 StoreKit 与后端会员状态；后台开通会员会通过 AuthService.refreshUserStatus 更新 isPro。
-        Publishers.CombineLatest(storeKitManager.$purchasedProductIDs, AuthService.shared.$isPro)
-            .map { productIDs, serverIsPro in
-                serverIsPro ||
-                    productIDs.contains(StoreKitManager.lifetimeProProductID) ||
-                    productIDs.contains(StoreKitManager.monthlyProProductID) ||
-                    productIDs.contains(StoreKitManager.quarterlyProProductID) ||
-                    productIDs.contains(StoreKitManager.yearlyProProductID)
-            }
-            .receive(on: DispatchQueue.main)
+        guard !JobPalUITestConfiguration.isEnabled else { return }
+        storeKitManager.$purchasedProductIDs
+            .map { !$0.isEmpty }
             .assign(to: &$isSubscriptionActive)
     }
 
@@ -529,15 +524,32 @@ class DataManager: ObservableObject {
         loadInterviews()
         loadResumes()
         loadPublicTrackData()
-        loadSubscriptionStatus()
     }
-    
-    private func loadSubscriptionStatus() {
-        // 优先使用后端返回的 Pro 状态
-        if AuthService.shared.isLoggedIn && AuthService.shared.isPro {
-            isSubscriptionActive = true
-        } else {
-            isSubscriptionActive = defaults.bool(forKey: subscriptionKey)
+
+    /// Retry reads as a group so a damaged store stays read-only until all records can be loaded.
+    func retryLocalRead() -> Bool {
+        guard !localReadErrors.isEmpty else { return true }
+        let decoder = JSONDecoder()
+        decoder.userInfo[.localDocumentsDirectory] = localDocumentsDirectory
+        let jobData = defaults.data(forKey: jobsKey)
+        let interviewData = defaults.data(forKey: interviewsKey)
+        let resumeData = defaults.data(forKey: resumesKey)
+        guard !localReadErrors.contains(jobsKey) || jobData != nil,
+              !localReadErrors.contains(interviewsKey) || interviewData != nil,
+              !localReadErrors.contains(resumesKey) || resumeData != nil else { return false }
+        do {
+            let loadedJobs = try jobData.map { try decoder.decode([Job].self, from: $0) } ?? []
+            let loadedInterviews = try interviewData.map { try decoder.decode([Interview].self, from: $0) } ?? []
+            let loadedResumes = try resumeData.map { try decoder.decode([Resume].self, from: $0) } ?? []
+            jobs = loadedJobs
+            interviews = loadedInterviews
+            resumes = loadedResumes
+            localReadErrors = []
+            migrateJobsToTrackerV2IfNeeded()
+            ensureDefaultResume()
+            return true
+        } catch {
+            return false
         }
     }
     
@@ -783,9 +795,11 @@ class DataManager: ObservableObject {
         MembershipPolicy.remainingJobCount(jobs: jobs, isSubscriptionActive: isSubscriptionActive)
     }
     
-    func addJob(_ job: Job) {
-        guard localReadErrors.isEmpty else { return }
-        guard !jobs.contains(where: { $0.id == job.id }) else { return }
+    @discardableResult
+    func addJob(_ job: Job) -> Bool {
+        guard localReadErrors.isEmpty,
+              !jobs.contains(where: { $0.id == job.id }),
+              job.isArchived || canAddNewJob() else { return false }
         var trackedJob = job
         if trackedJob.applicationEvents.isEmpty {
             let now = trackedJob.statusUpdatedAt ?? trackedJob.applicationDate ?? trackedJob.createdAt
@@ -795,6 +809,7 @@ class DataManager: ObservableObject {
         saveJobs()
         syncJobToCloud(trackedJob)
         triggerDebouncedSync()
+        return true
     }
     
     func updateJob(_ job: Job) {
@@ -802,6 +817,7 @@ class DataManager: ObservableObject {
         if let index = jobs.firstIndex(where: { $0.id == job.id }) {
             var trackedJob = job
             let previous = jobs[index]
+            guard !previous.isArchived || trackedJob.isArchived || canAddNewJob() else { return }
             if previous.status != trackedJob.status && previous.applicationEvents.count == trackedJob.applicationEvents.count {
                 let stage = ApplicationStage.migrated(from: trackedJob.status)
                 let now = trackedJob.statusUpdatedAt ?? Date()
@@ -833,6 +849,8 @@ class DataManager: ObservableObject {
         guard localReadErrors.isEmpty else { throw LocalJobError.unreadableStore }
         var value = job
         var updated = jobs
+        let wasActive = updated.contains { $0.id == value.id && !$0.isArchived }
+        guard wasActive || value.isArchived || canAddNewJob() else { throw LocalJobError.quota }
         if let index = updated.firstIndex(where: { $0.id == value.id }) {
             value.syncMetadata.revision = max(value.syncMetadata.revision, updated[index].syncMetadata.revision + 1)
             value.syncMetadata.mutationID = UUID()
@@ -843,6 +861,26 @@ class DataManager: ObservableObject {
         defaults.set(bytes, forKey: jobsKey)
         jobs = updated
         syncJobToCloud(value)
+        triggerDebouncedSync()
+    }
+
+    /// Detach every record in one encoded update before a workflow is removed.
+    func detachLocalWorkflow(_ workflowID: UUID) throws {
+        guard localReadErrors.isEmpty else { throw LocalJobError.unreadableStore }
+        var updated = jobs
+        var changed: [Job] = []
+        for index in updated.indices where updated[index].customWorkflowID == workflowID {
+            updated[index].customWorkflowID = nil
+            updated[index].customStageID = nil
+            updated[index].syncMetadata.revision += 1
+            updated[index].syncMetadata.mutationID = UUID()
+            updated[index].syncMetadata.modifiedAt = Date()
+            changed.append(updated[index])
+        }
+        let bytes = try JSONEncoder().encode(updated)
+        defaults.set(bytes, forKey: jobsKey)
+        jobs = updated
+        for job in changed { syncJobToCloud(job) }
         triggerDebouncedSync()
     }
 
@@ -890,17 +928,41 @@ class DataManager: ObservableObject {
         selectedJobID: UUID? = nil,
         company: String? = nil,
         position: String? = nil,
-        eventType overrideEventType: ApplicationEventType? = nil
+        eventType overrideEventType: ApplicationEventType? = nil,
+        useSuggestedJob: Bool = true,
+        rescheduleInterviewID: UUID? = nil,
+        rescheduleStart: Date? = nil,
+        mailManager suppliedMailManager: MailTrackingManager? = nil
     ) -> Bool {
         guard localReadErrors.isEmpty else { return false }
-        let mailManager = MailTrackingManager.shared
-        guard let candidate = mailManager.candidate(id: candidateID) else { return false }
+        let mailManager = suppliedMailManager ?? MailTrackingManager.shared
+        guard let candidate = mailManager.candidate(id: candidateID), candidate.state == .pending else { return false }
+        // A retry after candidate cleanup failed must not append the same mail twice.
+        if jobs.contains(where: { $0.applicationEvents.contains(where: { $0.sourceMessageHash == candidate.sourceMessageHash }) }) {
+            mailManager.removeCandidate(id: candidateID)
+            return true
+        }
         let eventType = overrideEventType ?? candidate.suggestedEventType ?? .note
         let stage = eventType.projectedStage
-        let targetID = selectedJobID ?? candidate.suggestedApplicationID
+        let targetID = selectedJobID ?? (useSuggestedJob ? candidate.suggestedApplicationID : nil)
+        if let targetID {
+            guard jobs.contains(where: { $0.id == targetID && !$0.isArchived }) else { return false }
+        } else if !canAddNewJob() { return false }
+        let rescheduled: Interview?
+        if let rescheduleInterviewID {
+            guard eventType == .interviewRescheduled, let targetID, let rescheduleStart,
+                  let original = getInterview(byId: rescheduleInterviewID), original.jobId == targetID,
+                  let updated = original.rescheduled(to: rescheduleStart) else { return false }
+            rescheduled = updated
+        } else {
+            rescheduled = nil
+        }
         let acceptedAt = Date()
 
         if let targetID, let index = jobs.firstIndex(where: { $0.id == targetID }) {
+            var changed = jobs[index]
+            let dueDate = rescheduleStart ?? candidate.suggestedDueAt
+            let shouldScheduleReminder = changed.nextAction == nil && dueDate != nil
             let event = ApplicationEvent(
                 applicationID: targetID,
                 eventType: eventType,
@@ -913,30 +975,32 @@ class DataManager: ObservableObject {
                 confidence: candidate.classificationConfidence,
                 stage: stage
             )
-            jobs[index].applicationEvents.append(event)
+            changed.applicationEvents.append(event)
             if stage != nil {
-                if let customStage = mappedCustomStage(for: eventType, job: jobs[index]) {
-                    jobs[index].customStageID = customStage.id
-                    jobs[index].status = customStage.legacyStatus
-                    jobs[index].detailedStage = ApplicationStage.migrated(from: customStage.legacyStatus)
+                if let customStage = mappedCustomStage(for: eventType, job: changed) {
+                    changed.customStageID = customStage.id
+                    changed.status = customStage.legacyStatus
+                    changed.detailedStage = ApplicationStage.migrated(from: customStage.legacyStatus)
                 } else {
-                    jobs[index].detailedStage = ApplicationEventReducer.projectedStage(events: jobs[index].applicationEvents, fallback: jobs[index].detailedStage)
-                    jobs[index].status = jobs[index].detailedStage.legacyStatus
+                    changed.detailedStage = ApplicationEventReducer.projectedStage(events: changed.applicationEvents, fallback: changed.detailedStage)
+                    changed.status = changed.detailedStage.legacyStatus
                 }
-                jobs[index].statusUpdatedAt = acceptedAt
+                changed.statusUpdatedAt = acceptedAt
             }
-            if let dueAt = candidate.suggestedDueAt, jobs[index].nextAction == nil {
-                jobs[index].nextAction = suggestedNextAction(for: eventType, applicationID: targetID, dueAt: dueAt, sourceEventID: event.id)
-                jobs[index].nextActionID = jobs[index].nextAction?.id
+            if let dueAt = dueDate, changed.nextAction == nil {
+                changed.nextAction = suggestedNextAction(for: eventType, applicationID: targetID, dueAt: dueAt, sourceEventID: event.id)
+                changed.nextActionID = changed.nextAction?.id
             }
-            touchJob(at: index)
-            let changed = jobs[index]
-            saveJobs()
-            syncJobToCloud(changed)
-            if let action = changed.nextAction {
+            do { try commitLocalJob(changed) }
+            catch { return false }
+            if let rescheduled { updateInterview(rescheduled) }
+            if shouldScheduleReminder, let action = changed.nextAction {
                 NextActionNotificationManager.schedule(action, company: changed.companyName, position: changed.position) { [weak self] identifiers in
                     DispatchQueue.main.async {
-                        guard let self, let jobIndex = self.jobs.firstIndex(where: { $0.id == targetID }), self.jobs[jobIndex].nextAction?.id == action.id else { return }
+                        guard let self, let jobIndex = self.jobs.firstIndex(where: { $0.id == targetID }), self.jobs[jobIndex].nextAction == action else {
+                            NextActionNotificationManager.cancel(identifiers)
+                            return
+                        }
                         self.jobs[jobIndex].nextAction?.notificationIDs = identifiers
                         self.saveJobs()
                     }
@@ -975,11 +1039,16 @@ class DataManager: ObservableObject {
                 applicationEvents: [event],
                 nextAction: action
             )
-            addJob(job)
+            do { try commitLocalJob(job) }
+            catch { return false }
             if let action {
                 NextActionNotificationManager.schedule(action, company: resolvedCompany, position: resolvedPosition) { identifiers in
                     DispatchQueue.main.async {
-                        guard let jobIndex = self.jobs.firstIndex(where: { $0.id == jobID }) else { return }
+                        guard let jobIndex = self.jobs.firstIndex(where: { $0.id == jobID }),
+                              self.jobs[jobIndex].nextAction == action else {
+                            NextActionNotificationManager.cancel(identifiers)
+                            return
+                        }
                         self.jobs[jobIndex].nextAction?.notificationIDs = identifiers
                         self.saveJobs()
                     }
@@ -1048,7 +1117,10 @@ class DataManager: ObservableObject {
         let position = jobs[index].position
         NextActionNotificationManager.schedule(action, company: company, position: position) { [weak self] identifiers in
             DispatchQueue.main.async {
-                guard let self, let jobIndex = self.jobs.firstIndex(where: { $0.id == jobID }), self.jobs[jobIndex].nextAction == action else { return }
+                guard let self, let jobIndex = self.jobs.firstIndex(where: { $0.id == jobID }), self.jobs[jobIndex].nextAction == action else {
+                    NextActionNotificationManager.cancel(identifiers)
+                    return
+                }
                 action.notificationIDs = identifiers
                 self.jobs[jobIndex].nextAction = action
                 self.saveJobs()
@@ -1396,15 +1468,6 @@ class DataManager: ObservableObject {
     
     // MARK: - 面试管理
     
-    // 检查是否可以为指定职位添加新面试
-    func canAddInterview(forJobId jobId: UUID) -> Bool {
-        MembershipPolicy.canAddInterview(
-            interviews: interviews,
-            forJobId: jobId,
-            isSubscriptionActive: isSubscriptionActive
-        )
-    }
-    
     func addInterview(_ interview: Interview) {
         guard localReadErrors.isEmpty else { return }
         guard jobs.contains(where: { $0.id == interview.jobId }),
@@ -1561,17 +1624,12 @@ class DataManager: ObservableObject {
         MembershipPolicy.remainingResumeCount(resumes: resumes, isSubscriptionActive: isSubscriptionActive)
     }
     
-    // 手动导入导出仍是 Pro；数据库同步单独放开给免费用户，交由服务端额度兜底。
-    func canUseDataImportExport() -> Bool {
-        return MembershipPolicy.isPro(isSubscriptionActive: isSubscriptionActive)
-    }
-
     func canUseDatabaseSync() -> Bool {
         return AuthService.shared.isLoggedIn
     }
     
     func addResume(_ resume: Resume) {
-        guard localReadErrors.isEmpty else { return }
+        guard localReadErrors.isEmpty, canAddNewResume() else { return }
         guard !resumes.contains(where: { $0.id == resume.id }) else { return }
         var newResume = resume
         
@@ -1603,7 +1661,10 @@ class DataManager: ObservableObject {
         guard localReadErrors.isEmpty else { throw LocalResumeError.unreadableStore }
         var updated = resumes
         if let index = updated.firstIndex(where: { $0.id == resume.id }) { updated[index] = resume }
-        else { updated.append(resume) }
+        else {
+            guard canAddNewResume() else { throw LocalResumeError.quota }
+            updated.append(resume)
+        }
         let bytes = try JSONEncoder().encode(updated)
         defaults.set(bytes, forKey: resumesKey)
         resumes = updated
@@ -1736,8 +1797,8 @@ class DataManager: ObservableObject {
     }
     
     func unarchiveJob(_ job: Job) {
-        guard localReadErrors.isEmpty else { return }
-        var updatedJob = job
+        guard localReadErrors.isEmpty, canAddNewJob(),
+              var updatedJob = getJob(byId: job.id), updatedJob.isArchived else { return }
         updatedJob.isArchived = false
         updateJob(updatedJob)
     }
@@ -1755,15 +1816,13 @@ class DataManager: ObservableObject {
     
     /// 加载示例数据
     func loadSampleData() {
+        guard localReadErrors.isEmpty else { return }
         // 生成示例职位
-        let sampleJobs = SampleDataProvider.generateSampleJobs()
-        for job in sampleJobs {
-            jobs.append(job)
-        }
-        saveJobs()
+        let sampleJobs = SampleDataProvider.generateSampleJobs().filter { addJob($0) }
+        guard !sampleJobs.isEmpty else { return }
         
         // 生成示例面试
-        let sampleInterviews = SampleDataProvider.generateSampleInterviews(for: jobs)
+        let sampleInterviews = SampleDataProvider.generateSampleInterviews(for: sampleJobs)
         for interview in sampleInterviews {
             interviews.append(interview)
             // 同步到Job的interviews数组

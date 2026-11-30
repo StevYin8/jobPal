@@ -1,0 +1,317 @@
+{
+  "date": "2026-11-17",
+  "xcode": "26.6 (17F113), /Volumes/Extra/Applications/Xcode.app",
+  "simulator": {
+    "device": "JobPal JoJo QA, iPhone 17 Pro",
+    "udid": "398BF641-FC1E-4A87-873B-6F675A5336AA",
+    "runtime": "iOS 26.5 (23F77)",
+    "license": "accepted by user; build and execution available",
+    "compact_device": {
+      "name": "JobPalJoJoSEQA, iPhone SE (3rd generation)",
+      "udid": "C80210AF-A3FB-4D35-B5D9-CEAB6AA6BF64",
+      "runtime": "iOS 26.5 (23F77)"
+    }
+  },
+  "checks": [
+    {
+      "name": "build-for-testing",
+      "status": "passed",
+      "result_bundle": "/tmp/jobpal-jojo-build-tests-v1.xcresult"
+    },
+    {
+      "name": "all JobPalTests",
+      "status": "passed",
+      "tests": 133,
+      "failures": 0,
+      "result_bundle": "/tmp/jobpal-jojo-model-v4.xcresult",
+      "scope": "62 XCTest + 71 Swift Testing; entire unit target at v4, not UI target"
+    },
+    {
+      "name": "PhotosPicker import discard; save relaunch preview",
+      "status": "passed",
+      "tests": 2,
+      "failures": 0,
+      "result_bundle": "/tmp/jobpal-jojo-photos-v2.xcresult",
+      "scope": "real system library selection, visible tile frame used where system AX hit point is invalid"
+    },
+    {
+      "name": "native About accessibility copy; mail accessibility discard; statistics record detail",
+      "status": "passed",
+      "tests": 3,
+      "result_bundle": "/tmp/jobpal-jojo-native-v1.xcresult",
+      "bundle_status": "failed: two other tests failed and were corrected in v2"
+    },
+    {
+      "name": "language live refresh + relaunch; pasted mail confirmation + relaunch",
+      "status": "passed",
+      "tests": 2,
+      "result_bundle": "/tmp/jobpal-jojo-native-v2.xcresult"
+    },
+    {
+      "name": "all unit tests, actual OS reminder delivery, confirmed QA record cleanup",
+      "status": "passed",
+      "tests": 137,
+      "unit_tests": 136,
+      "ui_tests": 1,
+      "failures": 0,
+      "skipped": 0,
+      "result_bundle": "/tmp/jobpal-jojo-cleanup-delivery-v1.xcresult",
+      "scope": "65 XCTest + 71 Swift Testing + one UI cleanup; includes real pending-to-delivered reminder assertion"
+    },
+    {
+      "name": "two Photos select, reorder, remove, save, relaunch, dark preview",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-calendar-mail-photos-v7.xcresult",
+      "bundle_status": "failed: two unrelated calendar/mail tests failed"
+    },
+    {
+      "name": "calendar native editor cancel/save; duplicate cancel; interview delete cancel/confirm and relaunch",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-calendar-mail-v10.xcresult",
+      "bundle_status": "failed: mail timeline assertion expected body instead of subject summary"
+    },
+    {
+      "name": "calendar denial, real Settings navigation, interview preserved",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-calendar-denied-v2.xcresult"
+    },
+    {
+      "name": "notification denial, real Settings navigation, next action preserved after relaunch on SE",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-se-backup-resume-v4.xcresult",
+      "bundle_status": "failed: three other SE flows failed"
+    },
+    {
+      "name": "notification authorization and reminder deadline persistence",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-calendar-mail-v9.xcresult",
+      "bundle_status": "failed: two unrelated calendar/mail tests failed"
+    },
+    {
+      "name": "mail ignore, original retained, duplicate rejection, changed draft retry; language immediate/relaunch",
+      "status": "passed",
+      "tests": 2,
+      "result_bundle": "/tmp/jobpal-jojo-calendar-mail-v4.xcresult",
+      "bundle_status": "failed: calendar editor accessibility query failed"
+    },
+    {
+      "name": "About copy and mail draft discard at SE maximum accessibility size",
+      "status": "passed",
+      "tests": 2,
+      "result_bundle": "/tmp/jobpal-jojo-se-accessibility-v1.xcresult",
+      "bundle_status": "failed: date/template form keyboard test failed"
+    },
+    {
+      "name": "SE maximum text: campus template, stage, optional date save/relaunch and clear",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-se-recovery-v7.xcresult",
+      "bundle_status": "failed: three other flows failed"
+    },
+    {
+      "name": "mail linked to existing job, timeline after relaunch, unconfigured Gmail feedback",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-mail-files-v11.xcresult",
+      "bundle_status": "failed: two file exporter tests failed"
+    },
+    {
+      "name": "every local statistics overview/stage/date destination and return at maximum accessibility text",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-files-v12.xcresult",
+      "bundle_status": "failed: backup first-export payload missing"
+    },
+    {
+      "name": "real resume TXT import/export, PDF replacement cancel/save, job link/unlink, reload and confirmed delete",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-files-v12.xcresult",
+      "bundle_status": "failed: backup first-export payload missing"
+    },
+    {
+      "name": "latest complete unit target plus salary validation/discard and all statistics destinations",
+      "status": "passed",
+      "tests": 138,
+      "unit_tests": 136,
+      "ui_tests": 2,
+      "failures": 0,
+      "skipped": 0,
+      "result_bundle": "/tmp/jobpal-jojo-final-regression-v2.xcresult",
+      "scope": "65 XCTest + 71 Swift Testing; two actual UI executions, no overlapping counts added"
+    },
+    {
+      "name": "normal backup real Files save, delete, restore, relaunch and cleanup",
+      "status": "passed",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0,
+      "result_bundle": "/tmp/jobpal-jojo-backup-v15.xcresult"
+    },
+    {
+      "name": "backup native cancel; interview status/archive/restore/delete; progress/next action/interview persistence",
+      "status": "passed",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0,
+      "result_bundle": "/tmp/jobpal-jojo-final-ui-v1.xcresult",
+      "scope": "Three actually executed tests. Two requested newer selectors were omitted by a stale runner; subsequently verified in mail-accessibility-v3."
+    },
+    {
+      "name": "maximum text long mail original scroll; confirmed abandoned QA record cleanup",
+      "status": "passed",
+      "tests": 2,
+      "failures": 0,
+      "skipped": 0,
+      "result_bundle": "/tmp/jobpal-jojo-mail-accessibility-v3.xcresult"
+    },
+    {
+      "name": "SE backup raw export cancel, bad JSON rejection, replacement cancel/review cancel/confirm; workflow edit/discard/add blank stage/save/relaunch/delete and Pro gate close",
+      "status": "passed",
+      "tests": 2,
+      "result_bundle": "/tmp/jobpal-jojo-se-recovery-v10.xcresult",
+      "bundle_status": "failed: restored resume locator failed, superseded by se-resume-v18"
+    },
+    {
+      "name": "SE normal backup real Files save and round trip",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-se-recovery-v12.xcresult",
+      "bundle_status": "failed: two other UI flows failed and were subsequently corrected"
+    },
+    {
+      "name": "SE maximum text interview day, start minute, end hour, relaunch and reopened editor",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-se-recovery-v13.xcresult",
+      "bundle_status": "failed: resume locator failed, superseded by se-resume-v18"
+    },
+    {
+      "name": "SE restored three-resume library default switch/relaunch, dark maximum-text actual body, native export cancel, missing file recovery, bad PDF refusal, valid TXT replacement",
+      "status": "passed",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0,
+      "result_bundle": "/tmp/jobpal-jojo-se-resume-v18.xcresult"
+    },
+    {
+      "name": "SE corrupt startup blocks normal export, raw original Files save, explicit replacement recovery and relaunch",
+      "status": "passed",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0,
+      "result_bundle": "/tmp/jobpal-jojo-corrupt-startup-v3.xcresult",
+      "scope": "Dedicated QA simulator only; app data snapshotted on Extra before fault setup. No permission database or account/subscription injection."
+    },
+    {
+      "name": "appearance and language live/relaunch latest regression",
+      "status": "passed",
+      "tests": 2,
+      "result_bundle": "/tmp/jobpal-jojo-preferences-final-v1.xcresult",
+      "bundle_status": "failed: extended intention input locator failed, superseded by final-regression-v2"
+    },
+    {
+      "name": "SE maximum-text About copy, profile draft; mail draft discard; dark resume form",
+      "status": "passed",
+      "tests": 4,
+      "result_bundle": "/tmp/jobpal-jojo-se-final-review-v1.xcresult",
+      "bundle_status": "failed: offscreen city row in intention test; corrected and passed in se-intention-final-v6"
+    },
+    {
+      "name": "final source: complete unit target and default-size salary save/discard",
+      "status": "passed",
+      "tests": 137,
+      "unit_tests": 136,
+      "ui_tests": 1,
+      "failures": 0,
+      "skipped": 0,
+      "result_bundle": "/tmp/jobpal-jojo-delivery-regression-v3.xcresult"
+    },
+    {
+      "name": "SE maximum-text salary validation, stacked layout, industry/city draft, save/reopen/discard/relaunch",
+      "status": "passed",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0,
+      "result_bundle": "/tmp/jobpal-jojo-se-intention-final-v6.xcresult"
+    },
+    {
+      "name": "SE maximum-text populated interview statistics, all six sections, actual company and cleanup",
+      "status": "passed",
+      "tests": 1,
+      "result_bundle": "/tmp/jobpal-jojo-se-final-review-v4.xcresult",
+      "bundle_status": "failed: intention input helper failed; intention corrected and passed in se-intention-final-v6"
+    }
+  ],
+  "earlier_failures": [
+    {
+      "bundle": "/tmp/jobpal-jojo-model-v3.xcresult",
+      "result": "45 pass / 1 failure: invalid test assumption about pre-existing event count; v4 compares baseline events and state"
+    },
+    {
+      "bundle": "/tmp/jobpal-jojo-photos-v1.xcresult",
+      "result": "2 failures: visible native photo AX hit point -1,-1; v2 selects centre of queried on-screen tile frame"
+    },
+    {
+      "bundle": "/tmp/jobpal-jojo-native-v1.xcresult",
+      "result": "3 pass / 2 failures: tab labels not refreshed live; mail test appended to suggested company. Both fixed and passed in v2"
+    }
+  ],
+  "pending": [
+    "Required progress-sync local enqueue cannot run: specified Skill and program are absent after migration search. No begin/record/Notion sync claimed."
+  ],
+  "progress_sync": {
+    "status": "not recorded or synced",
+    "reason": "specified Skill and Python program not found after migration search"
+  },
+  "whole_goal_complete": false,
+  "test_count_note": "Do not sum overlapping runs. Latest complete target: 136 unit (65 XCTest + 71 Swift Testing). Final source bundle: 137 passes = 136 unit + salary UI, zero skipped. Earlier final-regression-v2: 138 passes = 136 unit + two UI. Narrow-screen tests are separate scopes.",
+  "raw_recovery_verification": {
+    "status": "passed",
+    "result_bundle": "/tmp/jobpal-jojo-corrupt-startup-v3.xcresult",
+    "snapshot_directory": "/Volumes/Extra/Library/JobPal-QA/2026-11-17-corrupt-startup",
+    "exported_name": "JobPal-Corrupt-QA-207DA3.json",
+    "sha256_matches": {
+      "savedJobs": "3ec7bcf9b0e6446fb25b137f905f060b32cab82d36db1106d2cec3093a3ada08",
+      "jobpal.customWorkflows.v1": "b15bcea2eddf4c02436671a19f2dbba0066b3a43ac2cd957f74ade942950f92a"
+    },
+    "after_ui_restore_and_relaunch": {
+      "jobs": 0,
+      "resumes": 3,
+      "custom_workflows": 1
+    }
+  },
+  "excluded_zero_execution": [
+    "/tmp/jobpal-jojo-mail-accessibility-v2.xcresult"
+  ],
+  "limitations": [
+    "Not a single full UI-target green run; isolated scopes above are independently evidenced",
+    "Current-host UI evidence uses iOS 26.5 simulators; no physical device or iOS 16.6 runtime test",
+    "Live external mail accounts, purchases, production services and cloud are outside this local acceptance scope",
+    "No commit, push, merge or deployment in this continuation"
+  ],
+  "implementation_complete": true,
+  "local_acceptance_complete": true,
+  "completion_note": "The seven local implementation/acceptance areas are closed within the documented scope. Formal required progress-sync enqueue is blocked; no full-goal completion claim.",
+  "visual_review": {
+    "status": "completed for local scope",
+    "scope": "375pt SE and iPhone 17 Pro; default and maximum accessibility text; light/dark by scenario. Not a full device/setting Cartesian product or VoiceOver gesture certification.",
+    "contrast_ratios": {
+      "secondary_on_white": 5.74,
+      "secondary_on_canvas": 5.46,
+      "dark_secondary_on_surface": 8.64,
+      "dark_secondary_on_canvas": 10.09,
+      "white_on_action_blue": 4.6,
+      "dark_primary_button_text": 8.2
+    }
+  },
+  "evidence_storage": {
+    "persistent_root": "/Volumes/Extra/Library/JobPal-QA/2026-11-17-results",
+    "compatibility_paths": "Existing /tmp/jobpal-jojo-*.xcresult and the two build paths are symlinks after completed runs; repository screenshots/JSON are portable."
+  }
+}

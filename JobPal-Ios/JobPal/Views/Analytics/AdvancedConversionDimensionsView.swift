@@ -5,7 +5,7 @@ struct AdvancedConversionDimensionsView: View {
     let resumes: [Resume]
 
     private var isChinese: Bool {
-        Locale.current.language.languageCode?.identifier.hasPrefix("zh") == true
+        LanguageManager.shared.actualLanguage == .chinese
     }
 
     var body: some View {

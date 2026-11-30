@@ -1,8 +1,7 @@
 import Foundation
 
 enum MembershipPolicy {
-    static let freeActiveJobLimit = 20
-    static let freeInterviewLimitPerJob = 2
+    static let freeActiveJobLimit = 5
     static let freeResumeLimit = 1
     static let freeMonthlyAICallLimit = 15
 
@@ -23,11 +22,6 @@ enum MembershipPolicy {
         return max(0, freeActiveJobLimit - activeJobCount(jobs))
     }
 
-    static func canAddInterview(interviews: [Interview], forJobId jobId: UUID, isSubscriptionActive: Bool) -> Bool {
-        guard !isPro(isSubscriptionActive: isSubscriptionActive) else { return true }
-        return interviews.filter { $0.jobId == jobId }.count < freeInterviewLimitPerJob
-    }
-
     static func canAddResume(resumes: [Resume], isSubscriptionActive: Bool) -> Bool {
         isPro(isSubscriptionActive: isSubscriptionActive) || resumes.count < freeResumeLimit
     }
@@ -39,10 +33,6 @@ enum MembershipPolicy {
 
     static var jobLimitDescription: String {
         "最多\(freeActiveJobLimit)个"
-    }
-
-    static var interviewLimitDescription: String {
-        "每职位\(freeInterviewLimitPerJob)个"
     }
 
     static var resumeLimitDescription: String {

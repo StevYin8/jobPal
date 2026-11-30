@@ -790,6 +790,8 @@ class CloudKitSyncManager: ObservableObject {
         record["status"] = interview.status.rawValue
         record["result"] = interview.result.rawValue
         record["feedback"] = interview.feedback
+        record["reflectionQuestions"] = interview.reflectionQuestions
+        record["reflectionPreparation"] = interview.reflectionPreparation
         record["isAddedToCalendar"] = interview.isAddedToCalendar ? 1 : 0
         
         return record
@@ -966,6 +968,8 @@ class CloudKitSyncManager: ObservableObject {
             notes: notes,
             result: result,
             feedback: feedback,
+            reflectionQuestions: record["reflectionQuestions"] as? String,
+            reflectionPreparation: record["reflectionPreparation"] as? String,
             isAddedToCalendar: isAddedToCalendar
         )
     }

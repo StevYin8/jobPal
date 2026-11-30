@@ -1,0 +1,158 @@
+[
+  {
+    "file": "se-date-campus-maximum-text.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-recovery-v7.xcresult",
+    "test": "testJobDateAndCampusTemplatePersistAtAccessibilityTextSize",
+    "test_status": "passed",
+    "bundle_status": "failed: other tests failed"
+  },
+  {
+    "file": "se-date-cleared-campus-reloaded.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-recovery-v7.xcresult",
+    "test": "testJobDateAndCampusTemplatePersistAtAccessibilityTextSize",
+    "test_status": "passed",
+    "bundle_status": "failed: other tests failed"
+  },
+  {
+    "file": "mail-linked-existing-job-reloaded.png",
+    "result_bundle": "/tmp/jobpal-jojo-mail-files-v11.xcresult",
+    "test": "testMailCanBeLinkedToExistingJobAndUnconfiguredConnectionsExplainRecovery",
+    "test_status": "passed",
+    "bundle_status": "failed: other tests failed"
+  },
+  {
+    "file": "mail-unconfigured-connection-feedback.png",
+    "result_bundle": "/tmp/jobpal-jojo-mail-files-v11.xcresult",
+    "test": "testMailCanBeLinkedToExistingJobAndUnconfiguredConnectionsExplainRecovery",
+    "test_status": "passed",
+    "bundle_status": "failed: other tests failed"
+  },
+  {
+    "file": "backup-native-files-before-save.png",
+    "result_bundle": "/tmp/jobpal-jojo-backup-v15.xcresult",
+    "test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "06D5774E-25E1-4F8A-B3ED-A5234E1F11FD.png"
+  },
+  {
+    "file": "backup-restored-after-relaunch.png",
+    "result_bundle": "/tmp/jobpal-jojo-backup-v15.xcresult",
+    "test": "LocalTrackerFlowUITests/testBackupFileRoundTripRestoresDeletedRecord()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "015886BB-1DD5-4871-B882-54488410DBE0.png"
+  },
+  {
+    "file": "se-resume-populated-dark-maximum-text.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-resume-v18.xcresult",
+    "test": "LocalTrackerFlowUITests/testRestoredResumeDefaultMissingRecoveryCorruptInputAndExportCancel()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "7B797780-791E-48EE-84DF-29A93D4DACBD.png"
+  },
+  {
+    "file": "se-resume-missing-file-recovery.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-resume-v18.xcresult",
+    "test": "LocalTrackerFlowUITests/testRestoredResumeDefaultMissingRecoveryCorruptInputAndExportCancel()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "08A3FB1D-72EE-4721-A061-4F26E32FDB50.png"
+  },
+  {
+    "file": "se-resume-bad-pdf-refused.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-resume-v18.xcresult",
+    "test": "LocalTrackerFlowUITests/testRestoredResumeDefaultMissingRecoveryCorruptInputAndExportCancel()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "D3069147-8AD1-48B5-B3FF-3165F1CB2D04.png"
+  },
+  {
+    "file": "se-resume-file-replaced-body.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-resume-v18.xcresult",
+    "test": "LocalTrackerFlowUITests/testRestoredResumeDefaultMissingRecoveryCorruptInputAndExportCancel()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "55FA420B-8738-4CA0-87DC-B3416A42B2B0.png"
+  },
+  {
+    "file": "se-corrupt-startup-protection.png",
+    "result_bundle": "/tmp/jobpal-jojo-corrupt-startup-v3.xcresult",
+    "test": "LocalTrackerFlowUITests/testCorruptStartupExportsOriginalAndRestoresThroughSystemFiles()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "EB84EFED-A321-4991-9350-812A8F53E6D6.png"
+  },
+  {
+    "file": "se-corrupt-startup-replacement-review.png",
+    "result_bundle": "/tmp/jobpal-jojo-corrupt-startup-v3.xcresult",
+    "test": "LocalTrackerFlowUITests/testCorruptStartupExportsOriginalAndRestoresThroughSystemFiles()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "696EE521-72D4-49D6-A9A4-B22E201911E2.png"
+  },
+  {
+    "file": "se-corrupt-startup-restored.png",
+    "result_bundle": "/tmp/jobpal-jojo-corrupt-startup-v3.xcresult",
+    "test": "LocalTrackerFlowUITests/testCorruptStartupExportsOriginalAndRestoresThroughSystemFiles()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "D37F7E28-5613-4C25-A7E2-3E1AE27293E3.png"
+  },
+  {
+    "file": "se-interview-day-start-end-reloaded.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-recovery-v13.xcresult",
+    "test": "LocalTrackerFlowUITests/testInterviewDayAndBothTimesPersistAtMaximumTextSize()",
+    "test_status": "passed",
+    "bundle_status": "failed: resume locator failed; date/time test passed",
+    "source_attachment": "99704B7A-A563-487A-ACC2-81FBBD47A4DB.png"
+  },
+  {
+    "file": "mail-long-original-body-maximum-text.png",
+    "result_bundle": "/tmp/jobpal-jojo-mail-accessibility-v3.xcresult",
+    "test": "LocalTrackerFlowUITests/testMailOriginalCanScrollPastLongHeaderAtMaximumTextSize()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "4E0A9169-F362-424C-A6AA-48828FC55A09.png"
+  },
+  {
+    "file": "se-workflow-edited-after-relaunch.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-recovery-v10.xcresult",
+    "test": "LocalTrackerFlowUITests/testWorkflowRestoredHistoryCanBeEditedDiscardedAndDeletedWithoutUnlockingPro()",
+    "test_status": "passed",
+    "bundle_status": "failed: resume locator failed; workflow test passed",
+    "source_attachment": "13F86150-6CE9-4571-A3C1-FED4B092908E.png"
+  },
+  {
+    "file": "se-statistics-populated-summary-maximum-text.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-final-review-v4.xcresult",
+    "test": "LocalTrackerFlowUITests/testInterviewStatisticsShowsSavedInterviewAtMaximumTextSize()",
+    "test_status": "passed",
+    "bundle_status": "failed: intention input helper failed; statistics test passed",
+    "source_attachment": "087E61DC-F8CD-4E53-846D-57C19A843B0E.png"
+  },
+  {
+    "file": "se-statistics-populated-company-maximum-text.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-final-review-v4.xcresult",
+    "test": "LocalTrackerFlowUITests/testInterviewStatisticsShowsSavedInterviewAtMaximumTextSize()",
+    "test_status": "passed",
+    "bundle_status": "failed: intention input helper failed; statistics test passed",
+    "source_attachment": "1DCA9AF6-4A5D-4830-8F41-3F96B8A47D05.png"
+  },
+  {
+    "file": "se-intention-saved-salary-maximum-text.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-intention-final-v6.xcresult",
+    "test": "LocalTrackerFlowUITests/testIntentionAtMaximumTextSizeSavesSalaryAndDiscardsDraft()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "F6CC45C8-C6BF-4BB0-A35A-9D3B13CA9654.png"
+  },
+  {
+    "file": "se-intention-valid-range-after-error.png",
+    "result_bundle": "/tmp/jobpal-jojo-se-intention-final-v6.xcresult",
+    "test": "LocalTrackerFlowUITests/testIntentionAtMaximumTextSizeSavesSalaryAndDiscardsDraft()",
+    "test_status": "passed",
+    "bundle_status": "passed",
+    "source_attachment": "80120740-0EAD-4C92-8B60-0D74D4FB852A.png"
+  }
+]

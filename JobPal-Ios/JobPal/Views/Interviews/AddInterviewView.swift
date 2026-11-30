@@ -69,7 +69,7 @@ struct AddInterviewView: View {
     private var job: Job? { dataManager.getJob(byId: jobId) }
     private var interval: DateInterval? { InterviewSchedule.interval(on: day, start: start, end: end) }
     private var canSave: Bool {
-        job?.isArchived == false && (editingInterview != nil || dataManager.canAddInterview(forJobId: jobId)) && interval != nil && (!usesCustomType || !customType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        job?.isArchived == false && interval != nil && (!usesCustomType || !customType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
     private var hasChanges: Bool {
         guard let original = editingInterview else {
@@ -85,6 +85,11 @@ struct AddInterviewView: View {
 
     var body: some View {
         Form {
+            TrackerFormIntro(title: (editingInterview == nil ? "jojo.interview.add" : "jojo.interview.edit").localized,
+                             subtitle: "tracker.design.form.interview".localized, symbol: "calendar.badge.plus")
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+
             Section {
                 if let job {
                     LabeledContent("jojo.interview.company".localized, value: job.companyName)
@@ -94,16 +99,22 @@ struct AddInterviewView: View {
                         .foregroundStyle(.red)
                 }
             }
-            if editingInterview == nil && !dataManager.canAddInterview(forJobId: jobId) {
-                Section { Text("jojo.detail.interview.limit".localized).font(.subheadline).foregroundStyle(.secondary) }
-            }
             Section("jojo.interview.schedule".localized) {
-                DatePicker("jojo.interview.day".localized, selection: $day, displayedComponents: .date)
-                    .accessibilityIdentifier("tracker.interview.day")
-                DatePicker("addinterview.start.time".localized, selection: $start, displayedComponents: .hourAndMinute)
-                    .accessibilityIdentifier("tracker.interview.start")
-                DatePicker("addinterview.end.time".localized, selection: $end, displayedComponents: .hourAndMinute)
-                    .accessibilityIdentifier("tracker.interview.end")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("jojo.interview.day".localized).font(.subheadline).foregroundStyle(Color.secondaryText)
+                    AccessibleDatePicker(title: "jojo.interview.day".localized, selection: $day, components: .date)
+                        .labelsHidden().accessibilityIdentifier("tracker.interview.day")
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("addinterview.start.time".localized).font(.subheadline).foregroundStyle(Color.secondaryText)
+                    AccessibleDatePicker(title: "addinterview.start.time".localized, selection: $start, components: .hourAndMinute)
+                        .labelsHidden().accessibilityIdentifier("tracker.interview.start")
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("addinterview.end.time".localized).font(.subheadline).foregroundStyle(Color.secondaryText)
+                    AccessibleDatePicker(title: "addinterview.end.time".localized, selection: $end, components: .hourAndMinute)
+                        .labelsHidden().accessibilityIdentifier("tracker.interview.end")
+                }
                 if interval == nil {
                     Label("jojo.interview.invalid.time".localized, systemImage: "exclamationmark.circle")
                         .font(.footnote).foregroundStyle(.red)
@@ -119,32 +130,35 @@ struct AddInterviewView: View {
                 }
                 TextField("jojo.interview.location".localized, text: $location, axis: .vertical)
                     .accessibilityIdentifier("tracker.interview.location")
+                    .modifier(TrackerFieldStyle())
             }
             Section("jojo.interview.preparation".localized) {
                 TextEditor(text: $notes)
                     .frame(minHeight: 120)
+                    .scrollContentBackground(.hidden)
+                    .modifier(TrackerFieldStyle())
                     .accessibilityLabel("jojo.interview.preparation".localized)
                     .accessibilityIdentifier("tracker.interview.notes")
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Color.background)
-        .navigationTitle((editingInterview == nil ? "jojo.interview.add" : "jojo.interview.edit").localized)
-        .navigationBarTitleDisplayMode(.inline)
-        .interactiveDismissDisabled(hasChanges)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("common.cancel".localized) {
-                    if hasChanges { showingDiscardConfirmation = true }
-                    else { dismiss() }
-                }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("profile.save.button".localized, action: save)
-                    .disabled(!canSave)
-                    .accessibilityIdentifier("tracker.interview.save")
+        .background(TrackerLayout.canvas)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            TrackerSheetHeader(title: (editingInterview == nil ? "jojo.interview.add" : "jojo.interview.edit").localized,
+                               cancelIdentifier: "tracker.interview.cancel") {
+                if hasChanges { showingDiscardConfirmation = true }
+                else { dismiss() }
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            TrackerFormAction(title: "profile.save.button".localized, action: save)
+                .disabled(!canSave)
+                .accessibilityIdentifier("tracker.interview.save")
+                .padding(.horizontal, TrackerLayout.inset).padding(.vertical, 6)
+                .background(TrackerLayout.canvas)
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .interactiveDismissDisabled(hasChanges)
         .confirmationDialog("jojo.profile.discard".localized, isPresented: $showingDiscardConfirmation) {
             Button("jojo.profile.discard.confirm".localized, role: .destructive) { dismiss() }
             Button("common.cancel".localized, role: .cancel) { }
@@ -170,7 +184,6 @@ struct AddInterviewView: View {
             dataManager.updateInterview(interview)
         }
         else {
-            guard dataManager.canAddInterview(forJobId: job.id) else { return }
             dataManager.addInterview(interview)
         }
         dismiss()
@@ -287,7 +300,7 @@ struct TimeField: View {
             // 标签
             Text(localizedPlaceholder)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundColor(.secondary)
+                .foregroundColor(Color.secondaryText)
             
             // 时间选择器
             HStack {

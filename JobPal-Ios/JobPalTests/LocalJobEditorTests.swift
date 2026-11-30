@@ -192,13 +192,24 @@ final class LocalJobEditorTests: XCTestCase {
 
     func testQuotaStillAllowsEditsAndArchivingReleasesCapacity() throws {
         let store = try store()
-        for index in 0..<20 { store.0.addJob(Job(companyName: "公司\(index)", position: "岗位", salary: "")) }
+        for index in 0..<5 {
+            XCTAssertTrue(store.0.addJob(Job(companyName: "公司\(index)", position: "岗位", salary: "")))
+        }
+        XCTAssertFalse(store.0.addJob(Job(companyName: "第六家公司", position: "岗位", salary: "")))
         XCTAssertThrowsError(try editor(store).save(draft()))
         let original = store.0.jobs[0]
         var edited = LocalJobDraft(job: original); edited.notes = "满额时仍可编辑"
         XCTAssertNoThrow(try editor(store).save(edited, original: original))
         store.0.archiveJob(original)
         XCTAssertNoThrow(try editor(store).save(draft()))
-        XCTAssertEqual(store.0.jobs.filter { !$0.isArchived }.count, 20)
+        store.0.unarchiveJob(original)
+        XCTAssertEqual(store.0.jobs.filter { !$0.isArchived }.count, 5)
+        XCTAssertEqual(store.0.getJob(byId: original.id)?.isArchived, true)
+        store.0.isSubscriptionActive = true
+        store.0.unarchiveJob(original)
+        XCTAssertEqual(store.0.jobs.filter { !$0.isArchived }.count, 6)
+        store.0.isSubscriptionActive = false
+        XCTAssertEqual(store.0.jobs.count, 6)
+        XCTAssertThrowsError(try editor(store).save(draft()))
     }
 }

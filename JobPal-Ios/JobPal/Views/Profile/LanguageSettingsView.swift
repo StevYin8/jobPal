@@ -9,12 +9,13 @@ import SwiftUI
 
 struct LanguageSettingsView: View {
     @EnvironmentObject var languageManager: LanguageManager
-    @Environment(\.presentationMode) var presentationMode
+    @Environment(\.dismiss) private var dismiss
     @State private var refreshTrigger = UUID()
     
     var body: some View {
-        List {
-            Section(header: Text(LocalizedStrings.languageSelectLanguage.localized)) {
+        ScrollView {
+            VStack(spacing: 6) {
+                TrackerChildHeader(title: LocalizedStrings.languageSettings.localized, back: { dismiss() }) {}
                 ForEach(LanguageManager.Language.allCases, id: \.self) { language in
                     Button(action: {
                         withAnimation {
@@ -23,29 +24,17 @@ struct LanguageSettingsView: View {
                             refreshTrigger = UUID()
                         }
                     }) {
-                        HStack {
-                            Text(language.displayName)
-                                .foregroundColor(Color.primaryText)
-                            
-                            Spacer()
-                            
-                            if languageManager.currentLanguage == language {
-                                Image(systemName: "checkmark")
-                                    .foregroundColor(Color.primaryAccent)
-                            }
-                        }
-                        .frame(minHeight: 44)
+                        TrackerChoiceRow(title: language.displayName, selected: languageManager.currentLanguage == language)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityAddTraits(languageManager.currentLanguage == language ? .isSelected : [])
                     .accessibilityIdentifier("tracker.language.\(language.rawValue)")
                 }
             }
+            .padding(.horizontal, TrackerLayout.inset)
         }
-        .listStyle(InsetGroupedListStyle())
-        .scrollContentBackground(.hidden)
-        .background(Color.background)
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationTitle(LocalizedStrings.languageSettings.localized)
+        .background(TrackerLayout.canvas.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
         .id(refreshTrigger)
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("LanguageChanged"))) { _ in
             refreshTrigger = UUID()

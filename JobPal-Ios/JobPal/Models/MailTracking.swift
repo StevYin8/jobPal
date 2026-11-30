@@ -6,11 +6,13 @@ enum MailProvider: String, Codable, CaseIterable, Identifiable {
     case microsoft
     case qq
     case netease163
+    case local
 
     var id: String { rawValue }
 
     var displayName: String {
         switch self {
+        case .local: return "mail.local.source".localized
         case .gmail: return "Gmail"
         case .microsoft: return "Outlook / Microsoft 365"
         case .qq: return "QQ 邮箱"
@@ -83,7 +85,7 @@ struct MailConnection: Identifiable, Codable, Equatable {
     }
 }
 
-enum MailConnectionErrorCode: String, Codable, Error {
+enum MailConnectionErrorCode: String, Codable, LocalizedError {
     case configurationMissing
     case authorizationDeclined
     case invalidCallback
@@ -98,6 +100,8 @@ enum MailConnectionErrorCode: String, Codable, Error {
     case cursorExpired
     case serverUnavailable
     case unknown
+
+    var errorDescription: String? { localizedDescription }
 
     var localizedDescription: String {
         switch self {
@@ -230,4 +234,21 @@ struct BrowsableMailMessage: Identifiable, Codable, Equatable {
     var message: MailMessageEnvelope
 
     var id: String { connectionID.uuidString + ":" + message.immutableMessageID }
+}
+
+/// A single atomic file keeps pasted content and its pending decision consistent.
+struct LocalMailImport: Codable {
+    var message: BrowsableMailMessage
+    var candidate: PendingMailCandidate?
+}
+
+enum LocalMailImportError: LocalizedError {
+    case required, tooLarge, duplicate
+    var errorDescription: String? {
+        switch self {
+        case .required: return "mail.local.required".localized
+        case .tooLarge: return "mail.local.too.large".localized
+        case .duplicate: return "mail.local.duplicate".localized
+        }
+    }
 }

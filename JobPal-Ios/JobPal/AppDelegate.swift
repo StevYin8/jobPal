@@ -1,8 +1,9 @@
 import UIKit
 import CloudKit
 import BackgroundTasks
+import UserNotifications
 
-class AppDelegate: NSObject, UIApplicationDelegate {
+class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     
     // 后台任务标识符
     private let backgroundTaskIdentifier = "com.jobpal.app.sync"
@@ -10,12 +11,18 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         
         // 注册远程通知（用于 CloudKit 实时同步）
-        registerForRemoteNotifications(application)
+        UNUserNotificationCenter.current().delegate = self
+        if TrackerFeatureFlags.cloudSync { registerForRemoteNotifications(application) }
         
         // 注册后台任务
-        registerBackgroundTasks()
+        if TrackerFeatureFlags.cloudSync { registerBackgroundTasks() }
         
         return true
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler(notification.request.identifier.hasPrefix("next-action.") ? [.banner, .list, .sound] : [])
     }
     
     // MARK: - 远程通知注册
@@ -46,7 +53,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         
         // 检查 iCloud 同步是否启用
         let iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
-        guard iCloudSyncEnabled else {
+        guard TrackerFeatureFlags.cloudSync, iCloudSyncEnabled else {
             completionHandler(.noData)
             return
         }
@@ -66,7 +73,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     private func handleBackgroundSync(task: BGAppRefreshTask) {
         // 检查 iCloud 同步是否启用
         let iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
-        guard iCloudSyncEnabled else {
+        guard TrackerFeatureFlags.cloudSync, iCloudSyncEnabled else {
             task.setTaskCompleted(success: true)
             return
         }
@@ -87,6 +94,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     
     /// 调度后台同步任务
     func scheduleBackgroundSync() {
+        guard TrackerFeatureFlags.cloudSync else { return }
         let request = BGAppRefreshTaskRequest(identifier: backgroundTaskIdentifier)
         // 最早 15 分钟后执行（系统会智能调度）
         request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
@@ -103,7 +111,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     func applicationDidEnterBackground(_ application: UIApplication) {
         // 进入后台时调度下一次同步
         let iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
-        if iCloudSyncEnabled {
+        if TrackerFeatureFlags.cloudSync, iCloudSyncEnabled {
             scheduleBackgroundSync()
         }
     }

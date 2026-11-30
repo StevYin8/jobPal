@@ -5,17 +5,17 @@
   ],
   "products" : [
     {
-      "displayPrice" : "398.00",
+      "displayPrice" : "28.00",
       "familyShareable" : false,
       "internalID" : "1234567890",
       "localizations" : [
         {
-          "description" : "解锁JobPal的所有高级功能，包括无限制的求职记录、面试记录、简历管理、AI求职助手等。一次购买，终身享用。",
+          "description" : "一次购买，解锁不限活跃职位、多份简历、自定义流程和进阶统计。",
           "displayName" : "JobPal Pro 终身版",
           "locale" : "zh_CN"
         },
         {
-          "description" : "Unlock all premium features of JobPal including unlimited job applications, interview records, resume management, AI job assistant and more. One-time purchase, lifetime access.",
+          "description" : "One purchase unlocks unlimited active jobs, multiple resumes, custom workflows, and advanced analytics.",
           "displayName" : "JobPal Pro Lifetime",
           "locale" : "en_US"
         }

@@ -2,36 +2,25 @@ import SwiftUI
 
 struct AppearanceSettingsView: View {
     @EnvironmentObject private var themeManager: ThemeManager
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        List {
-            Section {
+        ScrollView {
+            VStack(spacing: 6) {
+                TrackerChildHeader(title: LocalizedStrings.appearanceSettings.localized, back: { dismiss() }) {}
                 ForEach(ColorSchemeOption.allCases, id: \.self) { option in
                     Button { themeManager.colorSchemeOption = option } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(option.displayName).foregroundStyle(Color.primaryText)
-                                if option == .system {
-                                    Text("appearance.system.description".localized).font(.subheadline).foregroundStyle(.secondary)
-                                }
-                            }
-                            Spacer()
-                            if themeManager.colorSchemeOption == option {
-                                Image(systemName: "checkmark").foregroundStyle(Color.primaryAccent)
-                            }
-                        }
-                        .frame(minHeight: 44)
+                        TrackerChoiceRow(title: option.displayName, selected: themeManager.colorSchemeOption == option)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityAddTraits(themeManager.colorSchemeOption == option ? .isSelected : [])
                     .accessibilityIdentifier("tracker.appearance.\(option.rawValue)")
                 }
-            } footer: { Text("appearance.description".localized) }
+            }
+            .padding(.horizontal, TrackerLayout.inset)
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(Color.background)
-        .navigationTitle(LocalizedStrings.appearanceSettings.localized)
-        .navigationBarTitleDisplayMode(.inline)
+        .background(TrackerLayout.canvas.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
         .refreshOnLanguageChange()
     }
 }

@@ -135,6 +135,8 @@ final class LocalBackupTests: XCTestCase {
         target.0.localDefaults.set(broken, forKey: "savedJobs")
         let manager = DataManager(defaults: target.0.localDefaults, startServices: false, documentsDirectory: target.3)
         XCTAssertEqual(manager.localReadErrors, ["savedJobs"])
+        XCTAssertFalse(manager.retryLocalRead())
+        XCTAssertEqual(manager.localReadErrors, ["savedJobs"])
         manager.addJob(Job(companyName: "不应写入", position: "不应写入", salary: ""))
         XCTAssertEqual(manager.localDefaults.data(forKey: "savedJobs"), broken)
         let recovery = LocalBackupService(manager: manager, profile: target.1, workflows: target.2)
@@ -146,6 +148,18 @@ final class LocalBackupTests: XCTestCase {
         XCTAssertEqual(DataManager(defaults: manager.localDefaults, startServices: false).jobs.first?.companyName, "恢复成功")
         let raw = try JSONDecoder().decode([String: [String: Data]].self, from: recovery.rawRecoveryData())
         XCTAssertTrue(raw.filter { $0.key != "current" }.contains { $0.value["savedJobs"] == broken })
+    }
+
+    func testRetryLocalReadLoadsRepairedRecords() throws {
+        let target = try store()
+        let defaults = target.0.localDefaults
+        defaults.set(Data("broken saved jobs".utf8), forKey: "savedJobs")
+        let manager = DataManager(defaults: defaults, startServices: false, documentsDirectory: target.3)
+        let repaired = Job(companyName: "已修复", position: "设计师", salary: "")
+        defaults.set(try JSONEncoder().encode([repaired]), forKey: "savedJobs")
+        XCTAssertTrue(manager.retryLocalRead())
+        XCTAssertTrue(manager.localReadErrors.isEmpty)
+        XCTAssertEqual(manager.jobs.map(\.id), [repaired.id])
     }
 
     func testLegacyArrayAndVersion21WithoutMBTIKeepEmbeddedInterview() throws {

@@ -3,12 +3,17 @@ import SwiftUI
 struct DashboardView: View {
     @EnvironmentObject var dataManager: DataManager
     @ObservedObject private var mailManager = MailTrackingManager.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ObservedObject private var navigation = NavigationCoordinator.shared
     @State private var searchText = ""
     @State private var selectedStatus: JobStatus? = nil
     @State private var recordConfirmation: JobRecordConfirmation?
     @State private var showingUpgradePrompt = false
     @State private var showingSubscriptionUpgrade = false
     @State private var showingAddJobView = false
+    @State private var spotlightInterview: Interview?
+    @State private var selectedMailCandidate: PendingMailCandidate?
     @State private var selectedJobId: UUID? = nil  // 用于控制导航的职位ID
     @State private var isShowingJobDetail = false  // 控制是否显示职位详情
     @State private var showingCalendarView = false  // 控制日历视图显示
@@ -97,6 +102,12 @@ struct DashboardView: View {
     var hasRecentInterviews: Bool {
         return !dataManager.getActiveInterviews().isEmpty
     }
+
+    private var canAnimateWindow: Bool {
+        navigation.selectedTab == 0 && !isShowingJobDetail && !showingCalendarView &&
+            !showingAddJobView && !showingUpgradePrompt && !showingSubscriptionUpgrade &&
+            spotlightInterview == nil && selectedMailCandidate == nil && recordConfirmation == nil
+    }
     
     var body: some View {
         if TrackerFeatureFlags.publicTrack && dataManager.currentMode == .publicTrack {
@@ -104,10 +115,24 @@ struct DashboardView: View {
                 .environmentObject(dataManager)
         } else {
         ZStack {
-            Color.background
+            TrackerLayout.canvas
                 .ignoresSafeArea(.all, edges: .bottom)
             
+            GeometryReader { viewport in
+            ScrollView {
             VStack(spacing: 0) {
+                let hasRecords = dataManager.jobs.contains { !$0.isArchived }
+                let nextInterview = self.nextInterview
+                TrackerHeader(title: "jojo.home.title".localized, brand: true) {
+                    HStack(spacing: 5) {
+                        calendarButton
+                        TrackerIconButton(symbol: "plus", title: "jojo.add.record".localized, style: .primary) {
+                            addRecord()
+                        }
+                        .accessibilityIdentifier("tracker.add")
+                    }
+                }
+                .padding(.horizontal, TrackerLayout.inset)
                 if dataManager.migrationRecoveryError != nil {
                     Label("数据升级备份失败，已保留旧数据且暂停迁移；请先在“我的 > 数据同步”导出备份。", systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
@@ -136,7 +161,10 @@ struct DashboardView: View {
                         }
                         Spacer()
                         Button("忽略") { dataManager.discardShareImport(item) }
-                        Button("导入") { dataManager.acceptShareImport(item) }.buttonStyle(.borderedProminent)
+                        Button("导入") {
+                            if dataManager.canAddNewJob() { dataManager.acceptShareImport(item) }
+                            else { showingUpgradePrompt = true }
+                        }.buttonStyle(.borderedProminent)
                     }
                     .padding(12)
                     .background(Color.secondaryBackground)
@@ -145,86 +173,96 @@ struct DashboardView: View {
                     .padding(.top, 8)
                 }
 
-                if TrackerFeatureFlags.emailConnections,
-                   !mailManager.connections.isEmpty || !mailManager.pendingCandidates.isEmpty {
-                    NavigationLink(destination: PendingMailCandidatesView().environmentObject(dataManager)) {
-                        HStack(spacing: 12) {
-                            Image(systemName: mailManager.isSyncing ? "arrow.triangle.2.circlepath" : "envelope.badge")
-                                .foregroundColor(.accentColor)
-                                .frame(width: 32, height: 32)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("mail.pending.card.title".localized).font(.headline).foregroundColor(.primary)
-                                Text(mailManager.pendingCandidates.isEmpty ? "mail.pending.card.synced".localized : String(format: "mail.pending.card.count".localized, mailManager.pendingCandidates.count))
-                                    .font(.caption).foregroundColor(.secondary)
-                            }
-                            Spacer()
-                            if !mailManager.pendingCandidates.isEmpty {
-                                Text("\(mailManager.pendingCandidates.count)")
-                                    .font(.caption.bold()).foregroundColor(.white)
-                                    .padding(.horizontal, 8).padding(.vertical, 4)
-                                    .background(Color.accentColor).clipShape(Capsule())
-                            }
-                            Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
-                        }
-                        .padding(12)
-                        .background(Color.secondaryBackground)
-                        .cornerRadius(12)
+                if let nextInterview {
+                    Button { spotlightInterview = nextInterview } label: {
+                        DashboardInterviewWindow(interview: nextInterview)
+                            .modifier(DashboardWindowSurface(isInterview: true, viewportHeight: viewport.size.height, canAnimate: canAnimateWindow))
                     }
                     .buttonStyle(.plain)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
+                    .accessibilityIdentifier("tracker.home.nextInterview")
+                        .padding(.horizontal, TrackerLayout.inset)
                 }
 
-                if !dataManager.jobs.isEmpty {
-                    companionCard
-                        .padding(.horizontal, 16)
-                        .padding(.top, 12)
+                if TrackerFeatureFlags.localMailImport, let candidate = mailManager.pendingCandidates.first {
+                    Button { selectedMailCandidate = candidate } label: {
+                        HStack(spacing: 4) {
+                            JoJoIllustration(pose: .welcome, size: 82)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Label(String(format: "mail.pending.card.count".localized, mailManager.pendingCandidates.count), systemImage: "circle.fill")
+                                    .font(.caption.weight(.semibold)).foregroundStyle(TrackerLayout.blue)
+                                Text(candidate.suggestedEventType == .interviewRescheduled ? "review.mail.reschedule.title".localized :
+                                        candidate.suggestedEventType?.displayName ?? "mail.pending.card.title".localized)
+                                    .font(.headline).foregroundStyle(Color.primaryText)
+                                Text([candidate.suggestedCompany ?? candidate.senderDisplay,
+                                      candidate.suggestedDueAt?.formatted(date: .abbreviated, time: .shortened)]
+                                    .compactMap { $0 }.joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(TrackerLayout.label)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(TrackerLayout.blue)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.trailing, 11)
+                        .frame(minHeight: 86)
+                        .background(TrackerLayout.color("EEF7FF", dark: "203C54"), in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(TrackerLayout.panelBorder, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, TrackerLayout.inset)
+                    .padding(.top, 10)
                 }
+
+                if nextInterview == nil {
+                    DashboardQuietWindow(hasRecords: hasRecords, addRecord: addRecord)
+                    .modifier(DashboardWindowSurface(isInterview: false, viewportHeight: viewport.size.height, canAnimate: canAnimateWindow))
+                    .padding(.horizontal, TrackerLayout.inset)
+                    .padding(.top, TrackerFeatureFlags.localMailImport && !mailManager.pendingCandidates.isEmpty ? 10 : 0)
+                } else if !hasRecords {
+                    DashboardQuietWindow(hasRecords: false, addRecord: addRecord)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(TrackerLayout.inset)
+                }
+
+                if hasRecords {
+                    TrackerSectionHeading(title: "tracker.design.home.records".localized) {
+                        Button("tracker.design.home.review".localized) { NavigationCoordinator.shared.selectedTab = 3 }
+                            .frame(minHeight: 34)
+                    }
+                    .padding(.horizontal, TrackerLayout.inset)
+                    .padding(.top, 18)
 
                 // 搜索栏和日历按钮
-                HStack(spacing: 12) {
-                    SearchBarView(text: $searchText, placeholder: LocalizedStrings.dashboardSearch.localized)
-                    
-                    calendarButton
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .padding(.top, dataManager.hasSampleData() ? 0 : 8)
+                SearchBarView(text: $searchText, placeholder: "tracker.design.home.search".localized)
+                    .padding(.horizontal, TrackerLayout.inset)
+                    .padding(.top, 4)
+                    .padding(.bottom, 7)
                 
                 // 过滤标签
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        FilterTagView(title: LocalizedStrings.dashboardAll.localized, isActive: selectedStatus == nil) {
-                            selectedStatus = nil
-                        }
-                        
-                        ForEach(JobStatus.allCases) { status in
-                            FilterTagView(title: status.displayName, isActive: selectedStatus == status) {
-                                selectedStatus = status
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 8)
+                JobSearchSections(options: [nil, .interviewing, .applied, .wishlist, .offer], selection: $selectedStatus,
+                                  title: { status in
+                                      switch status {
+                                      case .applied: "review.applied".localized
+                                      case .wishlist: "tracker.design.home.saved".localized
+                                      case .offer: "Offer"
+                                      case let status?: status.displayName
+                                      case nil: LocalizedStrings.dashboardAll.localized
+                                      }
+                                  }, identifierPrefix: "tracker.jobs.filter", scrollAtAccessibilitySize: typeSize.isAccessibilitySize)
+                .padding(.horizontal, TrackerLayout.inset)
                 }
-                
 
-                
                 // 职位列表或空状态
-                if dataManager.jobs.isEmpty {
-                    // 空状态视图
-                    EmptyStateView(showingUpgradePrompt: $showingUpgradePrompt, showingAddJobView: $showingAddJobView)
-                        .transition(.opacity)
-                        .animation(.easeInOut(duration: 0.3), value: dataManager.jobs.isEmpty)
-                } else if filteredJobs.isEmpty {
+                if hasRecords && filteredJobs.isEmpty {
                     // 搜索无结果视图
-                    NoSearchResultsView(searchText: searchText, selectedStatus: selectedStatus)
+                    NoSearchResultsView(searchText: searchText, selectedStatus: selectedStatus) {
+                        searchText = ""
+                        selectedStatus = nil
+                    }
                         .transition(.opacity)
                         .animation(.easeInOut(duration: 0.3), value: filteredJobs.isEmpty)
-                } else {
+                } else if hasRecords {
                     // 职位列表
-                    ScrollView {
-                        LazyVStack(spacing: 16) {
+                        LazyVStack(spacing: 0) {
                             ForEach(filteredJobs) { job in
                                 JobCardView(job: job, onSelectDetail: { selectedJob in
                                     // 在 DashboardView 级别控制导航
@@ -235,57 +273,44 @@ struct DashboardView: View {
                                     .transition(.opacity)
                             }
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.top, 8)
+                        .modifier(TrackerPaper())
+                        .padding(.horizontal, TrackerLayout.inset)
+                        .padding(.top, 10)
                         .padding(.bottom, 24)
-                        .animation(.easeInOut(duration: 0.2), value: filteredJobs.count)
-                    }
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: filteredJobs.map(\.id))
                 }
             }
-        }
-        // 全局 NavigationLink，不受 filteredJobs 变化影响
-        .background(
-            NavigationLink(
-                destination: Group {
-                    if let jobId = selectedJobId,
-                       let job = dataManager.getJob(byId: jobId) {
-                        JobDetailView(job: job)
-                            .environmentObject(dataManager)
-                    }
-                },
-                isActive: $isShowingJobDetail
-            ) {
-                EmptyView()
             }
-            .hidden()
-        )
+            .coordinateSpace(name: DashboardWindowSurface.scrollSpace)
+            }
+        }
+        .navigationDestination(isPresented: $isShowingJobDetail) {
+            if let jobId = selectedJobId, let job = dataManager.getJob(byId: jobId) {
+                JobDetailView(job: job).environmentObject(dataManager)
+            }
+        }
         .alert(recordConfirmation?.title ?? "", isPresented: Binding(get: { recordConfirmation != nil }, set: { if !$0 { recordConfirmation = nil } }), presenting: recordConfirmation) { action in
-            Button(action.buttonTitle, role: action.role) { action.perform(using: dataManager) }
+            Button(action.buttonTitle, role: action.role) {
+                if action.needsActiveSlot(using: dataManager) { showingUpgradePrompt = true }
+                else { action.perform(using: dataManager) }
+            }
                 .accessibilityIdentifier("tracker.record.confirm")
             Button("common.cancel".localized, role: .cancel) { }
         } message: { action in Text(action.message) }
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    if dataManager.canAddNewJob() { showingAddJobView = true }
-                    else { showingUpgradePrompt = true }
-                } label: {
-                    Label("jojo.add.record".localized, systemImage: "plus")
-                }
-                .accessibilityIdentifier("tracker.add")
-            }
-        }
         .sheet(isPresented: $showingAddJobView) {
             NavigationView {
                 AddJobView()
                     .environmentObject(dataManager)
             }
         }
+        .sheet(item: $spotlightInterview) { interview in
+            NavigationStack { InterviewDetailView(interview: interview).environmentObject(dataManager) }
+        }
+        .sheet(item: $selectedMailCandidate) { candidate in
+            CandidateConfirmationView(candidate: candidate).environmentObject(dataManager)
+        }
         .sheet(isPresented: $showingSubscriptionUpgrade) {
-            NavigationView {
-                SubscriptionUpgradeView()
-                    .environmentObject(dataManager)
-            }
+            ProUpgradeSheet()
         }
         .overlay(
             showingUpgradePrompt ? 
@@ -301,8 +326,6 @@ struct DashboardView: View {
                 }
             ) : nil
         )
-        .navigationTitle("jojo.home.title".localized)
-        .navigationBarTitleDisplayMode(.large)
         .fullScreenCover(isPresented: $showingCalendarView) {
             CalendarView()
                 .environmentObject(dataManager)
@@ -313,21 +336,13 @@ struct DashboardView: View {
     
     private var nextInterview: Interview? {
         dataManager.getActiveInterviews()
-            .filter { ($0.status == .scheduled || $0.status == .rescheduled) && $0.date >= Calendar.current.startOfDay(for: Date()) }
-            .min { $0.date < $1.date }
+            .filter { ($0.status == .scheduled || $0.status == .rescheduled) && ($0.scheduledStart ?? $0.date) >= Date() }
+            .min { ($0.date, $0.startTime) < ($1.date, $1.startTime) }
     }
 
-    private var companionCard: some View {
-        JoJoCompanionCard(
-            pose: nextInterview == nil ? .welcome : .thinking,
-            title: (nextInterview == nil ? "jojo.companion.title" : "jojo.interview.title").localized,
-            message: nextInterview.map { String(format: "jojo.interview.message".localized, $0.date.formatted(date: .abbreviated, time: .shortened)) } ?? "jojo.companion.message".localized,
-            actionTitle: (nextInterview == nil ? "jojo.add.record" : "jojo.view.interviews").localized
-        ) {
-            if nextInterview != nil { showingCalendarView = true }
-            else if dataManager.canAddNewJob() { showingAddJobView = true }
-            else { showingUpgradePrompt = true }
-        }
+    private func addRecord() {
+        if dataManager.canAddNewJob() { showingAddJobView = true }
+        else { showingUpgradePrompt = true }
     }
 
     // 日历按钮（带提醒圆点）
@@ -338,7 +353,7 @@ struct DashboardView: View {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: "calendar")
                     .font(.system(size: 20))
-                    .foregroundColor(Color.primaryText)
+                    .foregroundStyle(TrackerLayout.blue)
                 
                 // 提醒圆点
                 if interviewAlertLevel != .none {
@@ -349,46 +364,10 @@ struct DashboardView: View {
                 }
             }
             .frame(width: 44, height: 44)
-            .background(Color.jojoSurface)
-            .cornerRadius(10)
+            .background(TrackerLayout.paper, in: Circle())
+            .overlay(Circle().strokeBorder(TrackerLayout.divider))
         }
-    }
-}
-
-// 空状态视图
-struct EmptyStateView: View {
-    @EnvironmentObject var dataManager: DataManager
-    @Binding var showingUpgradePrompt: Bool
-    @Binding var showingAddJobView: Bool
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                JoJoIllustration(pose: .welcome, size: 144)
-                Text("jojo.empty.title".localized)
-                    .font(.title2.bold())
-                    .foregroundStyle(Color.primaryText)
-                    .multilineTextAlignment(.center)
-                Text("jojo.empty.message".localized)
-                    .font(.body)
-                    .foregroundStyle(Color.secondaryText)
-                    .multilineTextAlignment(.center)
-                Button {
-                    if dataManager.canAddNewJob() {
-                        showingAddJobView = true
-                    } else {
-                        showingUpgradePrompt = true
-                    }
-                } label: {
-                    Label("jojo.add.record".localized, systemImage: "plus")
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.primaryAccent)
-                .accessibilityIdentifier("tracker.empty.add")
-            }
-            .padding(24)
-        }
+        .accessibilityLabel("review.calendar".localized)
     }
 }
 
@@ -396,23 +375,17 @@ struct EmptyStateView: View {
 struct NoSearchResultsView: View {
     var searchText: String
     var selectedStatus: JobStatus?
+    let clear: () -> Void
     
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 40))
-                .foregroundColor(Color.gray.opacity(0.6))
-                .padding(.bottom, 8)
-            
-            Text(LocalizedStrings.dashboardNoResults.localized)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(Color.primaryText)
-            
+            JoJoIllustration(pose: .search, size: 112)
             Text(getNoResultsMessage())
-                .font(.system(size: 14))
-                .foregroundColor(Color.secondaryText)
+                .font(.headline)
+                .foregroundStyle(TrackerLayout.ink)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
+            Button("review.jobs.clear.filters".localized, action: clear)
+                .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -437,10 +410,10 @@ struct SearchBarView: View {
     var body: some View {
         HStack {
             Image(systemName: "magnifyingglass")
-                .foregroundColor(.gray)
+                .foregroundStyle(TrackerLayout.label)
                 .padding(.leading, 8)
             
-            TextField(placeholder, text: $text)
+            TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundColor(TrackerLayout.label))
                 .accessibilityIdentifier("tracker.search")
                 .focused($focused)
                 .submitLabel(.search)
@@ -457,8 +430,8 @@ struct SearchBarView: View {
                 .padding(.trailing, 8)
             }
         }
-        .background(Color.divider)
-        .cornerRadius(10)
+        .font(.footnote)
+        .background(TrackerLayout.control, in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -518,6 +491,12 @@ enum JobRecordConfirmation: Identifiable {
         if case .delete = self { return .destructive }
         return nil
     }
+    func needsActiveSlot(using manager: DataManager) -> Bool {
+        if case .restore(let id) = self {
+            return manager.getJob(byId: id)?.isArchived == true && !manager.canAddNewJob()
+        }
+        return false
+    }
     func perform(using manager: DataManager) {
         switch self {
         case .archive(let id):
@@ -569,48 +548,59 @@ struct JobCardView: View {
     let onArchive: () -> Void
     let onDelete: () -> Void
     @EnvironmentObject private var dataManager: DataManager
-    @State private var showingActions = false
     @State private var showingEdit = false
+    @State private var showingActions = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
             Button { onSelectDetail?(job) } label: {
-                VStack(alignment: .leading, spacing: 16) {
-                    JobRecordSummary(job: job)
-                    if let next = dataManager.getInterviews(forJobId: job.id)
-                        .filter({ $0.status == .scheduled || $0.status == .rescheduled })
-                        .sorted(by: { $0.date < $1.date }).first {
-                        Label(next.date.formatted(date: .abbreviated, time: .shortened), systemImage: "calendar")
-                            .font(.subheadline).foregroundStyle(Color.secondaryText)
+                HStack(spacing: 10) {
+                    JobSearchCompanyMark(company: job.companyName)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 4) {
+                            if job.isPinned {
+                                Image(systemName: "pin.fill").font(.caption2).foregroundStyle(TrackerLayout.blue)
+                                    .accessibilityLabel("dashboard.pin".localized)
+                            }
+                            Text(job.companyName).font(.subheadline.weight(.bold)).foregroundStyle(TrackerLayout.ink)
+                        }
+                        Text([job.position, job.location ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                            .font(.footnote).foregroundStyle(TrackerLayout.label)
                     }
-                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        TrackerStageTag(job: job)
+                        Text((job.statusUpdatedAt ?? job.applicationDate ?? job.createdAt).formatted(.dateTime.month().day()))
+                            .font(.caption).foregroundStyle(TrackerLayout.label)
+                    }
+                }                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("tracker.job.open.\(job.id)")
-            Button { showingActions = true } label: {
-                Image(systemName: "ellipsis").frame(width: 44, height: 44)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(String(format: "jojo.record.actions".localized, job.companyName))
-            .accessibilityIdentifier("tracker.job.actions.\(job.id)")
-        }
-        .padding(16)
-        .background(Color.secondaryBackground, in: RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal, 11)
+        .padding(.vertical, 9)
+        .frame(minHeight: 64)
+        .overlay(alignment: .bottom) { TrackerLayout.divider.frame(height: 1).allowsHitTesting(false) }
+        .contextMenu { recordActions }
+        .accessibilityAction(named: Text(String(format: "jojo.record.actions".localized, job.companyName))) { showingActions = true }
         .confirmationDialog(LocalizedStrings.dashboardSelectAction.localized, isPresented: $showingActions, titleVisibility: .visible) {
-            Button(job.isPinned ? LocalizedStrings.dashboardUnpin.localized : LocalizedStrings.dashboardPin.localized) {
-                guard var current = dataManager.getJob(byId: job.id) else { return }
-                current.isPinned.toggle()
-                dataManager.updateJob(current)
-            }
-            Button(LocalizedStrings.dashboardEdit.localized) { showingEdit = true }
-            Button("dashboard.archive".localized, action: onArchive)
-            Button(LocalizedStrings.dashboardDelete.localized, role: .destructive, action: onDelete)
+            recordActions
             Button("common.cancel".localized, role: .cancel) { }
         } message: { Text("\(job.companyName) · \(job.position)") }
         .sheet(isPresented: $showingEdit) {
             NavigationView { AddJobView(job: job).environmentObject(dataManager) }
         }
+    }
+
+    @ViewBuilder private var recordActions: some View {
+        Button(job.isPinned ? LocalizedStrings.dashboardUnpin.localized : LocalizedStrings.dashboardPin.localized) {
+            guard var current = dataManager.getJob(byId: job.id) else { return }
+            current.isPinned.toggle()
+            dataManager.updateJob(current)
+        }
+        Button(LocalizedStrings.dashboardEdit.localized) { showingEdit = true }
+        Button("dashboard.archive".localized, action: onArchive)
+        Button(LocalizedStrings.dashboardDelete.localized, role: .destructive, action: onDelete)
     }
 }
 

@@ -12,6 +12,7 @@ class StoreKitManager: NSObject, ObservableObject {
     // MARK: - Published Properties
     @Published var products: [Product] = []
     @Published var purchasedProductIDs: Set<String> = []
+    @Published private(set) var hasLoadedEntitlements = false
     @Published var isPurchasing = false
     @Published var isLoading = false
     @Published var errorMessage: String?
@@ -34,6 +35,7 @@ class StoreKitManager: NSObject, ObservableObject {
     
     // MARK: - Transaction Updates
     private var updateListenerTask: Task<Void, Error>? = nil
+    private var entitlementRefresh = 0
     
     override init() {
         super.init()
@@ -49,9 +51,7 @@ class StoreKitManager: NSObject, ObservableObject {
         // 启动交易监听器
         updateListenerTask = listenForTransactions()
         
-        // 加载产品
         Task {
-            await loadProducts()
             await updatePurchasedProducts()
         }
     }
@@ -62,6 +62,7 @@ class StoreKitManager: NSObject, ObservableObject {
     
     // MARK: - Product Loading
     func loadProducts() async {
+        guard !isLoading else { return }
         isLoading = true
         errorMessage = nil
         
@@ -102,6 +103,7 @@ class StoreKitManager: NSObject, ObservableObject {
     
     // MARK: - Purchase
     func purchase(_ product: Product) async -> Bool {
+        guard !isPurchasing else { return false }
         isPurchasing = true
         errorMessage = nil
         
@@ -141,7 +143,7 @@ class StoreKitManager: NSObject, ObservableObject {
             case .pending:
                 await MainActor.run {
                     self.isPurchasing = false
-                    self.errorMessage = "购买待处理，请稍后查看"
+                    self.errorMessage = "pro.purchase.pending".localized
                 }
                 print("购买待处理")
                 return false
@@ -198,57 +200,36 @@ class StoreKitManager: NSObject, ObservableObject {
     }
     
     // MARK: - Update Purchased Products
-    func updatePurchasedProducts(forceRefresh: Bool = false) async {
+    func updatePurchasedProducts() async {
         var purchasedIDs: Set<String> = []
-        
-        print("=== updatePurchasedProducts 开始更新 (forceRefresh: \(forceRefresh)) ===")
-        
-        if forceRefresh {
-            print("🔄 强制刷新模式：清除本地缓存")
-            await MainActor.run {
-                self.purchasedProductIDs.removeAll()
-            }
-        }
+        entitlementRefresh += 1
+        let refresh = entitlementRefresh
         
         for await result in Transaction.currentEntitlements {
             do {
                 let transaction = try checkVerified(result)
-                print("更新产品: 产品=\(transaction.productID), 类型=\(transaction.productType), 购买时间=\(transaction.purchaseDate)")
-                
-                // 只处理我们的产品
-                if productIDs.contains(transaction.productID) {
-                    // 对于非消耗性产品（终身订阅），直接添加
-                    if transaction.productType == .nonConsumable {
-                        purchasedIDs.insert(transaction.productID)
-                        print("添加非消耗性产品: \(transaction.productID)")
-                    }
-                    // 对于自动续订订阅，检查是否还在有效期内
-                    else if transaction.productType == .autoRenewable {
-                        // 在测试环境中，我们暂时也添加，但在生产环境中应该检查有效期
-                        purchasedIDs.insert(transaction.productID)
-                        print("添加自动续订订阅: \(transaction.productID)")
-                    }
-                }
+                guard transaction.revocationDate == nil, !transaction.isUpgraded,
+                      productIDs.contains(transaction.productID) else { continue }
+                let expectedType: Product.ProductType = transaction.productID == Self.lifetimeProProductID
+                    ? .nonConsumable : .autoRenewable
+                if transaction.productType == expectedType { purchasedIDs.insert(transaction.productID) }
                 
             } catch {
                 print("验证交易失败: \(error)")
             }
         }
         
-        await MainActor.run {
-            self.purchasedProductIDs = purchasedIDs
+        if refresh == entitlementRefresh {
+            purchasedProductIDs = purchasedIDs
+            hasLoadedEntitlements = true
         }
-        
-        print("已购买的产品: \(purchasedIDs)")
-        print("=== updatePurchasedProducts 更新完成 ===")
     }
     
     // MARK: - Transaction Listener
     private func listenForTransactions() -> Task<Void, Error> {
         return Task.detached { [weak self] in
-            guard let self = self else { return }
-            
             for await result in Transaction.updates {
+                guard let self else { return }
                 do {
                     let transaction = try await self.checkVerified(result)
                     
@@ -484,7 +465,7 @@ class StoreKitManager: NSObject, ObservableObject {
     
     /// 获取终身Pro产品
     var lifetimeProProduct: Product? {
-        products.first { $0.id == StoreKitManager.lifetimeProProductID }
+        products.first { $0.id == StoreKitManager.lifetimeProProductID && $0.type == .nonConsumable }
     }
     
     /// 获取月度Pro产品
@@ -869,7 +850,7 @@ class StoreKitManager: NSObject, ObservableObject {
         try? await Task.sleep(nanoseconds: 500_000_000) // 0.5秒
         
         // 重新获取最新状态
-        await updatePurchasedProducts(forceRefresh: true)
+        await updatePurchasedProducts()
         
         print("✅ 强制刷新订阅状态完成")
     }
@@ -974,6 +955,7 @@ class StoreKitManager: NSObject, ObservableObject {
     
     /// 同步指定交易到服务器，解决 currentEntitlements 无法覆盖延后生效订阅切换交易的问题
     func syncTransactionsToServer(_ transactions: [Transaction]) async {
+        guard TrackerFeatureFlags.databaseSync else { return }
         guard AuthService.shared.isLoggedIn, AuthService.shared.token != nil else {
             print("[购买同步] 用户未登录，跳过指定交易同步")
             return
@@ -1000,6 +982,7 @@ class StoreKitManager: NSObject, ObservableObject {
     
     /// 同步购买信息到服务器
     func syncPurchasesToServer() async {
+        guard TrackerFeatureFlags.databaseSync else { return }
         // 检查用户是否已登录
         guard AuthService.shared.isLoggedIn, AuthService.shared.token != nil else {
             print("[购买同步] 用户未登录，跳过同步")

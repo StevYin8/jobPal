@@ -4,26 +4,75 @@ struct MainTabView: View {
     @StateObject private var navigationCoordinator = NavigationCoordinator.shared
     @EnvironmentObject var themeManager: ThemeManager
     @EnvironmentObject var dataManager: DataManager
+    @EnvironmentObject private var languageManager: LanguageManager
     @ObservedObject private var mailManager = MailTrackingManager.shared
     @StateObject private var aiChatViewModel = AIChatViewModel()
+    @State private var visitedTabs: Set<Int> = []
     
     var body: some View {
+        Group {
+            if TrackerFeatureFlags.publicTrack && dataManager.currentMode == .publicTrack {
+                standardTabs
+            } else {
+                ZStack {
+                    trackerStack(0) { DashboardView() }
+                    if TrackerFeatureFlags.localMailImport {
+                        trackerStack(NavigationCoordinator.mailTab) { MailInboxView() }
+                    }
+                    trackerStack(3) { AnalyticsViewNew(selectedTab: $navigationCoordinator.selectedTab) }
+                    trackerStack(4) { JoJoProfileView() }
+                }
+                .onChange(of: navigationCoordinator.selectedTab) { visitedTabs.insert($0) }
+            }
+        }
+        .fullScreenCover(isPresented: Binding(get: { !dataManager.localReadErrors.isEmpty }, set: { _ in })) {
+            NavigationStack { DataImportExportView().environmentObject(dataManager) }
+                .interactiveDismissDisabled()
+        }
+        .tint(Color.modeAccent)
+        .preferredColorScheme(themeManager.preferredColorScheme)
+        .navigationViewStyle(StackNavigationViewStyle())
+        .onAppear {
+            navigationCoordinator.selectedTab = NavigationCoordinator.migratedTab(navigationCoordinator.selectedTab)
+            visitedTabs.insert(navigationCoordinator.selectedTab)
+            updateTabBarAppearance()
+        }
+        .onChange(of: themeManager.colorSchemeOption) { _ in
+            updateTabBarAppearance()
+        }
+    }
+
+    @ViewBuilder
+    private func trackerStack<Root: View>(_ tab: Int, @ViewBuilder root: () -> Root) -> some View {
+        let selected = navigationCoordinator.selectedTab == tab
+        if selected || visitedTabs.contains(tab) {
+            NavigationStack {
+                root().modifier(TrackerRootPage(showsTabBar: selected))
+            }
+            .opacity(selected ? 1 : 0)
+            .allowsHitTesting(selected)
+            .accessibilityHidden(!selected)
+            .zIndex(selected ? 1 : 0)
+        }
+    }
+
+    private var standardTabs: some View {
         TabView(selection: $navigationCoordinator.selectedTab) {
             NavigationView {
                 DashboardView()
             }
             .tabItem {
-                Image(systemName: "house.fill")
-                Text(LocalizedStrings.tabHome.localized)
+                Image(systemName: "house")
+                Text("review.tab.jobs".localized)
             }
             .tag(0)
 
-            if TrackerFeatureFlags.emailConnections {
+            if TrackerFeatureFlags.localMailImport {
                 NavigationView {
                     MailInboxView()
                 }
                 .tabItem {
-                    Label("mail.tab".localized, systemImage: "envelope.fill")
+                    Label("mail.tab".localized, systemImage: "tray")
                 }
                 .badge(mailManager.pendingCandidates.count)
                 .tag(NavigationCoordinator.mailTab)
@@ -51,7 +100,7 @@ struct MainTabView: View {
                 AnalyticsViewNew(selectedTab: $navigationCoordinator.selectedTab)
             }
             .tabItem {
-                Image(systemName: "chart.pie.fill")
+                Image(systemName: "chart.bar")
                 Text(LocalizedStrings.tabAnalytics.localized)
             }
             .tag(3)
@@ -60,25 +109,10 @@ struct MainTabView: View {
                 JoJoProfileView()
             }
             .tabItem {
-                Image(systemName: "person.fill")
+                Image(systemName: "person")
                 Text(LocalizedStrings.tabProfile.localized)
             }
             .tag(4)
-        }
-        .fullScreenCover(isPresented: Binding(get: { !dataManager.localReadErrors.isEmpty }, set: { _ in })) {
-            NavigationStack { DataImportExportView().environmentObject(dataManager) }
-                .interactiveDismissDisabled()
-        }
-        .tint(Color.modeAccent)
-        .preferredColorScheme(themeManager.preferredColorScheme)
-        .navigationViewStyle(StackNavigationViewStyle()) // 强制在iPad上使用堆栈导航样式
-        .refreshOnLanguageChange()
-        .onAppear {
-            navigationCoordinator.selectedTab = NavigationCoordinator.migratedTab(navigationCoordinator.selectedTab)
-            updateTabBarAppearance()
-        }
-        .onChange(of: themeManager.colorSchemeOption) { _ in
-            updateTabBarAppearance()
         }
     }
     

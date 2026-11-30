@@ -1,122 +1,60 @@
-# JobPal · iOS JoJo 重构交接
+# JobPal · iOS JoJo 接续结果与交接
 
-交接日期：2026-11-17。用户要求将当前全部项目改动推送 GitHub，并由另一个 agent 接手。**这是开发中检查点，不是全量完成或上线声明。**
+更新：2026-11-17。原交接的七项本地实施与验收已逐项推进，当前结果见 [验收矩阵](acceptance.md)、[测试摘要](continuation-test-report.json) 和 [时间顺序记录](progress.md)。照片选择器的原第一接手失败已经关闭。七项本地开发及场景验收已完成；正式 progress-sync 入队因工具缺失而未完成，不把整个目标称为已完成。
 
-## 目标和 Git
+## 仓库与环境
 
-原目标：保存并推送原代码；创建 iOS 开发分支；按 JoJo 陪伴规范整体重构，做成无需账号即可使用、所有实际入口有完整反馈的本地求职记录 App，并从用户、产品和测试角度验收。
+- 仓库 `https://github.com/StevYin8/JobPal.git`，分支 `codex/dev-ios-jojo-local`；本轮修改保留在工作区，未提交、推送、合并或发布。前序基线 `d4879f78d936a3399124c0cbc0a79e8db268e255`，Web 既有结果见 `docs/design/2026-11-13-web-redesign/implementation.md`。
+- 用户已经自行接受 Xcode 许可。当前 Xcode `/Volumes/Extra/Applications/Xcode.app`，26.6（17F113）；iOS 26.5（23F77）。仅对命令设置 `DEVELOPER_DIR`，没有改系统 xcode-select。
+- 主 QA：iPhone 17 Pro `398BF641-FC1E-4A87-873B-6F675A5336AA`；窄屏 QA：iPhone SE 第三代 `C80210AF-A3FB-4D35-B5D9-CEAB6AA6BF64`。前机 UUID 与 `/Volumes/T7` 的运行命令已经过时。
+- 项目 `JobPal-Ios/JobPal.xcodeproj`、scheme `JobPal`、bundle `com.stev.dev.JobPal`，部署目标保持 16.6。当前运行验证不包含真机或 16.6 runtime。
+- 持久证据在仓库 `screenshots-continuation/` 与 JSON；本轮结果包已迁到 `/Volumes/Extra/Library/JobPal-QA/2026-11-17-results`，原 `/tmp/jobpal-jojo-*.xcresult` 为符号链接；本机结果不会自动跨机器保留。Extra 上保留 runtime 和故障 QA 快照；原始 MacMini 备份未改动。
 
-- 仓库：`https://github.com/StevYin8/JobPal.git`。
-- 接手分支：`codex/dev-ios-jojo-local`。
-- 已推送的前序基线：`d4879f78d936a3399124c0cbc0a79e8db268e255`，位于 `dev_codex`，包含 Web 蓝色出发站与原先混合改动。
-- 当前 iOS 工作在上述基线之后；本次交接提交包含源码、JoJo 素材、测试、设计文档、验收矩阵和模拟器截图。
-- `.codex/hooks.json` 和 `.impeccable/review/` 是本机工作配置/临时截图，不属于产品代码，不随此次提交上传。不要误加机器配置或生产密钥。
-- 不自动合并到主分支，不部署，不连接生产数据库进行测试。
+## 本轮实质结果
 
-先读 `AGENTS.md`、`JobPal-Ios/DESIGN.md`、本文件、`acceptance.md`；需要历史证据再看 `progress.md`。后者是时间顺序日志，旧的“失败/尚未完成”部分可能已经被后续记录解决，应以最新验证为准。
+1. **职位与 JD**：真实 PhotosPicker 导入、取消无残留、保存重启、双图排序/移除和深色预览；SE 最大字号校园流程、阶段、日期保存与清除。修复首页固定提醒区挤出搜索、原生日期控件宽度溢出，长内容共同滚动。
+2. **本地邮件**：粘贴表单→用户确认/忽略→职位关联/新建→重启时间线，保留原文；防重复、容量、坏配置/原文保护、失败保留草稿后重试。长主题和正文共同滚动。未配置外部连接给出真实错误，不假报已连接或已同步。
+3. **统计与设置**：同一快照计算并筛选实际职位、面试、阶段及已知日期；所有总览/阶段/日期列表可返回真实详情。面试统计改原生 List，包含真实概览、类型、公司、岗位、轮次及月份。工作流首次编辑正确初始化、放弃保护、阶段校验、保存重启、删除确认与职位解绑保护；保留 Pro 门槛。语言即时更新/重启；关于页只说明实际能力，复制有反馈。
+4. **日历与通知**：真实 EventKit 保存/取消、重复取消、拒绝后设置；面试删除确认/取消，SE 日期/开始分钟/结束小时回读。提醒真实授权同意/拒绝和系统设置；单元测试核对 OS pending→delivered→清除，并保护异步旧回调。
+5. **备份恢复**：修复首次导出丢失有效文件的生命周期问题，准备不可变临时文件，由 UIKit 正常模态呈现原生 Files 并等实际回调。主屏和 SE 的真实保存往返通过；普通/原文导出取消不报成功，坏 JSON、替换/核对取消与确认通过。专用 QA 坏存档启动→原文保存→强制替换→恢复重启通过，导出原文字节 SHA-256 与故障快照完全一致。
+6. **简历**：TXT/PDF 实际导入/预览/导出/替换、关联/解除、删除；三份旧库默认切换重启、深色最大字号有文件正文、缺失附件恢复、坏 PDF 拒绝与导出取消均有 UI 证据。没有更改免费容量或开启 AI 解析。
+7. **适配与回归**：默认/辅助最大字号、浅深色、375pt SE 与较大 iPhone按场景审查；长内容、系统面板和危险操作保留实际反馈。最后 SE 薪资上下排列、有效/无效值、保存/放弃重启和有数据统计复核均已通过；详细范围和未覆盖项见 acceptance.md。
 
-## 已完成的实质工作
+## 最新测试依据
 
-### Web 和设计
+- **最终源码** `/tmp/jobpal-jojo-delivery-regression-v3.xcresult`：**137/137 通过**（136 单元 + 默认字号薪资 UI），零失败、零跳过。SE 最大字号薪资 `se-intention-final-v6` **1/1 通过**；有数据面试统计 `se-final-review-v4` 单项通过（该包薪资测试失败，已由 v6 修正通过）。
 
-Web B「蓝色出发站」已实施到现有页面与共享样式，保留原脚本和接口；有本地页面、响应式和专项回归证据。**没有部署，真实短信、支付、账户接口与生产数据未验收。** 参见 `docs/design/2026-11-13-web-redesign/implementation.md`。
+- `/tmp/jobpal-jojo-final-regression-v2.xcresult`：**138/138 通过**，零跳过；136 单元（65 XCTest + 71 Swift Testing）+ 2 UI（薪资有效/无效/保存/放弃，全部统计目标与返回）。早期记为 62 项时漏计了 Swift Testing。
+- `/tmp/jobpal-jojo-backup-v15.xcresult`：真实备份保存往返 **1/1 通过**；`final-ui-v1` **3/3 通过**，涵盖原生导出取消、面试状态/归档/恢复/删除、进度/下一步/面试重启。
+- `/tmp/jobpal-jojo-se-resume-v18.xcresult`、`corrupt-startup-v3.xcresult`：各 **1/1 通过**，对应完整恢复简历分支和坏存档恢复链。
+- `/tmp/jobpal-jojo-mail-accessibility-v3.xcresult`：长邮件最大字号与 QA 清理 **2/2 通过**。v2 实际零执行，不作为证据。
+- 其余独立范围、失败包中实际通过的单项及后续修复全部记录在 JSON，不把部分通过叫整包通过、不相加重叠轮次；没有宣称一次跑完整个 UI 目标全绿。
 
-用户批准的 iOS 方向是方案 3「JoJo 陪伴」，规范位于 `JobPal-Ios/DESIGN.md`。五个透明 JoJo PNG 已导入 Asset Catalog；蓝色语义主题、浅深色、共用陪伴组件已实施。现有 Web 本地预览此前可通过 `http://localhost:8768/` 访问，接手时须重新检查进程，不能保证跨机器仍运行。
+## 后续操作与保护
 
-### iOS 核心记录
+- 维持现有功能开关。AI、探索、CloudKit/生产同步保持关闭；不为通过测试捏造账号、会员、权限或导入成功状态。
+- JSON 备份明确不包含邮件原文、待确认邮件、邮箱连接及凭据、登录信息和系统日历；已确认的职位历史事件包含在职位中。恢复后须按界面说明重新设置通知/日历。
+- `Models/LocalJobDraft.swift`、`Services/LocalJobEditor.swift`：先写新附件和整体保存成功，再清理未引用旧文件；编辑合并保留期间的新面试与下一步。
+- `Services/DataManager.swift`：持久化、事件确认与容量；`LocalBackupService.swift`：附件验证、恢复及回滚；`NextActionNotificationManager.swift`：提醒时序及仅清理自有通知。
+- 实际简历在 **`Views/Profile/ResumeManagementView.swift`**，`Views/Resume/` 同名旧文件不在目标中。保存回调返回已保存简历，不要重复添加；文件名按当前文档根重建；JD 图片在 `Documents/JobDescriptionImages/`。
+- `Views/Common/LocalFileExporter.swift` 需保留不可变文件直到原生面板实际完成；取消不能报成功。`AccessibleDatePicker.swift` 提供辅助字号滚轮。
+- 邮件本地原文使用受保护、排除系统备份的独立原子文件；本地确认不写远端邮箱配置、不发网络请求。
 
-- 四个实际标签保持首页/邮件/统计/我的；没有开启原先关闭的 AI、探索、职业档案等功能。
-- 首页、职位详情、归档页改成原生导航和列表；真实添加、搜索、筛选、置顶、更多操作、确认归档/删除、恢复已有 UI 证据。
-- 进度、下一步、面试添加/编辑/改期/结果/反馈与重启保持已有模型和界面证据。修正面试重复写入、日期时分不一致、异步提醒回调覆盖新状态等问题。
-- 我的页、本地资料、求职意向使用原生表单，支持离线保存、放弃草稿和重启保持；修复初始化清空意向的问题。
-- 主题、部分大字号和深色路径已验证；仍非全页面适配完成。
-- CloudKit 因未配置容器保持关闭；本地版本不启动数据库同步。不要为消除报错而捏造容器或开启远端功能。
-
-### 备份和简历
-
-- `LocalBackupService` 实现带真实附件的导出、核对、补充/替换恢复、旧格式兼容、重复补充、损坏文件拒绝、附件失败回滚和核心坏存档防覆盖。
-- 真实系统文件往返（导出→删除记录→导入恢复→重启）通过。损坏存档原文会保留，读取错误时阻止覆盖；UI 全部恢复分支仍需补齐。
-- 原生简历列表/编辑、TXT/PDF 正文预览、系统导出、替换、职位关联/解除、重启与删除已跑通。
-- 选择文件仅保留草稿，保存才复制；替换保留 ID、元数据和关联。删除只清理未被其他简历引用的自有文件，保护外部原件。
-- `AddResumeView(existingResume:onComplete:)` 回调返回**已经保存**的简历，调用者不要再次添加。已修正两处旧 AI 调用。
-- 沿用免费容量：20 条未归档职位、每职位 2 场面试、1 份简历；没有借视觉改版改变收费规则。
-
-### 最新职位/JD 编辑阶段
-
-- `AddJobView` 已换成原生表单：公司/职位必填、流程与阶段、可选投递日期、薪资地点、来源、关联简历、链接、JD 文字/图片、备注、联系人。
-- `LocalJobDraft` / `LocalJobEditor` 统一草稿与保存。先写新图片、成功编码和发布记录，再清理旧图片；失败回滚新文件，不删除原附件。保留编辑期间未修改字段的最新值，不覆盖新面试、下一步和异步阶段更新。
-- JD 文字和图片同时保留，选择优先展示控制详情顺序；最多 5 张，每张 25 MB。图片文件导入、预览、保存、取消移除、重启、实际移除后文字保留均已有成功 UI 证据。
-- 图片列表使用缩略图，详情预览可缩放；按路径保护共享图片，删除职位取消下一步提醒并清理未引用附件。
-- `JobStageEditor` 也改用同一保存入口；失效自定义阶段不能静默保存，流程已删除时可切回内置。
-
-## 最新验证结果：不要把部分通过说成整包通过
-
-| 证据 | 实际结果 |
-| --- | --- |
-| `/tmp/jobpal-ios-jojo-job-editor-model-v2.xcresult` | **22/22 通过**：职位编辑 9、备份 9、面试时序 4 |
-| `/tmp/jobpal-ios-jojo-job-editor-ui-v1.xcresult` | **2 通过、1 失败，整包失败**。JD 文件完整流程通过；进度/下一步/面试回归通过；照片选择器流程失败 |
-| `/tmp/jobpal-ios-jojo-resume-ui-v8.xcresult` | 简历真实导入、导出、替换、关联与删除闭环通过 |
-| `/tmp/jobpal-ios-jojo-resume-compact-v2.xcresult` | iPhone SE 的最大辅助字号草稿、深色列表/表单两项通过 |
-| `/tmp/jobpal-ios-jojo-backup-final-v8.xcresult`、`backup-visual-v10.xcresult` | 前阶段备份相关成功结果，详细范围见 progress.md |
-
-另有简历 8 项模型测试以及资料/归档等较早结果，详见 `progress.md`。不同轮次存在重叠，不能简单累加为全应用覆盖率。Xcode 已完成最新应用及测试编译，`git diff --check` 通过。没有运行所有测试目标的全量绿色回归。
-
-可跨机器保留的摘要：`job-editor-test-report.json`。截图与来源映射：`screenshots-job-editor/`、`screenshots-resume-flow/`、`screenshots-resume-compact/`，其他目录见 `progress.md`。`/tmp/*.xcresult` 仅在本机，未打包入 Git；换机器需重新测试。
-
-## 第一接手点：已知失败
-
-`LocalTrackerFlowUITests.testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged` 在当前源码约 534 行查找照片缩略图失败，还未执行选择和确认。
-
-已观察到系统面板正常打开，图库中有 JoJo 图片。测试使用 `label BEGINSWITH "照片，"`（中文逗号），但实际系统树是 **Image，identifier=`PXGGridLayout-Info`，label=`照片, 11月14日, 18:22`（英文逗号）**。所以已确认定位器与实际界面不一致；**尚未修正后重跑，也不能据此宣称照片导入成功或产品无缺陷**。
-
-建议接手后先按真实树定位图块、选择、核对系统确认按钮，再验证回到草稿、取消不落盘，以及照片导入保存并重启。失败截图：`screenshots-job-editor/job-photos-picker-state.png`。不要依赖坐标猜测或注入“导入成功”状态绕过系统照片选择器。
-
-## 尚未完成，按此顺序继续
-
-1. 完成上述照片选择器完整流程；补 JD 多图排序/移除、表单深色/最大字号/SE、日期与流程选择的真实 UI 验证。现在只有部分分支有模型证据。
-2. 邮件页的原生改造和本地闭环：导入、确认/忽略、避免重复、关联职位、未配置连接的恢复入口、失败与重试。保留原授权和隐私边界；不要为本地测试发真实邮件或调用生产接口。
-3. 统计页口径与真实跳转、工作流管理、语言设置、关于页，清理错误跳转和不可执行入口。统计不能填造趋势或数量。
-4. 系统日历与提醒：授权同意/拒绝、保存/取消、重复添加、删除与改期、设置跳转、实际提醒送达；面试删除与完整时间编辑。
-5. 恢复 UI 的所有危险分支：启动时坏存档→原文副本→恢复、替换确认/取消、原始副本真实导出、坏配置保护；核对邮件原文与连接的备份范围。目前备份不包含邮箱凭证，不能用“全部数据”掩盖边界。
-6. 简历多份库默认切换、缺失附件恢复、坏文件提示、导出取消、有文件时深色与大字号预览。
-7. 按 `acceptance.md` 完成所有可见按钮及其返回、取消、错误、空态、持久化，全页面窄屏/深色/Dynamic Type 审查，并运行相关回归。最后执行实际完成要求的设计复核与文档收尾。
-
-完整目标仍未实现，不能标记完成，不能发布。前述工作没有构成硬性阻塞；本次是用户主动交接。
-
-## 代码地图与容易踩坑的点
-
-- `Models/LocalJobDraft.swift`、`Services/LocalJobEditor.swift`、`Views/Dashboard/AddJobView.swift`：当前职位表单与图片事务；不要恢复“先删旧图片”逻辑。
-- `Services/DataManager.swift`：统一记录/面试/简历持久化、关联与保护；可注入独立 UserDefaults 和文档目录，测试用 `startServices:false`。
-- `Services/LocalBackupService.swift`、`Models/LocalBackup.swift`、`Views/Profile/DataImportExportView.swift`：备份/恢复。
-- `Services/LocalResumeFileStore.swift`、**`Views/Profile/ResumeManagementView.swift`**：实际启用的简历实现。`Views/Resume/` 下有同名文件被目标排除，不要改错。
-- `Views/Dashboard/JobDetailView.swift`、`JobStageEditor.swift`、`Views/Interviews/`：实际详情和面试流程。
-- `Views/Profile/JoJoProfileView.swift`、`JobIntentionEditView.swift`、`Views/Common/JoJoCompanionView.swift`：原生资料和共享品牌。
-- `JobPalTests/LocalJobEditorTests.swift` 等是隔离存储测试；`JobPalUITests/LocalTrackerFlowUITests.swift` 通过真实表单和系统面板，不使用假账号/会员。
-- Resume 解码只存文件名并按当前文档根目录重建，导入副本不能随意放子目录。JD 图片位于 `Documents/JobDescriptionImages/`。
-- iOS 26 的确认弹窗常暴露嵌套同名按钮，现有 helper 选内层；系统 Files 隐藏后缀、保留路径和滚动位置，先显式回浏览根目录再进“我的 iPhone”。
-- 保持现有功能开关。不要读取后端生产配置，不修改系统 xcode-select，不重置用户改动，不开启 CloudKit 或网络同步。
-
-## 本机继续运行
-
-Xcode 位于外置盘，每条命令设置：
+## 本机重跑示例
 
 ```sh
-DEVELOPER_DIR="/Volumes/T7/Applications/Xcode.app/Contents/Developer" xcodebuild \
-  -project "JobPal-Ios/JobPal.xcodeproj" -scheme JobPal -configuration Debug \
-  -destination "platform=iOS Simulator,id=68F0EB9C-6BA4-4AFC-965E-92759CEDBFD4" \
-  -derivedDataPath "/tmp/jobpal-ios-jojo-build" \
-  -resultBundlePath "/tmp/jobpal-ios-handoff-photos-v2.xcresult" \
-  -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
-  -only-testing:JobPalUITests/LocalTrackerFlowUITests/testPhotosPickerImportsImageAndDiscardKeepsLibraryUnchanged test
+DEVELOPER_DIR=/Volumes/Extra/Applications/Xcode.app/Contents/Developer xcodebuild \
+  -project JobPal-Ios/JobPal.xcodeproj -scheme JobPal -configuration Debug \
+  -destination 'platform=iOS Simulator,id=398BF641-FC1E-4A87-873B-6F675A5336AA' \
+  -derivedDataPath /tmp/jobpal-jojo-current-build \
+  -resultBundlePath /tmp/jobpal-jojo-new-result.xcresult \
+  -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO -only-testing:JobPalTests test
 ```
 
-每次使用新的结果包路径，不删除旧证据；先检查对应进程是否已结束，不能因观察超时就重新启动测试。
+每轮使用新的结果包。当前 xcode-select 指向 CommandLineTools 会使结束时的诊断收集报 simctl 找不到；应看真正测试结果。修改 UI 测试后曾遇到旧 runner 留存、漏执行新测试，须核对实际测试名和数量；测试全部结束后可仅卸载专用 QA 的 `com.stev.dev.JobPal.xctrunner` 再运行，保留产品 App 和权限/数据。不要在测试进行时卸载或启动冲突轮次。
 
-- 主 iPhone 17 Pro / iOS 26.2：`1A499E7D-B8A9-4F81-9BD0-C0410DB53C77`。
-- 文件 QA iPhone 17 Pro / iOS 26.2：`68F0EB9C-6BA4-4AFC-965E-92759CEDBFD4`。
-- 窄屏 QA iPhone SE 3 / iOS 18.5：`675A9C09-B378-44ED-9F20-CF4DC6AC2570`。
-- 项目 `JobPal-Ios/JobPal.xcodeproj`，scheme `JobPal`，bundle `com.stev.dev.JobPal`，手机目标，部署 16.6。
-- 系统 xcode-select 指向 CommandLineTools；这会使测试诊断收集出现 simctl 找不到的提示。应看真正的测试结果，不能将诊断提示误判为某条已通过测试失败。
-- 原生文件 UI 测试需要 QA 系统“文件”中的 `JoJo-JD-QA.png`、`JoJo-Resume-QA.txt`、`JoJo-Resume-Replacement-QA.pdf`。换机器需准备自己的独立测试文件；照片图库的 JoJo 可用 `simctl addmedia` 导入仓库现有 PNG。
-- Git 全局代理曾指向失效的 7890；可按本机实际代理对单条 Git 命令覆盖，不修改全局设置；本机当前有效端口曾为 7897。
-- 收尾遵循根 `AGENTS.md` 的 progress-sync，先本地入队；不要把入队称为已同步 Notion。
+Files 测试使用 `/tmp/jobpal-jojo-qa-inputs` 的独立 QA 文件，经原生文件面板选取；PhotosPicker 使用 QA 图库。故障快照在 `/Volumes/Extra/Library/JobPal-QA/2026-11-17-corrupt-startup`，仅为专用模拟器测试数据，不能把整份偏好或附件复制进仓库。真实备份、凭据、完整日志及机器配置不得随提交上传。
+
+## 收尾工具限制
+
+AGENTS 要求的 `/Users/stev/.codex/skills/progress-sync/SKILL.md` 和 `/Volumes/T7/Code/codex data sync/progress_sync.py` 均不存在。已按用户指定搜索 `/Volumes/Extra/Projects`，并检查恢复后的 skills/Extra 目录，只有旧引用，没有找到 Skill 或程序。没有执行 begin/record、没有入正式队列、没有同步 Notion；工程文档不是正式队列。开发验证继续进行，正式收尾限制单独保留。

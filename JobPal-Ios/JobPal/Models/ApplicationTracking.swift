@@ -26,7 +26,7 @@ enum ApplicationStage: String, Codable, CaseIterable, Identifiable {
     }
 
     var displayName: String {
-        let isChinese = Locale.current.language.languageCode?.identifier.hasPrefix("zh") == true
+        let isChinese = LanguageManager.shared.actualLanguage == .chinese
         switch self {
         case .saved: return isChinese ? "意向清单" : "Saved"
         case .applied: return isChinese ? "已投递" : "Applied"
@@ -64,7 +64,7 @@ enum ApplicationSourceType: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var displayName: String {
-        let zh = Locale.current.language.languageCode?.identifier.hasPrefix("zh") == true
+        let zh = LanguageManager.shared.actualLanguage == .chinese
         switch self {
         case .manual: return zh ? "手动添加" : "Manual"
         case .companyWebsite: return zh ? "公司官网" : "Company Website"
@@ -93,7 +93,7 @@ enum ApplicationEventType: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var displayName: String {
-        let zh = Locale.current.language.languageCode?.identifier.hasPrefix("zh") == true
+        let zh = LanguageManager.shared.actualLanguage == .chinese
         switch self {
         case .saved: return zh ? "意向记录" : "Saved"
         case .applied: return zh ? "投递确认" : "Application received"
@@ -202,6 +202,14 @@ struct NextAction: Identifiable, Codable, Equatable {
 
 enum ApplicationEventReducer {
     static func projectedStage(events: [ApplicationEvent], fallback: ApplicationStage) -> ApplicationStage {
+        activeEvents(events)
+            .filter { $0.stageEffectiveAt != nil }
+            .sorted(by: projectionOrder)
+            .last
+            .flatMap { $0.stage ?? $0.eventType.projectedStage } ?? fallback
+    }
+
+    static func activeEvents(_ events: [ApplicationEvent]) -> [ApplicationEvent] {
         let ordered = events.sorted(by: eventOrder)
         var known = Set<UUID>()
         var active: [UUID: ApplicationEvent] = [:]
@@ -229,11 +237,7 @@ enum ApplicationEventReducer {
             active[event.id] = event
         }
 
-        return active.values
-            .filter { $0.stageEffectiveAt != nil }
-            .sorted(by: projectionOrder)
-            .last
-            .flatMap { $0.stage ?? $0.eventType.projectedStage } ?? fallback
+        return Array(active.values)
     }
 
     private static func eventOrder(_ lhs: ApplicationEvent, _ rhs: ApplicationEvent) -> Bool {

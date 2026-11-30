@@ -1,499 +1,291 @@
-//
-//  AnalyticsViewNew.swift
-//  JobPal
-//
-//  数据分析页面 - 重构版
-//
-
 import SwiftUI
 
 struct AnalyticsViewNew: View {
-    @EnvironmentObject var dataManager: DataManager
-    @State private var showAddJobView = false
-    @State private var showInterviewStats = false
-    @State private var selectedJobForInterview: Job? = nil
-    @State private var showJobDetail = false
+    @EnvironmentObject private var dataManager: DataManager
     @Binding var selectedTab: Int
-    
-    // 计算统计数据
-    private var jobStat: JobStat {
-        calculateJobStat()
-    }
-    
-    // 获取即将到来的面试（未来最近的一场）
-    private var upcomingInterview: Interview? {
-        let now = Date()
-        let archivedJobIds = Set(dataManager.jobs.filter { $0.isArchived }.map { $0.id })
-        return dataManager.interviews
-            .filter { !archivedJobIds.contains($0.jobId) && $0.date > now && $0.status == .scheduled }
-            .sorted { $0.date < $1.date }
-            .first
-    }
-    
-    // 获取即将到来面试对应的职位
-    private var upcomingInterviewJob: Job? {
-        guard let interview = upcomingInterview else { return nil }
-        return dataManager.jobs.first { $0.id == interview.jobId }
-    }
-    
-    var body: some View {
-        if dataManager.currentMode == .publicTrack {
-            PublicTrackAnalyticsView()
-                .environmentObject(dataManager)
-        } else {
-        ZStack {
-            Color.background
-                .ignoresSafeArea(.all, edges: .bottom)
-            
-            ScrollView {
-                VStack(spacing: 16) {
-                    // 标题
-                    HStack {
-                        Text("analytics.page.title".localized)
-                            .font(.system(size: 22, weight: .bold))
-                            .foregroundColor(Color.primaryText)
-                        
-                        Spacer()
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    
-                    if jobStat.hasData {
-                        // 模块1：求职总览 Dashboard（方案A改版）
-                        DashboardOverviewView(
-                            stat: jobStat,
-                            upcomingInterview: upcomingInterview,
-                            upcomingJob: upcomingInterviewJob,
-                            onInterviewTap: {
-                                if let job = upcomingInterviewJob {
-                                    selectedJobForInterview = job
-                                    showJobDetail = true
-                                }
-                            }
-                        )
-                        .padding(.horizontal, 16)
-                        
-                        // 模块2：面试统计入口
-                        InterviewStatsEntryCard(showInterviewStats: $showInterviewStats)
-                            .padding(.horizontal, 16)
-                        
-                        // 模块3：求职漏斗
-                        ApplicationFunnelView(stat: jobStat)
-                            .padding(.horizontal, 16)
+    @State private var addingJob = false
+    @State private var period = 7
+    @State private var showingCalendar = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var snapshot: LocalAnalyticsSnapshot { LocalAnalyticsSnapshot(jobs: dataManager.jobs, interviews: dataManager.interviews) }
 
-                        if TrackerFeatureFlags.releaseCAdvancedOrganization && dataManager.isSubscriptionActive {
-                            AdvancedConversionDimensionsView(jobs: dataManager.jobs, resumes: dataManager.resumes)
-                                .padding(.horizontal, 16)
-                        }
-                        
-                        // 模块4：趋势图
-                        TrendChartView(stat: jobStat)
-                            .padding(.horizontal, 16)
-                        
-                        // 模块5：求职洞察
-                        InsightsView(stat: jobStat)
-                            .padding(.horizontal, 16)
-                        
-                        // 模块6：下一步行动建议
-                        NextStepsView(
-                            stat: jobStat,
-                            showAddJobView: $showAddJobView,
-                            selectedTab: $selectedTab
-                        )
-                        .padding(.horizontal, 16)
-                    } else {
-                        // 空状态
-                        EmptyAnalyticsView(showAddJobView: $showAddJobView)
-                            .padding(.horizontal, 16)
-                    }
-                    
-                    // 底部间距
-                    Spacer(minLength: 120)
+    var body: some View {
+        Group {
+            if TrackerFeatureFlags.publicTrack && dataManager.currentMode == .publicTrack {
+                PublicTrackAnalyticsView()
+            } else if snapshot.jobs.isEmpty || !dataManager.localReadErrors.isEmpty {
+                VStack(spacing: 0) {
+                    TrackerHeader(title: "review.title".localized) {}
+                        .padding(.horizontal, TrackerLayout.inset)
+                    localStatistics
                 }
-                .padding(.top, 8)
-            }
-        }
-        .sheet(isPresented: $showAddJobView) {
-            NavigationView {
-                AddJobView()
-                    .environmentObject(dataManager)
-            }
-        }
-        .sheet(isPresented: $showInterviewStats) {
-            NavigationView {
-                InterviewStatsView()
-                    .environmentObject(dataManager)
-            }
-        }
-        .refreshOnLanguageChange()
-        .sheet(isPresented: $showJobDetail) {
-            if let job = selectedJobForInterview {
-                NavigationView {
-                    JobDetailView(job: job)
-                        .environmentObject(dataManager)
-                }
-            }
-        }
-        }
-    }
-    
-    // MARK: - 计算统计数据
-    private func calculateJobStat() -> JobStat {
-        // 过滤已归档的职位，归档数据不参与统计
-        let jobs = dataManager.jobs.filter { !$0.isArchived }
-        // 过滤已归档职位的面试记录
-        let archivedJobIds = Set(dataManager.jobs.filter { $0.isArchived }.map { $0.id })
-        let interviews = dataManager.interviews.filter { !archivedJobIds.contains($0.jobId) }
-        
-        // 漏斗统计 - 累计逻辑
-        // 愿望清单：仅 wishlist 状态
-        let wishlistCount = jobs.filter { $0.status == .wishlist }.count
-        
-        // 已申请：所有非 wishlist 的职位（已经提交申请的）
-        let appliedJobs = jobs.filter { $0.status != .wishlist }
-        let appliedCount = appliedJobs.count
-        
-        // 已回复/有反馈：有面试记录的职位，或状态为 interviewing/offer/rejected
-        let repliedJobs = appliedJobs.filter { job in
-            let hasInterview = interviews.contains { $0.jobId == job.id }
-            return hasInterview || job.status == .interviewing || job.status == .offer || job.status == .rejected
-        }
-        let repliedCount = repliedJobs.count
-        
-        // 面试中：当前状态为 interviewing 的职位
-        let interviewingCount = jobs.filter { $0.status == .interviewing }.count
-        
-        // 已录用：状态为 offer 的职位
-        let offerCount = jobs.filter { $0.status == .offer }.count
-        
-        // 已中止
-        let rejectedCount = jobs.filter { $0.status == .rejected }.count
-        
-        // 已中止但有面试记录的职位数量
-        let interviewedRejectedCount = jobs.filter { job in
-            job.status == .rejected && interviews.contains { $0.jobId == job.id }
-        }.count
-        
-        // 面试次数（用于评分计算）
-        let interviewCount = interviews.count
-        
-        // 计算最近7天的数据
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        
-        var weeklyApplied: [DailyStat] = []
-        var weeklyInterviews: [DailyStat] = []
-        
-        for dayOffset in (0..<7).reversed() {
-            guard let date = calendar.date(byAdding: .day, value: -dayOffset, to: today) else { continue }
-            let nextDate = calendar.date(byAdding: .day, value: 1, to: date) ?? date
-            
-            // 当天申请数
-            let applyCount = jobs.filter { job in
-                guard let appDate = job.applicationDate else { return false }
-                return appDate >= date && appDate < nextDate
-            }.count
-            
-            // 当天面试数
-            let interviewDayCount = interviews.filter { interview in
-                let interviewDate = calendar.startOfDay(for: interview.date)
-                return interviewDate == date
-            }.count
-            
-            weeklyApplied.append(DailyStat(date: date, applyCount: applyCount, interviewCount: 0))
-            weeklyInterviews.append(DailyStat(date: date, applyCount: 0, interviewCount: interviewDayCount))
-        }
-        
-        // 计算上周数据
-        var lastWeekAppliedCount = 0
-        var lastWeekInterviewCount = 0
-        
-        for dayOffset in 7..<14 {
-            guard let date = calendar.date(byAdding: .day, value: -dayOffset, to: today) else { continue }
-            let nextDate = calendar.date(byAdding: .day, value: 1, to: date) ?? date
-            
-            lastWeekAppliedCount += jobs.filter { job in
-                guard let appDate = job.applicationDate else { return false }
-                return appDate >= date && appDate < nextDate
-            }.count
-            
-            lastWeekInterviewCount += interviews.filter { interview in
-                let interviewDate = calendar.startOfDay(for: interview.date)
-                return interviewDate == date
-            }.count
-        }
-        
-        // 计算面试轮次统计
-        let interviewRoundStats = calculateInterviewRoundStats(jobs: jobs, interviews: interviews)
-        
-        // ========== 新增：计算活跃度评分相关数据 ==========
-        
-        // 30天前的日期
-        guard let thirtyDaysAgo = calendar.date(byAdding: .day, value: -30, to: today) else {
-            return createJobStat(
-                wishlistCount: wishlistCount, appliedCount: appliedCount, repliedCount: repliedCount,
-                interviewingCount: interviewingCount, interviewCount: interviewCount, offerCount: offerCount,
-                rejectedCount: rejectedCount, interviewedRejectedCount: interviewedRejectedCount,
-                weeklyApplied: weeklyApplied, weeklyInterviews: weeklyInterviews,
-                interviewRoundStats: interviewRoundStats, lastWeekAppliedCount: lastWeekAppliedCount,
-                lastWeekInterviewCount: lastWeekInterviewCount
-            )
-        }
-        
-        // 30天内新增投递数
-        let last30DaysAppliedCount = jobs.filter { job in
-            guard let appDate = job.applicationDate else { return false }
-            return appDate >= thirtyDaysAgo
-        }.count
-        
-        // 30天内收到回复数（有面试记录或状态变更的职位）
-        let last30DaysRepliedCount = jobs.filter { job in
-            guard let appDate = job.applicationDate, appDate >= thirtyDaysAgo else { return false }
-            let hasInterview = interviews.contains { $0.jobId == job.id }
-            return hasInterview || job.status == .interviewing || job.status == .offer || job.status == .rejected
-        }.count
-        
-        // 30天内完成的面试数
-        let last30DaysCompletedInterviewCount = interviews.filter { interview in
-            interview.date >= thirtyDaysAgo && interview.status == .completed
-        }.count
-        
-        // 30天内新增Offer数
-        let last30DaysOfferCount = jobs.filter { job in
-            job.status == .offer && (job.statusUpdatedAt ?? job.createdAt) >= thirtyDaysAgo
-        }.count
-        
-        // 本周完成的面试数
-        guard let sevenDaysAgo = calendar.date(byAdding: .day, value: -7, to: today) else {
-            return createJobStat(
-                wishlistCount: wishlistCount, appliedCount: appliedCount, repliedCount: repliedCount,
-                interviewingCount: interviewingCount, interviewCount: interviewCount, offerCount: offerCount,
-                rejectedCount: rejectedCount, interviewedRejectedCount: interviewedRejectedCount,
-                weeklyApplied: weeklyApplied, weeklyInterviews: weeklyInterviews,
-                interviewRoundStats: interviewRoundStats, lastWeekAppliedCount: lastWeekAppliedCount,
-                lastWeekInterviewCount: lastWeekInterviewCount
-            )
-        }
-        
-        let thisWeekCompletedInterviews = interviews.filter { interview in
-            interview.date >= sevenDaysAgo && interview.status == .completed
-        }.count
-        
-        // 检查是否有连续投递（连续3天以上有投递）
-        var consecutiveDays = 0
-        var maxConsecutiveDays = 0
-        for i in 0..<7 {
-            guard let date = calendar.date(byAdding: .day, value: -i, to: today) else { continue }
-            let nextDate = calendar.date(byAdding: .day, value: 1, to: date) ?? date
-            
-            let hasApply = jobs.contains { job in
-                guard let appDate = job.applicationDate else { return false }
-                return appDate >= date && appDate < nextDate
-            }
-            
-            if hasApply {
-                consecutiveDays += 1
-                maxConsecutiveDays = max(maxConsecutiveDays, consecutiveDays)
+            } else if snapshot.interviews.isEmpty && snapshot.jobs.allSatisfy({ $0.detailedStage == .saved }) {
+                savedOnly
             } else {
-                consecutiveDays = 0
+                review
             }
         }
-        let hasConsecutiveApplies = maxConsecutiveDays >= 3
-        
-        // 检查是否一周无操作
-        let thisWeekApplyCount = weeklyApplied.reduce(0) { $0 + $1.applyCount }
-        let thisWeekInterviewCount = weeklyInterviews.reduce(0) { $0 + $1.interviewCount }
-        let isInactiveForWeek = thisWeekApplyCount == 0 && thisWeekInterviewCount == 0
-        
-        // 创建包含活跃度数据的JobStat
-        var stat = JobStat(
-            wishlistCount: wishlistCount,
-            appliedCount: appliedCount,
-            repliedCount: repliedCount,
-            interviewingCount: interviewingCount,
-            interviewCount: interviewCount,
-            offerCount: offerCount,
-            rejectedCount: rejectedCount,
-            interviewedRejectedCount: interviewedRejectedCount,
-            weeklyApplied: weeklyApplied,
-            weeklyInterviews: weeklyInterviews,
-            interviewRoundStats: interviewRoundStats,
-            lastWeekAppliedCount: lastWeekAppliedCount,
-            lastWeekInterviewCount: lastWeekInterviewCount,
-            lastWeekOfferCount: 0
-        )
-        
-        // 设置活跃度评分相关数据
-        stat.last30DaysAppliedCount = last30DaysAppliedCount
-        stat.last30DaysRepliedCount = last30DaysRepliedCount
-        stat.last30DaysCompletedInterviewCount = last30DaysCompletedInterviewCount
-        stat.last30DaysOfferCount = last30DaysOfferCount
-        stat.thisWeekCompletedInterviews = thisWeekCompletedInterviews
-        stat.hasConsecutiveApplies = hasConsecutiveApplies
-        stat.isInactiveForWeek = isInactiveForWeek
-        
-        // 计算完成面试的职位数（用于漏斗）
-        // 统计有至少一个已完成面试记录的职位数
-        let completedInterviewJobIds = Set(interviews.filter { $0.status == .completed }.map { $0.jobId })
-        stat.funnelCompletedInterviewTotal = completedInterviewJobIds.count
-        
-        return stat
     }
-    
-    // 辅助函数：创建基础JobStat
-    private func createJobStat(
-        wishlistCount: Int, appliedCount: Int, repliedCount: Int,
-        interviewingCount: Int, interviewCount: Int, offerCount: Int,
-        rejectedCount: Int, interviewedRejectedCount: Int,
-        weeklyApplied: [DailyStat], weeklyInterviews: [DailyStat],
-        interviewRoundStats: [InterviewRoundStat], lastWeekAppliedCount: Int,
-        lastWeekInterviewCount: Int
-    ) -> JobStat {
-        return JobStat(
-            wishlistCount: wishlistCount,
-            appliedCount: appliedCount,
-            repliedCount: repliedCount,
-            interviewingCount: interviewingCount,
-            interviewCount: interviewCount,
-            offerCount: offerCount,
-            rejectedCount: rejectedCount,
-            interviewedRejectedCount: interviewedRejectedCount,
-            weeklyApplied: weeklyApplied,
-            weeklyInterviews: weeklyInterviews,
-            interviewRoundStats: interviewRoundStats,
-            lastWeekAppliedCount: lastWeekAppliedCount,
-            lastWeekInterviewCount: lastWeekInterviewCount,
-            lastWeekOfferCount: 0
-        )
+
+    private var savedOnly: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                TrackerHeader(title: "review.title".localized) {}
+                JoJoIllustration(pose: .rest, size: 126)
+                Text("review.saved.only".localized).font(.title3.bold()).foregroundStyle(TrackerLayout.ink)
+                Text(String(format: "review.saved.only.detail".localized, snapshot.jobs.count))
+                    .font(.subheadline).foregroundStyle(TrackerLayout.label)
+                TrackerFormAction(title: "review.saved.only.action".localized) { selectedTab = 0 }
+                NavigationLink("review.more".localized) { localStatistics }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("tracker.analytics.more")
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, TrackerLayout.inset)
+            .padding(.bottom, 16)
+        }
+        .background(TrackerLayout.canvas)
     }
-    
-    // 计算面试轮次统计
-    private func calculateInterviewRoundStats(jobs: [Job], interviews: [Interview]) -> [InterviewRoundStat] {
-        // 按职位分组面试记录
-        let interviewsByJob = Dictionary(grouping: interviews) { $0.jobId }
-        
-        // 计算每个职位的最大面试轮次
-        var roundCounts: [Int: Int] = [:] // round -> count
-        
-        for (_, jobInterviews) in interviewsByJob {
-            // 按日期排序，确定轮次
-            let sortedInterviews = jobInterviews.sorted { $0.date < $1.date }
-            let maxRound = sortedInterviews.count
-            
-            // 该职位达到了第 maxRound 轮，意味着它经历了 1, 2, ..., maxRound 轮
-            for round in 1...maxRound {
-                roundCounts[round, default: 0] += 1
+
+    private var review: some View {
+        let data = snapshot
+        let next = data.interviews.filter {
+            ($0.status == .scheduled || $0.status == .rescheduled) && ($0.scheduledStart ?? $0.date) >= Date()
+        }.min { ($0.date, $0.startTime) < ($1.date, $1.startTime) }
+        let followUps = data.jobs.filter { job in
+            job.detailedStage == .applied && (job.applicationDate.map {
+                (data.calendar.dateComponents([.day], from: data.calendar.startOfDay(for: $0), to: data.today).day ?? 0) >= 5
+            } ?? false) && !job.applicationEvents.contains(where: { $0.sourceType == .confirmedMail })
+            && !data.interviews.contains(where: { $0.jobId == job.id })
+        }.sorted { ($0.applicationDate ?? .distantFuture) < ($1.applicationDate ?? .distantFuture) }
+        let report = LocalJobReview(snapshot: data, allInterviews: dataManager.interviews, days: period)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                TrackerHeader(title: "review.title".localized) {
+                    TrackerIconButton(symbol: "calendar", title: "review.calendar".localized) { showingCalendar = true }
+                }
+                JobSearchSections(options: [7, 30], selection: $period, title: { "review.days.\($0)".localized },
+                                  identifierPrefix: "tracker.analytics.period")
+
+                recentMetrics(report)
+                TrackerSectionHeading(title: "tracker.design.analytics.trend".localized) {}
+                    .padding(.top, 10)
+                TrackerReviewTrend(review: report)
+
+                TrackerSectionHeading(title: "tracker.design.analytics.analysis".localized) {}
+                    .padding(.top, 10)
+                VStack(spacing: 0) {
+                    NavigationLink {
+                        TrackerConversionReport(review: report, resumes: dataManager.resumes)
+                    } label: {
+                        TrackerRow(title: "tracker.design.analytics.conversion".localized, symbol: "chart.bar",
+                                   subtitle: "tracker.design.analytics.conversion.subtitle".localized)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("tracker.analytics.conversion")
+                    NavigationLink {
+                        TrackerDimensionReport(review: report, resumes: dataManager.resumes)
+                    } label: {
+                        TrackerRow(title: "tracker.design.analytics.dimensions".localized, symbol: "chart.pie",
+                                   subtitle: "tracker.design.analytics.dimensions.subtitle".localized, showsDivider: false)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("tracker.analytics.dimensions")
+                }
+                .padding(.horizontal, 11)
+                .modifier(TrackerPaper())
+
+                TrackerSectionHeading(title: "review.up.next".localized) {}
+                    .padding(.top, 10)
+                if let next {
+                    NavigationLink {
+                        if let job = data.jobs.first(where: { $0.id == next.jobId }) { JobDetailView(job: job) }
+                        else { InterviewDetailView(interview: next) }
+                    } label: {
+                        JobSearchAppointment(date: next.date, title: next.typeDisplayName,
+                                             subtitle: [next.companyName, next.location].filter { !$0.isEmpty }.joined(separator: " · "),
+                                             time: next.startTime)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text("review.no.interview".localized).foregroundStyle(Color.secondaryText).font(.subheadline)
+                }
+                TrackerSectionHeading(title: "review.follow.up".localized) {}
+                    .padding(.top, 14)
+                if followUps.isEmpty {
+                    Text("review.no.follow.up".localized).foregroundStyle(Color.secondaryText).font(.subheadline)
+                }
+                ForEach(followUps.prefix(3)) { job in
+                    NavigationLink { JobDetailView(job: job) } label: {
+                        let age = job.applicationDate.map {
+                            data.calendar.dateComponents([.day], from: data.calendar.startOfDay(for: $0), to: data.today).day ?? 0
+                        } ?? 0
+                        TrackerRow(title: job.companyName, symbol: "clock", subtitle: "review.waiting".localized,
+                                   value: String(format: "review.applied.age".localized, age))
+                    }
+                    .buttonStyle(.plain)
+                }
+                NavigationLink("interview.stats.title".localized) { InterviewStatsView() }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("tracker.analytics.interviewStats")
+                NavigationLink("review.more".localized) { localStatistics }
+                    .frame(minHeight: 44, alignment: .leading)
+                    .accessibilityIdentifier("tracker.analytics.more")
+            }
+            .padding(.horizontal, TrackerLayout.inset)
+            .padding(.bottom, 16)
+        }
+        .background(TrackerLayout.canvas)
+        .navigationTitle("review.title".localized)
+        .fullScreenCover(isPresented: $showingCalendar) { CalendarView().environmentObject(dataManager) }
+    }
+
+    private func recentMetrics(_ report: LocalJobReview) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 9))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        return VStack(alignment: .leading, spacing: 10) {
+            layout {
+                Text("review.recent".localized).font(.subheadline.bold())
+                Spacer(minLength: 4)
+                Text(trackerDateRange(report.range, review: report)).font(.caption).foregroundStyle(Color(hex: "DCECFF"))
+            }
+            layout {
+                ForEach([LocalJobReview.Metric.applied, .reply, .interview]) { metric in
+                    let records = report.activity(metric)
+                    NavigationLink {
+                        TrackerActivityRecords(title: metric.recordsTitle, summary: trackerDateRange(report.range, review: report),
+                                               activities: records, showsInterviews: metric == .interview,
+                                               canceledInterviews: report.canceledInterviews(in: report.range))
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(records.count.formatted()).font(.system(size: typeSize.isAccessibilitySize ? 30 : 40, weight: .bold)).monospacedDigit()
+                            Text(metric == .reply ? "review.responded".localized : metric.title)
+                                .font(.caption).foregroundStyle(Color(hex: "DCECFF"))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("tracker.analytics.metric.\(metric.rawValue)")
+                }
             }
         }
-        
-        // 转换为数组并排序
-        let stats = roundCounts.map { InterviewRoundStat(round: $0.key, count: $0.value) }
-            .sorted { $0.round < $1.round }
-        
-        return stats
+        .foregroundStyle(.white)
+        .padding(15)
+        .background {
+            RoundedRectangle(cornerRadius: 24)
+                .fill(LinearGradient(colors: [Color(hex: "101F46"), Color(hex: "164E99")],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+        }
+    }
+
+    private var localStatistics: some View {
+        List {
+            if !dataManager.localReadErrors.isEmpty {
+                Section {
+                    Label("jojo.analytics.unreadable".localized, systemImage: "exclamationmark.triangle")
+                    NavigationLink("jojo.profile.backup".localized) { DataImportExportView() }
+                }
+            } else if snapshot.jobs.isEmpty {
+                Section {
+                    VStack(spacing: 12) {
+                        JoJoIllustration(pose: .thinking, size: 120)
+                        Text("analytics.empty.title".localized).font(.headline)
+                        Text("analytics.empty.subtitle".localized).font(.subheadline).foregroundStyle(Color.secondaryText)
+                        Button("jojo.add.record".localized) { addingJob = true }
+                            .buttonStyle(.borderedProminent).accessibilityIdentifier("tracker.analytics.empty.add")
+                    }
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 24)
+                }
+            } else {
+                Section {
+                    recordLink("jojo.analytics.all".localized, filter: .all, id: "all")
+                    recordLink("jojo.analytics.with.interview".localized, filter: .withInterview, id: "withInterview")
+                    recordLink("jojo.analytics.completed".localized, filter: .completedInterview, id: "completed")
+                    LabeledContent("jojo.analytics.interview.records".localized, value: "\(snapshot.interviews.count)")
+                        .monospacedDigit()
+                } header: { Text("jojo.analytics.overview".localized) } footer: {
+                    Text("jojo.analytics.scope".localized)
+                }
+                Section {
+                    ForEach(ApplicationStage.allCases) { stage in
+                        recordLink(stage.displayName, filter: .stage(stage), id: stage.rawValue)
+                    }
+                } header: { Text("jojo.analytics.stages".localized) } footer: { Text("jojo.analytics.stages.help".localized) }
+                Section {
+                    ForEach(snapshot.days, id: \.self) { day in
+                        NavigationLink {
+                            LocalAnalyticsRecordList(title: dateLabel(day), filter: .appliedDay(day))
+                        } label: {
+                            LabeledContent(dateLabel(day), value: "\(snapshot.records(.appliedDay(day)).count)")
+                                .monospacedDigit()
+                        }
+                        .accessibilityIdentifier("tracker.analytics.appliedDay.\(snapshot.days.firstIndex(of: day) ?? 0)")
+                    }
+                } header: { Text("jojo.analytics.recent.applications".localized) } footer: { Text("jojo.analytics.dates.help".localized) }
+                Section {
+                    ForEach(snapshot.days, id: \.self) { day in
+                        NavigationLink {
+                            LocalAnalyticsRecordList(title: dateLabel(day), filter: .interviewDay(day))
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(dateLabel(day))
+                                Text(String(format: "jojo.analytics.interview.day".localized, snapshot.interviewCount(on: day), snapshot.records(.interviewDay(day)).count))
+                                    .font(.subheadline).foregroundStyle(Color.secondaryText).monospacedDigit()
+                            }
+                        }
+                        .accessibilityIdentifier("tracker.analytics.interviewDay.\(snapshot.days.firstIndex(of: day) ?? 0)")
+                    }
+                } header: { Text("jojo.analytics.recent.interviews".localized) } footer: { Text("jojo.analytics.interviews.help".localized) }
+                if TrackerFeatureFlags.releaseCAdvancedOrganization && dataManager.isSubscriptionActive {
+                    Section { AdvancedConversionDimensionsView(jobs: snapshot.jobs, resumes: dataManager.resumes) }
+                }
+                Section {
+                    NavigationLink("interview.stats.title".localized) { InterviewStatsView() }
+                        .accessibilityIdentifier("tracker.analytics.interviewStats")
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden).background(Color.background)
+        .navigationTitle("analytics.page.title".localized)
+        .sheet(isPresented: $addingJob) { NavigationStack { AddJobView().environmentObject(dataManager) } }
+    }
+
+    private func dateLabel(_ day: Date) -> String {
+        day.formatted(.dateTime.month(.abbreviated).day().locale(Locale(identifier: LanguageManager.shared.actualLanguage.rawValue)))
+    }
+
+    private func recordLink(_ title: String, filter: LocalAnalyticsSnapshot.Filter, id: String) -> some View {
+        NavigationLink { LocalAnalyticsRecordList(title: title, filter: filter) } label: {
+            LabeledContent(title, value: "\(snapshot.records(filter).count)").monospacedDigit()
+        }
+        .accessibilityIdentifier("tracker.analytics.records.\(id)")
     }
 }
 
-// MARK: - 空状态视图
-struct EmptyAnalyticsView: View {
-    @Binding var showAddJobView: Bool
-    
+private struct LocalAnalyticsRecordList: View {
+    @EnvironmentObject private var dataManager: DataManager
+    let title: String
+    let filter: LocalAnalyticsSnapshot.Filter
+    private var records: [Job] { LocalAnalyticsSnapshot(jobs: dataManager.jobs, interviews: dataManager.interviews).records(filter) }
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            
-            // 图标
-            ZStack {
-                Circle()
-                    .fill(Color(hex: "007AFF").opacity(0.1))
-                    .frame(width: 100, height: 100)
-                
-                Image(systemName: "chart.bar.doc.horizontal")
-                    .font(.system(size: 40))
-                    .foregroundColor(Color(hex: "007AFF"))
-            }
-            
-            // 文字
-            VStack(spacing: 8) {
-                Text("analytics.empty.title".localized)
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundColor(Color.primaryText)
-                
-                Text("analytics.empty.subtitle".localized)
-                    .font(.system(size: 14))
-                    .foregroundColor(Color.secondaryText)
-                    .multilineTextAlignment(.center)
-            }
-            
-            // 按钮
-            Button(action: {
-                showAddJobView = true
-            }) {
-                HStack {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 16))
-                    
-                    Text("analytics.empty.add.job".localized)
-                        .font(.system(size: 16, weight: .medium))
+        List {
+            if records.isEmpty { Text("jojo.analytics.no.records".localized).foregroundStyle(Color.secondaryText).accessibilityIdentifier("tracker.analytics.records.empty") }
+            ForEach(records) { job in
+                NavigationLink { JobDetailView(job: job) } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(job.companyName).font(.headline)
+                        Text(job.position).font(.body)
+                        Text(job.detailedStage.displayName).font(.subheadline).foregroundStyle(Color.secondaryText)
+                    }.padding(.vertical, 4)
                 }
-                .foregroundColor(.white)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
-                .background(Color(hex: "007AFF"))
-                .cornerRadius(12)
+                .accessibilityIdentifier("tracker.analytics.job.\(job.id)")
             }
-            
-            Spacer()
         }
-        .frame(minHeight: 400)
-    }
-}
-
-// MARK: - 面试统计入口卡片
-
-struct InterviewStatsEntryCard: View {
-    @Binding var showInterviewStats: Bool
-    
-    var body: some View {
-        Button(action: {
-            showInterviewStats = true
-        }) {
-            HStack(spacing: 16) {
-                // 图标
-                ZStack {
-                    Circle()
-                        .fill(Color(hex: "007AFF").opacity(0.15))
-                        .frame(width: 50, height: 50)
-                    
-                    Image(systemName: "chart.bar.xaxis")
-                        .font(.system(size: 22))
-                        .foregroundColor(Color(hex: "007AFF"))
-                }
-                
-                // 文字内容
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("interview.stats.entry.title".localized)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(Color.primaryText)
-                    
-                    Text("interview.stats.entry.subtitle".localized)
-                        .font(.system(size: 13))
-                        .foregroundColor(Color.secondaryText)
-                        .lineLimit(2)
-                }
-                
-                Spacer()
-                
-                // 箭头
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Color.tertiaryText)
-            }
-            .padding(16)
-            .background(Color.secondaryBackground)
-            .cornerRadius(16)
-            .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
-        }
-        .buttonStyle(PlainButtonStyle())
+        .scrollContentBackground(.hidden).background(Color.background)
+        .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     }
 }

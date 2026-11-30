@@ -106,7 +106,7 @@ class NavigationCoordinator: ObservableObject {
     static let mailTab = 5
 
     static func migratedTab(_ value: Int) -> Int {
-        if value == mailTab, TrackerFeatureFlags.emailConnections { return value }
+        if value == mailTab, TrackerFeatureFlags.localMailImport { return value }
         return [0, 3, 4].contains(value) ? value : 0
     }
     

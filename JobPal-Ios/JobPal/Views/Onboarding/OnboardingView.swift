@@ -7,6 +7,184 @@
 
 import SwiftUI
 
+struct TrackerFirstUseView: View {
+    let skip: () -> Void
+    let addJob: () -> Void
+    var sample: (() -> Void)?
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .largeTitle) private var headlineSize = 42.0
+
+    var body: some View {
+        GeometryReader { geometry in
+            let inset: CGFloat = geometry.size.width < 390 ? TrackerLayout.inset : 24
+            let contentWidth = min(520, geometry.size.width)
+            let artworkWidth = max(0, contentWidth - inset * 2)
+            let artworkHeight = min(320, geometry.size.height * 0.40, artworkWidth * 0.82)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    Spacer(minLength: 20)
+                    JoJoWelcomeArtwork()
+                        .frame(height: dynamicTypeSize.isAccessibilitySize ? min(artworkHeight, 176) : artworkHeight)
+                    introduction
+                        .padding(.top, 24)
+                    Spacer(minLength: 28)
+                    actions
+                }
+                .padding(.horizontal, inset)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
+                .frame(maxWidth: contentWidth)
+                .frame(minHeight: geometry.size.height)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .background(TrackerLayout.canvas.ignoresSafeArea())
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            TrackerBrandMark(size: 32)
+            Text(verbatim: "JobPal")
+                .font(.headline.weight(.bold))
+                .foregroundStyle(TrackerLayout.ink)
+            Spacer(minLength: 12)
+            Button(action: skip) {
+                Text("jojo.first.use.skip".localized)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(TrackerLayout.label)
+                    .multilineTextAlignment(.trailing)
+                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(TrackerPressStyle())
+            .accessibilityIdentifier("onboarding.skip")
+        }
+    }
+
+    private var introduction: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("jojo.first.use.heading".localized)
+                .font(.system(size: headlineSize, weight: .bold))
+                .tracking(-0.7)
+                .foregroundStyle(TrackerLayout.ink)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("tracker.screen.title")
+            Text("jojo.first.use.message".localized)
+                .font(.body)
+                .foregroundStyle(TrackerLayout.label)
+                .lineSpacing(4)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var actions: some View {
+        VStack(spacing: 4) {
+            Button(action: addJob) {
+                HStack(spacing: 12) {
+                    Text("jojo.first.use.add".localized)
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.forward")
+                        .font(.body.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(TrackerLayout.color("FFFFFF", dark: "101C33"))
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .frame(minHeight: 56)
+                .background(TrackerLayout.blue, in: RoundedRectangle(cornerRadius: 18))
+                .contentShape(RoundedRectangle(cornerRadius: 18))
+            }
+            .buttonStyle(TrackerPressStyle())
+            .accessibilityIdentifier("tracker.onboarding.add")
+
+            if let sample {
+                Button(action: sample) {
+                    Text("tracker.design.onboarding.sample".localized)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(TrackerLayout.blue)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(TrackerPressStyle())
+            }
+        }
+    }
+}
+
+private struct JoJoWelcomeArtwork: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hasArrived = false
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let height = geometry.size.height
+            let arrived = hasArrived || reduceMotion
+            let panel = RoundedRectangle(cornerRadius: 28)
+            let routeColor = TrackerLayout.color("78A5D8", dark: "698EBB")
+
+            ZStack {
+                panel.fill(
+                    LinearGradient(
+                        colors: [TrackerLayout.color("EAF5FF", dark: "233F60"), TrackerLayout.color("CFE4FF", dark: "172D4A")],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+                Circle()
+                    .fill(TrackerLayout.color("F3F9FF", dark: "2B4B70"))
+                    .frame(width: height * 0.76, height: height * 0.76)
+                    .position(x: width * 0.50, y: height * 0.49)
+
+                flightPath(in: geometry.size)
+                    .trim(from: 0, to: arrived ? 1 : 0.76)
+                    .stroke(routeColor, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 6]))
+
+                Circle()
+                    .fill(routeColor)
+                    .frame(width: 6, height: 6)
+                    .position(x: width * 0.14, y: height * 0.77)
+
+                Circle()
+                    .strokeBorder(routeColor, lineWidth: 1.5)
+                    .frame(width: 9, height: 9)
+                    .opacity(arrived ? 1 : 0)
+                    .position(x: width * 0.87, y: height * 0.29)
+
+                JoJoIllustration(pose: .welcome, size: min(width * 0.76, height * 1.11))
+                    .rotationEffect(.degrees(arrived ? 0 : -7))
+                    .offset(x: arrived ? 0 : -12, y: arrived ? 0 : 16)
+                    .position(x: width * 0.51, y: height * 0.50)
+            }
+            .clipShape(panel)
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+        .animation(reduceMotion ? nil : .timingCurve(0.18, 0.72, 0.28, 1, duration: 0.60), value: hasArrived)
+        .onAppear { hasArrived = true }
+    }
+
+    private func flightPath(in size: CGSize) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: size.width * 0.14, y: size.height * 0.77))
+            path.addCurve(
+                to: CGPoint(x: size.width * 0.87, y: size.height * 0.29),
+                control1: CGPoint(x: size.width * 0.25, y: size.height * 0.48),
+                control2: CGPoint(x: size.width * 0.68, y: size.height * 0.85)
+            )
+        }
+    }
+}
+
 // MARK: - 新的引导流程视图（用于 App 启动时的强制引导）
 struct OnboardingFlowView: View {
     @EnvironmentObject var dataManager: DataManager

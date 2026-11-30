@@ -22,6 +22,7 @@ struct MailSyncOutput {
 enum MailProviderSync {
     static func sync(_ connection: MailConnection) async throws -> MailSyncOutput {
         switch connection.provider {
+        case .local: throw MailConnectionErrorCode.configurationMissing
         case .gmail:
             return try await GmailSyncClient.sync(connection)
         case .microsoft:

@@ -36,7 +36,12 @@ struct LocalJobEditor {
         ] as CFDictionary) else { return nil }
         return UIImage(cgImage: image)
     }
-    func save(_ draft: LocalJobDraft, original: Job? = nil) throws -> Job {
+    struct StageRecord {
+        let date: Date
+        let note: String
+    }
+
+    func save(_ draft: LocalJobDraft, original: Job? = nil, stageRecord: StageRecord? = nil) throws -> Job {
         guard manager.localReadErrors.isEmpty else { throw LocalJobError.unreadableStore }
         let current = original.flatMap { manager.getJob(byId: $0.id) }
         if original != nil, current == nil { throw LocalJobError.missingRecord }
@@ -73,8 +78,10 @@ struct LocalJobEditor {
         }
         if current == nil || current?.detailedStage != stage || current?.customStageID != value.customStageID || current?.customWorkflowID != value.customWorkflowID {
             value.statusUpdatedAt = now
-            value.applicationEvents.append(ApplicationEvent(applicationID: value.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now,
-                sourceType: .manual, summary: custom?.name ?? stage.displayName, stage: stage))
+            let title = custom?.name ?? stage.displayName
+            let summary = stageRecord.flatMap { nonempty($0.note) }.map { title + " · " + $0 } ?? title
+            value.applicationEvents.append(ApplicationEvent(applicationID: value.id, eventType: .manualStageSet,
+                occurredAt: stageRecord?.date ?? now, stageEffectiveAt: now, sourceType: .manual, summary: summary, stage: stage))
         }
         var paths: [String] = [], created: [URL] = []
         do {

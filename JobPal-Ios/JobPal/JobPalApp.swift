@@ -23,6 +23,7 @@ struct JobPalApp: App {
             RootView()
                 .environmentObject(dataManager)
                 .environmentObject(languageManager)
+                .environment(\.locale, Locale(identifier: languageManager.actualLanguage.rawValue))
                 .environmentObject(themeManager)
                 .environmentObject(cloudKitSyncManager)
                 .preferredColorScheme(themeManager.preferredColorScheme)
@@ -31,6 +32,7 @@ struct JobPalApp: App {
                     cloudKitSyncManager.checkiCloudAvailability()
                     dataManager.reloadShareImports()
                     dataManager.revalidateNextActionNotifications()
+                    Task { await dataManager.storeKitManager?.updatePurchasedProducts() }
                     if TrackerFeatureFlags.emailConnections, !MailTrackingManager.shared.connections.isEmpty {
                         Task {
                             await MailTrackingManager.shared.syncAll(jobs: dataManager.jobs)
@@ -56,6 +58,7 @@ struct RootView: View {
     
     // 是否需要显示引导页
     @State private var needsOnboarding: Bool
+    @State private var addingFirstJob = false
     // 登录后是否显示加载测试数据的提示
     @State private var showSampleDataPrompt = false
     
@@ -69,19 +72,23 @@ struct RootView: View {
     var body: some View {
         Group {
             if needsOnboarding {
-                // 显示引导页
-                OnboardingFlowView(
-                    onComplete: {
-                        needsOnboarding = false
-                    }
-                )
-                .environmentObject(dataManager)
+                if TrackerFeatureFlags.publicTrack {
+                    OnboardingFlowView { needsOnboarding = false }
+                } else {
+                    TrackerFirstUseView(skip: finishTrackerOnboarding, addJob: {
+                        finishTrackerOnboarding()
+                        addingFirstJob = dataManager.localReadErrors.isEmpty && dataManager.canAddNewJob()
+                    }, sample: dataManager.localReadErrors.isEmpty && dataManager.jobs.isEmpty ? {
+                        finishTrackerOnboarding()
+                        showSampleDataPrompt = true
+                    } : nil)
+                }
             } else {
                 // 本地记录无需账号即可使用
                 MainTabView()
                     .alert("onboarding.sample.data.title".localized, isPresented: $showSampleDataPrompt) {
                         Button("onboarding.load.sample".localized) {
-                            dataManager.loadSampleData()
+                            if dataManager.localReadErrors.isEmpty && dataManager.jobs.isEmpty { dataManager.loadSampleData() }
                         }
                         Button("onboarding.start.fresh".localized, role: .cancel) { }
                     } message: {
@@ -89,9 +96,18 @@ struct RootView: View {
                     }
             }
         }
+        .sheet(isPresented: $addingFirstJob) {
+            NavigationView { AddJobView() }
+        }
         .onAppear {
             JobPalUITestConfiguration.bootstrapIfNeeded(dataManager: dataManager)
         }
+    }
+
+    private func finishTrackerOnboarding() {
+        UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
+        NavigationCoordinator.shared.selectedTab = 0
+        needsOnboarding = false
     }
 }
 
@@ -99,9 +115,13 @@ enum JobPalUITestConfiguration {
     private static var didBootstrap = false
 
     static var isEnabled: Bool {
+        #if DEBUG
         let processInfo = ProcessInfo.processInfo
         return processInfo.arguments.contains("-jobpal-ui-test-mode") ||
             processInfo.environment["JOBPAL_UI_TEST_MODE"] == "1"
+        #else
+        return false
+        #endif
     }
 
     static var isResumeFlowEnabled: Bool {

@@ -64,6 +64,9 @@ struct JoJoCompanionCard: View {
                 Text(actionTitle)
                     .foregroundStyle(Color.primaryButtonText)
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
                     .frame(minHeight: 44)
             }
             .buttonStyle(.borderedProminent)

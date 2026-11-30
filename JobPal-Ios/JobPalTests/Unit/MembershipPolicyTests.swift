@@ -4,12 +4,10 @@ import Testing
 
 struct MembershipPolicyTests {
 
-    @Test("免费版额度与后端会员策略保持一致")
-    func freeLimitConstantsMatchBackendPolicy() {
-        #expect(MembershipPolicy.freeActiveJobLimit == 20)
-        #expect(MembershipPolicy.freeInterviewLimitPerJob == 2)
+    @Test("离线免费版支持五个活跃职位和一份简历")
+    func freeLimits() {
+        #expect(MembershipPolicy.freeActiveJobLimit == 5)
         #expect(MembershipPolicy.freeResumeLimit == 1)
-        #expect(MembershipPolicy.freeMonthlyAICallLimit == 15)
     }
 
     @Test("归档职位不占免费版活跃职位额度")
@@ -21,20 +19,6 @@ struct MembershipPolicyTests {
 
         #expect(MembershipPolicy.activeJobCount(jobs) == MembershipPolicy.freeActiveJobLimit - 1)
         #expect(MembershipPolicy.canAddJob(jobs: jobs, isSubscriptionActive: false))
-    }
-
-    @Test("免费版面试额度按职位单独计算")
-    func freeInterviewLimitIsPerJob() {
-        let firstJobId = UUID()
-        let secondJobId = UUID()
-        let interviews = [
-            makeInterview(jobId: firstJobId),
-            makeInterview(jobId: firstJobId),
-            makeInterview(jobId: secondJobId)
-        ]
-
-        #expect(!MembershipPolicy.canAddInterview(interviews: interviews, forJobId: firstJobId, isSubscriptionActive: false))
-        #expect(MembershipPolicy.canAddInterview(interviews: interviews, forJobId: secondJobId, isSubscriptionActive: false))
     }
 
     @Test("Pro 状态解除职位和简历免费版限制")
@@ -52,18 +36,4 @@ struct MembershipPolicyTests {
         #expect(MembershipPolicy.canAddResume(resumes: resumes, isSubscriptionActive: true))
     }
 
-    private func makeInterview(jobId: UUID) -> Interview {
-        Interview(
-            jobId: jobId,
-            companyName: "Company",
-            jobTitle: "Role",
-            date: Date(),
-            startTime: "10:00",
-            endTime: "11:00",
-            location: "Remote",
-            type: .ability,
-            customTypeName: "",
-            notes: ""
-        )
-    }
 }

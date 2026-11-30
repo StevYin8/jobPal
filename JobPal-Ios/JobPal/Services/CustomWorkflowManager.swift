@@ -5,6 +5,7 @@ final class CustomWorkflowManager: ObservableObject {
     static let shared = CustomWorkflowManager()
 
     @Published private(set) var workflows: [CustomWorkflow] = []
+    @Published private(set) var localReadFailed = false
 
     private let defaults: UserDefaults
     private let storageKey = "jobpal.customWorkflows.v1"
@@ -15,13 +16,18 @@ final class CustomWorkflowManager: ObservableObject {
     }
 
     func reloadFromLocalStorage() {
-        if let data = defaults.data(forKey: storageKey),
-           let decoded = try? JSONDecoder().decode([CustomWorkflow].self, from: data) {
-            workflows = decoded
+        guard let data = defaults.data(forKey: storageKey) else {
+            workflows = []; localReadFailed = false; return
         }
+        do {
+            workflows = try JSONDecoder().decode([CustomWorkflow].self, from: data)
+            localReadFailed = false
+        } catch { localReadFailed = true }
     }
 
-    func save(_ workflow: CustomWorkflow) {
+    @discardableResult
+    func save(_ workflow: CustomWorkflow) -> Bool {
+        guard !localReadFailed else { return false }
         var normalized = workflow
         normalized.name = normalized.name.trimmingCharacters(in: .whitespacesAndNewlines)
         normalized.stages = normalized.stages.enumerated().map { index, stage in
@@ -32,19 +38,18 @@ final class CustomWorkflowManager: ObservableObject {
         }
         normalized.updatedAt = Date()
         guard !normalized.name.isEmpty, !normalized.stages.isEmpty,
-              normalized.stages.allSatisfy({ !$0.name.isEmpty }) else { return }
-
-        if let index = workflows.firstIndex(where: { $0.id == normalized.id }) {
-            workflows[index] = normalized
-        } else {
-            workflows.append(normalized)
-        }
-        persist()
+              Set(normalized.stages.map(\.id)).count == normalized.stages.count,
+              normalized.stages.allSatisfy({ !$0.name.isEmpty }) else { return false }
+        var updated = workflows
+        if let index = updated.firstIndex(where: { $0.id == normalized.id }) { updated[index] = normalized }
+        else { updated.append(normalized) }
+        return persist(updated)
     }
 
-    func delete(_ workflow: CustomWorkflow) {
-        workflows.removeAll { $0.id == workflow.id }
-        persist()
+    @discardableResult
+    func delete(_ workflow: CustomWorkflow) -> Bool {
+        guard !localReadFailed else { return false }
+        return persist(workflows.filter { $0.id != workflow.id })
     }
 
     func workflow(id: UUID?) -> CustomWorkflow? {
@@ -57,8 +62,10 @@ final class CustomWorkflowManager: ObservableObject {
         return workflow(id: workflowID)?.stages.first { $0.id == stageID }
     }
 
-    private func persist() {
-        guard let data = try? JSONEncoder().encode(workflows) else { return }
+    private func persist(_ updated: [CustomWorkflow]) -> Bool {
+        guard let data = try? JSONEncoder().encode(updated) else { return false }
         defaults.set(data, forKey: storageKey)
+        workflows = updated
+        return true
     }
 }

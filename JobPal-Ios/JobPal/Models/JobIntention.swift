@@ -109,6 +109,13 @@ struct SalaryRange: Codable, Equatable {
     ]
 }
 
+enum JobSearchAvailability: String, Codable, CaseIterable, Identifiable {
+    case looking, open, paused
+
+    var id: String { rawValue }
+    var title: String { "tracker.design.intention.availability.\(rawValue)".localized }
+}
+
 // 求职意向
 struct JobIntention: Identifiable, Codable, Equatable {
     var id: UUID
@@ -121,6 +128,7 @@ struct JobIntention: Identifiable, Codable, Equatable {
     var education: EducationLevel   // 学历要求
     var createdAt: Date
     var updatedAt: Date
+    var searchAvailability: JobSearchAvailability?
     
     // 兼容旧版本的 expectedSalary 字段
     var expectedSalary: String {

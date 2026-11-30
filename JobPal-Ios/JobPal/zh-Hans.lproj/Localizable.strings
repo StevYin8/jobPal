@@ -252,7 +252,7 @@
 "subscription.feature" = "功能对比";
 "subscription.free" = "免费版";
 "subscription.pro" = "Pro版";
-"subscription.job.limit" = "最多20个活跃职位";
+"subscription.job.limit" = "最多 5 个活跃职位";
 "subscription.job.unlimited" = "无限制";
 "subscription.interview.limit" = "每职位2个";
 "subscription.interview.unlimited" = "无限制";
@@ -319,7 +319,7 @@
 
 /* Upgrade Prompt */
 "upgrade.prompt.title" = "升级到Pro版";
-"upgrade.prompt.message.job" = "免费版最多保留20个活跃职位。归档部分职位或升级到Pro版即可继续添加。";
+"upgrade.prompt.message.job" = "免费版最多保留 5 个活跃职位。归档已结束的职位腾出名额，或买断 Pro 解锁不限数量。";
 "upgrade.prompt.message.interview" = "免费版每个职位最多添加2个面试记录。升级到Pro版即可无限制添加面试记录，并享受更多高级功能。";
 "upgrade.prompt.message.ai" = "免费版每月可使用15次基础AI对话。AI简历匹配分析、智能解析JD、智能解析面试通知等高级功能为Pro版专属。";
 "upgrade.prompt.message.data" = "所有用户都可以使用数据导入与导出。";
@@ -664,6 +664,8 @@
 "interview.stats.entry.subtitle" = "查看你在不同公司、岗位和轮次的面试表现";
 "interview.stats.entry.button" = "查看";
 "interview.stats.summary" = "面试概览";
+"jojo.analytics.interview.group" = "%d 场面试，%d 次通过";
+"jojo.analytics.interview.scope" = "统计未归档职位的未取消面试。通过率以已记录成功或失败的面试为分母；轮次按每个职位的面试时间排序。";
 "interview.stats.total" = "总面试";
 "interview.stats.passed" = "通过";
 "interview.stats.pass.rate" = "通过率";
@@ -1848,6 +1850,9 @@
 "mail.connections.connect" = "连接";
 "mail.imap.explanation" = "请先在邮箱官网开启 IMAP，并为 JobPal 单独生成客户端授权码。请勿输入邮箱主密码。";
 "mail.imap.email" = "完整邮箱地址";
+"mail.imap.authorization.title" = "邮箱授权";
+"mail.imap.server" = "IMAP 服务器";
+"mail.imap.verify.connect" = "验证并连接";
 "mail.imap.authorization.code" = "客户端授权码";
 "mail.imap.confirm.dedicated" = "我已为 JobPal 单独生成客户端授权码";
 "mail.imap.revocation.notice" = "授权码仍可读取邮箱内容。你可以随时在邮箱服务商后台撤销。";
@@ -1921,6 +1926,58 @@
 
 // JoJo 陪伴
 "jojo.home.title" = "我的求职";
+"review.tab.jobs" = "求职";
+"review.progress.wish" = "愿望";
+"review.jobs.search" = "搜索公司或岗位";
+"review.jobs.clear.filters" = "清除筛选";
+"review.jobs.saved" = "意向清单";
+"review.jobs.add" = "添加岗位";
+"review.jobs.add.record" = "添加记录";
+"review.applied.age" = "已投递 %d 天";
+"review.mail.reschedule.title" = "面试时间有变动";
+"review.progress.rejected" = "拒绝";
+"review.progress.records" = "求职记录";
+"review.progress.count" = "%d 个岗位";
+"review.calendar" = "查看日程";
+"review.calendar.title" = "日程";
+"review.calendar.week" = "本周安排";
+"review.calendar.unscheduled" = "待安排";
+"review.calendar.follow.up" = "跟进";
+"review.calendar.month" = "月历";
+"review.calendar.all" = "看整周";
+"review.calendar.empty" = "这段时间没有安排";
+"review.calendar.previous" = "前一周期";
+"review.calendar.next" = "后一周期";
+"review.title" = "求职回顾";
+"review.up.next" = "接下来";
+"review.follow.up" = "待跟进";
+"review.recent" = "近期进展";
+"review.days.7" = "近 7 天";
+"review.days.30" = "近 30 天";
+"review.more" = "详细统计";
+"review.no.interview" = "近期没有面试安排";
+"review.no.follow.up" = "暂无待跟进岗位";
+"review.applied" = "已投递";
+"review.responded" = "收到回复";
+"review.interviewed" = "面试场次";
+"review.saved.only" = "还没有投递可回顾";
+"review.saved.only.detail" = "当前有 %d 条收藏。记录一次投递后，就能在这里看到进展。";
+"review.saved.only.action" = "查看收藏";
+"review.waiting" = "暂未记录回复";
+"review.detail.progress" = "进展";
+"review.detail.materials" = "岗位资料";
+"review.detail.notes" = "备注";
+"review.detail.my.notes" = "我的备注";
+"review.detail.resume.original" = "简历与原文";
+"review.detail.original" = "职位原文";
+"review.mail.source" = "邮件导入";
+"review.mail.synced" = "最后同步";
+"review.mail.view.all" = "查看全部";
+"review.mail.recent" = "最近收到";
+"review.mail.schedule" = "调整面试安排";
+"review.mail.record.only" = "仅记录邮件";
+"review.mail.original.time" = "原安排";
+"review.mail.new.time" = "新时间";
 "jojo.empty.title" = "第一份记录，从这里开始";
 "jojo.empty.message" = "把公司、职位和下一步记下来，JoJo 陪你慢慢推进。";
 "jojo.add.record" = "添加求职记录";
@@ -1943,6 +2000,18 @@
 "jojo.interview.role" = "职位";
 "jojo.interview.missing.job" = "关联的职位不存在，请返回后重试。";
 "jojo.interview.schedule" = "面试时间";
+"jojo.interview.record" = "面试记录";
+"jojo.first.use.title" = "首次使用";
+"jojo.first.use.heading" = "求职的每一步，\n都好好记录";
+"jojo.first.use.message" = "收藏想投的岗位，跟进投递和面试。";
+"jojo.first.use.add" = "添加第一个岗位";
+"jojo.first.use.skip" = "跳过";
+"jojo.interview.reflection" = "面试复盘";
+"jojo.interview.reflection.write" = "写面试复盘";
+"jojo.interview.reflection.performance" = "面试表现";
+"jojo.interview.reflection.questions" = "面试问题";
+"jojo.interview.reflection.prepare" = "下一次怎么准备";
+"jojo.interview.reflection.discard.title" = "放弃这次复盘修改？";
 "jojo.interview.day" = "日期";
 "jojo.interview.format" = "面试形式";
 "jojo.interview.custom" = "使用自定义形式";
@@ -2090,7 +2159,7 @@
 
 "jojo.backup.attachments" = "附件文件";
 
-"jojo.backup.scope" = "备份包含求职记录、面试、简历文件、岗位图片、个人资料、自定义流程及已有的历史记录。邮箱密码、登录信息和系统日历不在备份中。";
+"jojo.backup.scope" = "备份包含求职记录、面试、简历文件、岗位图片、个人资料、自定义流程及已有的历史记录。邮件原文、待确认邮件、邮箱连接与凭据、登录信息和系统日历不在备份中。";
 
 "jojo.backup.export" = "导出完整备份";
 
@@ -2135,6 +2204,8 @@
 "jojo.backup.restored" = "恢复完成：%d 份求职记录、%d 场面试、%d 份简历；跳过 %d 条已有记录。";
 
 "jojo.backup.recovery.title" = "部分本地记录无法读取";
+"jojo.backup.recovery.retry" = "重试读取";
+"jojo.backup.recovery.retry.failed" = "仍无法读取本地记录。请保存原始数据副本，或选择有效的备份恢复。";
 
 "jojo.backup.recovery.message" = "已停止覆盖原始记录。请先保存原始数据副本，再选择有效备份恢复；恢复前仍可取消。";
 
@@ -2194,7 +2265,7 @@
 "jojo.form.error.image" = "图片无法读取或超过 25 MB，请重新选择。";
 "jojo.form.error.image.count" = "最多保存 5 张 JD 图片，请先移除不需要的图片。";
 "jojo.form.error.archived" = "这条记录已归档，请先恢复记录再编辑。";
-"jojo.form.error.quota" = "免费版最多保留 20 条未归档记录。你可以先归档已结束的求职记录，再添加新记录。";
+"jojo.form.error.quota" = "免费版最多保留 5 条未归档记录。你可以先归档已结束的求职记录，再添加新记录。";
 "jojo.form.error.workflow" = "所选流程或阶段已不可用，请选择有效阶段，或切换为内置流程。";
 "jojo.form.error.resume" = "关联的简历已不存在，请重新选择简历或取消关联。";
 "jojo.form.required.help" = "公司名称和职位为必填项，其他信息可以稍后补充。";
@@ -2229,3 +2300,168 @@
 "jojo.form.workflow.select.stage" = "请选择阶段";
 "jojo.form.date.include" = "填写投递日期";
 "jojo.form.date.help" = "未填写时保留为空，不使用今天的日期代替未知投递时间。";
+
+"mail.pending.save.failed" = "未能保存。请检查本地数据是否可读取、所选职位是否仍有效；新增记录还需要有可用容量。你的填写已保留，可以调整后重试。";
+
+// Offline mail import
+"mail.local.source" = "本地导入";
+"mail.local.import" = "导入邮件";
+"mail.local.required" = "请填写发件人、主题和邮件正文。";
+"mail.local.too.large" = "邮件内容过长：发件人最多 1 KB、主题最多 4 KB、正文最多 1 MB。";
+"mail.local.duplicate" = "这封邮件已导入或处理过，无需重复导入。";
+"mail.local.sender" = "发件人";
+"mail.local.subject" = "主题";
+"mail.local.body" = "邮件正文";
+"mail.local.review" = "待确认";
+"mail.local.explanation" = "粘贴你选择的邮件内容，仅保存在本机。导入后先进入待确认列表，由你决定是否关联或新增求职记录；不会连接邮箱或发送邮件。";
+"mail.local.backup.boundary" = "当前备份包含已确认的求职事件，不包含邮件正文、待确认邮件或邮箱凭据。请保留外部邮件原件。";
+"mail.search.empty" = "没有符合条件的邮件";
+"mail.filter.clear" = "清除筛选";
+
+"mail.local.original" = "查看邮件原文";
+
+"mail.local.more" = "更多";
+
+"jojo.about.description" = "无需账号，在本机整理求职记录。JoJo 陪你看清进度，记住下一步。";
+"jojo.about.tracking" = "求职记录";
+"jojo.about.tracking.detail" = "保存职位资料、JD 和进度，整理下一步与历史记录。";
+"jojo.about.interviews" = "面试安排";
+"jojo.about.interviews.detail" = "记录面试时间、地点、结果与反馈。日历和提醒需单独授权。";
+"jojo.about.mail.detail" = "本地导入邮件并确认关联。连接邮箱需要有效的服务商配置和你的授权。";
+"jojo.about.resume.detail" = "导入、预览、替换和导出本地简历，关联到职位记录。";
+"jojo.about.analytics.detail" = "根据本机记录查看求职和面试统计。";
+"jojo.about.backup.detail" = "手动导出和恢复本地备份；邮件原文、待确认邮件及邮箱凭据不包含在内。";
+"jojo.about.copy.email" = "复制联系邮箱";
+"jojo.about.open.failed" = "无法打开链接，请检查是否有可用的浏览器或邮件应用。你也可以复制联系邮箱。";
+
+"jojo.workflow.unreadable" = "本地流程或求职数据暂时无法读取，已阻止覆盖。请先导出原始副本，再从有效备份恢复。";
+"jojo.workflow.retry" = "重新读取";
+"jojo.workflow.delete.title" = "删除这个流程？";
+"jojo.workflow.delete.detail" = "使用此流程的记录会保留当前进度和历史，并切换回内置流程。职位和附件不会删除。";
+"jojo.workflow.save.failed" = "未能保存。请检查本地数据，并保留仍有职位使用的阶段；先调整这些职位后再删除对应阶段。草稿已保留。";
+
+"jojo.analytics.all" = "全部记录";
+"jojo.analytics.with.interview" = "有面试安排的职位";
+"jojo.analytics.completed" = "已完成面试的职位";
+"jojo.analytics.interview.records" = "面试记录数";
+"jojo.analytics.overview" = "本地记录总览";
+"jojo.analytics.scope" = "统计本机所有未归档的职位；面试仅计入这些职位下未取消的记录。同一职位的多场面试计为一份职位、多份面试记录。";
+"jojo.analytics.stages" = "当前进度";
+"jojo.analytics.stages.help" = "每份职位仅按当前阶段计一次，点击查看对应记录。这些数量不表示曾经经历过的阶段。";
+"jojo.analytics.recent.applications" = "近 7 天 · 投递日期";
+"jojo.analytics.dates.help" = "按职位中填写的投递日期统计，包括今天；未填写日期的记录不计入日期统计，不使用创建日期补齐。";
+"jojo.analytics.recent.interviews" = "近 7 天 · 面试日程";
+"jojo.analytics.interview.day" = "%d 场面试 · %d 份职位";
+"jojo.analytics.interviews.help" = "按面试安排日期统计，包括今天；未取消的已安排、改期和已完成记录均计入。点击查看相关职位。";
+"jojo.analytics.no.records" = "此范围内还没有记录。";
+"jojo.analytics.unreadable" = "部分本地数据无法读取，暂不展示统计，以免把读取失败误报为零。";
+"jojo.workflow.add" = "添加流程";
+
+"jojo.interview.calendar.settings" = "前往系统设置";
+"jojo.interview.calendar.copy.scope" = "已另存到系统日历。这份副本由系统日历管理；在 JobPal 中改期、取消或删除，不会自动改动它。请在日历中核对并更新。";
+
+/* JobPal iOS application review and profile */
+"tracker.design.home.review" = "查看回顾";
+"tracker.design.home.interview" = "查看面试";
+"tracker.design.home.upcoming" = "下一场面试";
+"tracker.design.today" = "今天";
+"tracker.design.detail.track" = "投递进度";
+"tracker.design.archive.confirm" = "归档这条岗位记录？";
+"tracker.design.delete.confirm" = "删除这条岗位记录？";
+"tracker.design.intention.title" = "求职意向";
+"tracker.design.intention.view" = "查看求职意向";
+"tracker.design.intention.save" = "保存意向";
+"tracker.design.intention.availability" = "求职状态";
+"tracker.design.intention.availability.looking" = "正在求职";
+"tracker.design.intention.availability.open" = "考虑新机会";
+"tracker.design.intention.availability.paused" = "暂不考虑";
+"tracker.design.avatar.current" = "当前头像";
+"tracker.design.avatar.help" = "头像会显示在「我的」。";
+"tracker.design.avatar.camera" = "拍照";
+"tracker.design.avatar.library" = "从相册中选择";
+"tracker.design.avatar.remove" = "移除头像";
+"tracker.design.avatar.loading" = "正在处理照片";
+"tracker.design.avatar.invalid" = "无法打开这张照片，请另选一张。";
+"tracker.design.avatar.unavailable" = "此设备无法拍照。可从相册选择头像。";
+"tracker.design.avatar.denied" = "请在设置中允许 JobPal 使用相机。";
+"tracker.design.avatar.settings" = "打开设置";
+"tracker.design.analytics.trend" = "活动趋势";
+"tracker.design.analytics.analysis" = "投递分析";
+"tracker.design.analytics.conversion" = "阶段转化";
+"tracker.design.analytics.conversion.subtitle" = "回复、面试与 Offer 的比例";
+"tracker.design.analytics.conversion.help" = "以所选周期的投递岗位为基数，统计截至今天已记录的结果。各阶段独立计数。";
+"tracker.design.analytics.dimensions" = "按维度比较";
+"tracker.design.analytics.dimensions.subtitle" = "渠道、城市、岗位分类与简历";
+"tracker.design.analytics.dimensions.help" = "点击分组查看岗位。岗位分类按职位名称归组。";
+"tracker.design.analytics.dimension.source" = "渠道";
+"tracker.design.analytics.dimension.city" = "城市";
+"tracker.design.analytics.dimension.role" = "岗位分类";
+"tracker.design.analytics.dimension.resume" = "简历";
+"tracker.design.analytics.metric.applied" = "投递";
+"tracker.design.analytics.metric.reply" = "回复";
+"tracker.design.analytics.metric.interview" = "面试";
+"tracker.design.analytics.metric.offer" = "Offer";
+"tracker.design.analytics.records.applied" = "投递记录";
+"tracker.design.analytics.records.reply" = "回复记录";
+"tracker.design.analytics.records.interview" = "面试记录";
+"tracker.design.analytics.records.offer" = "Offer 记录";
+"tracker.design.analytics.view.records" = "查看记录";
+"tracker.design.analytics.unknown" = "未填写";
+"tracker.design.calendar.week" = "周视图";
+"tracker.design.calendar.month" = "月视图";
+"tracker.design.calendar.today" = "回到今天";
+"tracker.design.calendar.upcoming" = "接下来";
+"tracker.design.mail.inbox" = "收件箱";
+"tracker.design.mail.review" = "核对变更";
+"tracker.design.mail.confirm" = "确认更新";
+"tracker.design.onboarding.later" = "稍后再说";
+"tracker.design.detail.history" = "进展记录";
+"tracker.design.stage.all" = "显示全部阶段";
+"tracker.design.stage.less" = "收起阶段";
+"tracker.design.form.job" = "记录日期";
+"tracker.design.form.interview" = "岗位信息与投递阶段";
+"tracker.design.analytics.tab" = "统计";
+"tracker.design.home.records" = "岗位记录";
+"tracker.design.home.search" = "搜索公司或职位";
+"tracker.design.home.saved" = "收藏";
+"tracker.design.detail.title" = "岗位详情";
+"tracker.design.detail.update" = "更新进度";
+"tracker.design.stage.interview" = "面试中";
+"tracker.design.intention.more" = "更多条件";
+"tracker.design.onboarding.sample" = "先看看示例数据";
+"tracker.design.backup.title" = "带走你的求职记录";
+"tracker.design.backup.subtitle" = "导出本机备份，或从已有备份恢复。";
+"tracker.design.resume.title" = "我的简历";
+"tracker.design.resume.count" = "本地文档 · %d 份";
+
+"pro.title" = "JobPal Pro";
+"pro.hero.subtitle" = "从投递到复盘，每一步都心里有数。";
+"pro.profile.free" = "免费版";
+"pro.profile.active" = "已解锁";
+"pro.upgrade" = "解锁 Pro";
+"pro.features.title" = "Pro 权益";
+"pro.feature.jobs" = "不限活跃职位";
+"pro.feature.jobs.detail" = "同时跟进多个机会，活跃职位数量不限。";
+"pro.feature.resumes" = "管理多份简历";
+"pro.feature.resumes.detail" = "为不同岗位保留不同版本的简历。";
+"pro.feature.workflows" = "自定义求职流程";
+"pro.feature.workflows.detail" = "按自己的节奏设置投递和面试阶段。";
+"pro.feature.analytics" = "查看投递来源和简历转化率";
+"pro.feature.analytics.detail" = "比较不同投递渠道和简历的表现。";
+"pro.jobs.limit.title" = "活跃职位已达上限";
+"pro.active" = "已买断 JobPal Pro";
+"pro.legacy.active" = "原有 Pro 订阅仍在有效期内";
+"pro.manage.subscription" = "管理原有订阅";
+"pro.restore" = "恢复购买";
+"pro.restore.success" = "已恢复 JobPal Pro。";
+"pro.restore.empty" = "当前 Apple 账户没有可恢复的 Pro 购买。";
+"pro.restore.failed" = "暂时无法恢复购买，请稍后重试。";
+"pro.purchase.lifetime" = "一次付费，永久解锁";
+"pro.purchase.description" = "购买和恢复由 App Store 处理。";
+"pro.purchase.button" = "%@ 买断 Pro";
+"pro.purchase.pending" = "购买等待批准，批准后会自动解锁。";
+"pro.purchase.failed" = "暂时无法完成购买，请稍后重试。";
+"pro.loading" = "正在读取 App Store 商品";
+"pro.unavailable" = "暂时无法获取 App Store 价格。";
+"pro.retry" = "重新加载";
+"mail.local.inbox.hint" = "粘贴邮件内容，在本机识别并整理求职进度。";
