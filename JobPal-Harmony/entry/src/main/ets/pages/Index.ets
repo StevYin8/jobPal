@@ -85,6 +85,8 @@ struct Index {
   @State jobQuery: string = '';
   @State jobFilter: string = '';
   @State mailQuery: string = '';
+  @State mailSearching: boolean = false;
+  @State analysisPanel: string = '';
   @State mailFilter: string = 'recruiting';
   @State archiveQuery: string = '';
   @State segment: string = 'progress';
@@ -125,8 +127,6 @@ struct Index {
   private originalForm: string = '';
   private pendingAssets: string[] = [];
   private documentView?: pdfService.PdfDocument;
-  private canvasSettings: RenderingContextSettings = new RenderingContextSettings(true);
-  private scenery: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.canvasSettings);
 
   aboutToAppear(): void {
     this.read();
@@ -252,8 +252,8 @@ struct Index {
   private selected(): string { return this.color('#E5F0FF', '#1C3658'); }
   private control(): string { return this.color('#EAF0F9', '#233145'); }
   private ink(): string { return this.color('#101C33', '#F3F7FF'); }
-  private muted(): string { return this.color('#4D607B', '#B1C3DA'); }
-  private blue(): string { return this.color('#075AC9', '#86BAFF'); }
+  private muted(): string { return this.color('#53698B', '#B1C3DA'); }
+  private blue(): string { return this.color('#055BDF', '#86BAFF'); }
   private cta(): string { return this.color('#075DDB', '#166DE0'); }
   private red(): string { return this.color('#B82032', '#FFADB6'); }
 
@@ -491,33 +491,49 @@ struct Index {
           return;
         }
         const data = copyLibrary(this.library);
-        const names = ['Northstar Studio', 'Studio Meridian', 'Blue Harbor'];
-        const roles = [this.tr('产品设计师', 'Product Designer'), this.tr('产品经理', 'Product Manager'),
-          this.tr('前端工程师', 'Frontend Engineer')];
-        const stages = ['interview', 'applied', 'saved'];
+        const names = ['字节跳动', '招商银行', '麦肯锡', '新东方', '宝洁', '蔚来汽车'];
+        const namesEN = ['ByteDance', 'CMB', 'McKinsey', 'New Oriental', 'P&G', 'NIO'];
+        const roles = ['产品经理', '数据分析师', '咨询顾问', '英语培训师', '品牌经理', 'UI/UX 设计师'];
+        const rolesEN = ['Product Manager', 'Data Analyst', 'Consultant', 'English Teacher', 'Brand Manager', 'UI/UX Designer'];
+        const stages = ['interview', 'applied', 'saved', 'offer', 'rejected', 'rejected'];
+        const offsets = [-12, -3, 0, -14, -10, -8];
+        const locations = ['北京 · 海淀区', '深圳 · 福田区', '上海 · 陆家嘴', '广州 · 天河区', '广州 · 天河区', '上海 · 嘉定区'];
+        const cities = ['Beijing', 'Shenzhen', 'Shanghai', 'Guangzhou', 'Guangzhou', 'Shanghai'];
+        const salaries = ['30-50K·16薪', '25-40K', '50-80K', '15-25K', '35-50K', '25-40K'];
         for (let index = 0; index < names.length; index++) {
           const job = new Job();
           job.id = newID();
-          job.companyName = names[index];
-          job.position = roles[index];
-          job.createdAt = new Date().toISOString();
+          job.companyName = this.tr(names[index], namesEN[index]);
+          job.position = this.tr(roles[index], rolesEN[index]);
+          job.salary = salaries[index];
+          job.location = this.tr(locations[index], cities[index]);
+          job.createdAt = timestamp(shiftDay(day(), offsets[index]));
           job.sample = true;
+          job.isArchived = index >= 4;
           job.detailedStage = stages[index];
           job.status = stageFor(job.detailedStage).status;
-          if (index < 2) {
-            job.applicationDate = timestamp(shiftDay(day(), -2 - index));
-          }
+          if (offsets[index]) { job.applicationDate = job.createdAt; }
+          if (index === 3) { job.statusUpdatedAt = timestamp(shiftDay(day(), -2)); }
           data.jobs.push(job);
         }
-        const interview = new Interview();
-        interview.id = newID();
-        interview.jobId = data.jobs[0].id;
-        interview.jobTitle = data.jobs[0].position;
-        interview.companyName = data.jobs[0].companyName;
-        interview.date = timestamp(shiftDay(day(), 1));
-        interview.startTime = '10:00';
-        interview.endTime = '11:00';
-        data.interviews.push(interview);
+        const labels = ['二面 (业务面)', '一面 (技术面)', '一面 (产品思维)', '终面', '一面'];
+        const rounds = ['Business round', 'Technical round', 'Product round', 'Final round', 'First interview'];
+        const days = [3, 10, -5, -2, -4];
+        const ids = [0, 1, 0, 3, 3];
+        for (let i = 0; i < days.length; i++) {
+          const job = data.jobs[ids[i]];
+          const interview = new Interview();
+          interview.id = newID();
+          interview.jobId = job.id;
+          interview.jobTitle = job.position;
+          interview.companyName = job.companyName;
+          interview.customTypeName = this.tr(labels[i], rounds[i]);
+          interview.date = timestamp(shiftDay(day(), days[i]));
+          interview.startTime = i < 2 ? '10:00' : '14:00';
+          interview.endTime = i < 2 ? '11:00' : '15:00';
+          if (i > 1) { interview.status = 'completed'; interview.result = i === 2 ? 'pending' : i === 3 ? 'success' : 'failure'; }
+          data.interviews.push(interview);
+        }
         if (this.change(data)) {
           this.finishOnboarding();
         }
@@ -1277,10 +1293,10 @@ struct Index {
 
 
   private icon(name: string, selected: boolean = false): Resource {
-    const index = ['home', 'mail', 'stats', 'profile', 'calendar', 'add', 'back', 'edit', 'more'].indexOf(name);
-    const normal: Resource[] = [$r('app.media.ic_home_ink'), $r('app.media.ic_mail_ink'), $r('app.media.ic_stats_ink'), $r('app.media.ic_profile_ink'), $r('app.media.ic_calendar_ink'), $r('app.media.ic_add_ink'), $r('app.media.ic_back_ink'), $r('app.media.ic_edit_ink'), $r('app.media.ic_more_ink')];
-    const active: Resource[] = [$r('app.media.ic_home_blue'), $r('app.media.ic_mail_blue'), $r('app.media.ic_stats_blue'), $r('app.media.ic_profile_blue'), $r('app.media.ic_calendar_blue'), $r('app.media.ic_add_blue'), $r('app.media.ic_back_blue'), $r('app.media.ic_edit_blue'), $r('app.media.ic_more_blue')];
-    const light: Resource[] = [$r('app.media.ic_home_light'), $r('app.media.ic_mail_light'), $r('app.media.ic_stats_light'), $r('app.media.ic_profile_light'), $r('app.media.ic_calendar_light'), $r('app.media.ic_add_light'), $r('app.media.ic_back_light'), $r('app.media.ic_edit_light'), $r('app.media.ic_more_light')];
+    const index = ['home', 'mail', 'stats', 'profile', 'calendar', 'add', 'back', 'edit', 'more', 'search', 'video', 'file', 'box', 'system', 'clock', 'info', 'pro', 'backup', 'close', 'flow'].indexOf(name);
+    const normal: Resource[] = [$r('app.media.ic_home_ink'), $r('app.media.ic_mail_ink'), $r('app.media.ic_stats_ink'), $r('app.media.ic_profile_ink'), $r('app.media.ic_calendar_ink'), $r('app.media.ic_add_ink'), $r('app.media.ic_back_ink'), $r('app.media.ic_edit_ink'), $r('app.media.ic_more_ink'), $r('app.media.ic_search_blue'), $r('app.media.ic_video_blue'), $r('app.media.ic_file_blue'), $r('app.media.ic_box_blue'), $r('app.media.ic_system_blue'), $r('app.media.ic_clock_blue'), $r('app.media.ic_info_blue'), $r('app.media.ic_pro_blue'), $r('app.media.ic_backup_blue'), $r('app.media.ic_close_blue'), $r('app.media.ic_flow_blue')];
+    const active: Resource[] = [$r('app.media.ic_home_blue'), $r('app.media.ic_mail_blue'), $r('app.media.ic_stats_blue'), $r('app.media.ic_profile_blue'), $r('app.media.ic_calendar_blue'), $r('app.media.ic_add_blue'), $r('app.media.ic_back_blue'), $r('app.media.ic_edit_blue'), $r('app.media.ic_more_blue'), $r('app.media.ic_search_blue'), $r('app.media.ic_video_blue'), $r('app.media.ic_file_blue'), $r('app.media.ic_box_blue'), $r('app.media.ic_system_blue'), $r('app.media.ic_clock_blue'), $r('app.media.ic_info_blue'), $r('app.media.ic_pro_blue'), $r('app.media.ic_backup_blue'), $r('app.media.ic_close_blue'), $r('app.media.ic_flow_blue')];
+    const light: Resource[] = [$r('app.media.ic_home_light'), $r('app.media.ic_mail_light'), $r('app.media.ic_stats_light'), $r('app.media.ic_profile_light'), $r('app.media.ic_calendar_light'), $r('app.media.ic_add_light'), $r('app.media.ic_back_light'), $r('app.media.ic_edit_light'), $r('app.media.ic_more_light'), $r('app.media.ic_search_light'), $r('app.media.ic_video_light'), $r('app.media.ic_file_light'), $r('app.media.ic_box_light'), $r('app.media.ic_system_light'), $r('app.media.ic_clock_light'), $r('app.media.ic_info_light'), $r('app.media.ic_pro_light'), $r('app.media.ic_backup_light'), $r('app.media.ic_close_light'), $r('app.media.ic_flow_light')];
     const safeIndex = Math.max(0, index);
     if (this.color('light', 'dark') === 'dark') {
       return light[safeIndex];
@@ -1291,9 +1307,9 @@ struct Index {
   @Builder
   glyph(name: string, label: string, action: () => void) {
     Button({ type: ButtonType.Circle }) {
-      Image(this.icon(name)).width(22).height(22).accessibilityLevel('no')
+      Image(this.icon(name, true)).width(22).height(22).accessibilityLevel('no')
     }
-    .width(44).height(44).backgroundColor(this.card()).accessibilityText(label)
+    .width(44).height(44).backgroundColor(this.card()).border({ width: 1, color: this.line() }).accessibilityText(label)
     .onClick(action)
   }
 
@@ -1376,30 +1392,74 @@ struct Index {
   @Builder
   search(value: string, placeholder: string, action: (next: string) => void) {
     Search({ value: value, placeholder: placeholder }).fontColor(this.ink()).placeholderColor(this.muted())
-      .backgroundColor(this.control()).borderRadius(14).height(46).width('100%').onChange(action)
+      .backgroundColor(this.control()).borderRadius(14).height(42).width('100%').margin({ bottom: -10, top: -6 }).onChange(action)
+  }
+
+  @Builder
+  segments(items: Choice[], value: string, action: (next: string) => void) {
+    Row() {
+      ForEach(items, (item: Choice) => {
+        Button(item.label, { type: ButtonType.Normal }).padding({ left: 2, right: 2 }).height(42)
+          .layoutWeight(1).fontSize(13).fontWeight(FontWeight.Medium).borderRadius(12)
+          .backgroundColor(value === item.value ? this.card() : Color.Transparent)
+          .fontColor(value === item.value ? this.blue() : this.muted()).onClick(() => action(item.value))
+      }, (item: Choice) => item.value)
+    }.width('100%').padding(3).backgroundColor(this.control()).borderRadius(15)
+  }
+
+  @Builder
+  smallIcon(name: string) {
+    Row() {
+      Image(this.icon(name, true)).width(19).height(19).accessibilityLevel('no')
+    }.width(34).height(34).justifyContent(FlexAlign.Center).backgroundColor(this.color('#EFF6FF', '#233956')).borderRadius(11)
+  }
+
+  @Builder
+  optionRow(icon: string, title: string, note: string, action: () => void, detail: string = '') {
+    Row({ space: 10 }) {
+      this.smallIcon(icon)
+      Column({ space: 2 }) {
+        Text(title).fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.ink()).width('100%')
+        if (detail) { this.label(detail, 13, true) }
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      if (note) { this.label(note, 13, true) }
+      this.label('›', 23, true)
+    }.width('100%').constraintSize({ minHeight: 44 }).padding({ left: 10, right: 10, top: 6, bottom: 6 }).onClick(action)
   }
 
   @Builder
   rootTitle(index: number) {
-    Row({ space: 8 }) {
+    Column({ space: 4 }) {
       if (index === 0) {
-        Image($r('app.media.jojo_brand')).width(42).height(42).objectFit(ImageFit.Contain).accessibilityLevel('no')
+        Row({ space: 8 }) {
+          Image($r('app.media.jojo_brand')).width(25).height(25).borderRadius(7)
+          Text('JobPal').fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.muted())
+        }.width('100%')
       }
-      Text(this.tabName(index)).fontSize(36).fontWeight(FontWeight.Bold).fontColor(this.ink()).layoutWeight(1)
-      if (index === 0 || index === 2) {
-        this.glyph('calendar', this.tr('日程', 'Calendar'), () => {
-          this.date = day();
-          this.month = false;
-          this.push('calendar');
-        })
-      }
-      if (index === 0) {
-        this.glyph('add', this.tr('新增职位', 'Add job'), () => this.newJob())
-      }
-      if (index === 3) {
-        this.glyph('edit', this.tr('编辑资料', 'Edit profile'), () => this.openForm('profile'))
-      }
-    }.width('100%').padding({ top: 12, bottom: 6 })
+      Row({ space: 6 }) {
+        Text(index === 0 ? this.tr('我的求职', 'My jobs') : index === 2 ?
+          this.tr('求职回顾', 'Job review') : this.tabName(index)).fontSize(32).fontWeight(FontWeight.Bold)
+          .fontColor(this.ink()).layoutWeight(1)
+        if (index === 0 || index === 2) {
+          Stack({ alignContent: Alignment.TopEnd }) {
+            this.glyph('calendar', this.tr('日程', 'Calendar'), () => this.openCalendar())
+            if (index === 0 && this.nextInterview()) {
+              Circle().width(8).height(8).fill('#FF9600').margin(7).hitTestBehavior(HitTestMode.None)
+            }
+          }
+        }
+        if (index === 0) {
+          Button({ type: ButtonType.Circle }) {
+            Text('+').fontSize(29).fontColor(Color.White)
+          }.width(44).height(44).backgroundColor(this.cta()).accessibilityText(this.tr('添加岗位', 'Add job'))
+            .onClick(() => this.newJob())
+        } else if (index === 1) {
+          this.glyph('search', this.tr('搜索', 'Search'), () => { this.mailSearching = !this.mailSearching; this.mailQuery = ''; })
+        } else if (index === 3) {
+          this.glyph('edit', this.tr('编辑资料', 'Edit profile'), () => this.openForm('profile'))
+        }
+      }.width('100%')
+    }.width('100%').alignItems(HorizontalAlign.Start).padding({ bottom: index === 0 ? 12 : index === 3 ? 3 : 10 })
   }
 
   @Builder
@@ -1409,12 +1469,12 @@ struct Index {
         Button({ type: ButtonType.Normal }) {
           Column({ space: 1 }) {
             Stack({ alignContent: Alignment.TopEnd }) {
-              Image(this.icon(item, this.tab === index)).width(22).height(22).accessibilityLevel('no')
+              Image(this.icon(item, this.tab === index)).width(25).height(25).accessibilityLevel('no')
               if (index === 1 && this.pending().length > 0) {
                 Circle().width(7).height(7).fill('#E64551')
               }
             }
-            Text(this.tabName(index)).fontSize(11).fontColor(this.tab === index ? this.blue() : this.ink())
+            Text(this.tabName(index)).fontSize(11).fontColor(this.tab === index ? this.blue() : this.muted())
           }.padding({ top: 5, bottom: 5 })
         }
         .padding(0).layoutWeight(1).constraintSize({ minHeight: 53 }).borderRadius(24)
@@ -1439,100 +1499,117 @@ struct Index {
   @Builder
   onboarding() {
     Column() {
-      Scroll() {
-        Column({ space: 18 }) {
-          Blank().height(18)
-          Image($r('app.media.jojo_brand')).width(64).height(64).objectFit(ImageFit.Contain).accessibilityLevel('no')
-          Image($r('app.media.jojo_welcome')).width('66%').height(238).objectFit(ImageFit.Contain).accessibilityLevel('no')
-          Text(this.tr('欢迎使用求职记', 'Welcome to JobPal')).fontSize(42)
-            .fontWeight(FontWeight.Bold).fontColor(this.ink()).textAlign(TextAlign.Center)
-          Text(this.tr('从第一条意向到第一份 Offer，随手记录每一个下一步。', 'Track every next step, from your first saved role to your first offer.'))
-            .fontSize(17).textAlign(TextAlign.Center).fontColor(this.muted())
-        }.width('100%').padding(20)
-      }.scrollBar(BarState.Off).layoutWeight(1).width('100%')
-      Column({ space: 4 }) {
-        this.primary(this.tr('添加第一条职位', 'Add your first job'), () => this.newJob())
-        this.link(this.tr('体验示例', 'Try examples'), () => this.sample())
+      Row({ space: 10 }) {
+        Image($r('app.media.jojo_brand')).width(32).height(32).borderRadius(8)
+        Text('JobPal').fontWeight(FontWeight.Bold).fontSize(18).layoutWeight(1).fontColor(this.ink())
         this.link(this.tr('跳过', 'Skip'), () => this.finishOnboarding())
-      }.width('100%').padding({ left: 20, right: 20, bottom: 16 })
-    }.width('100%').height('100%')
+      }.width('100%')
+      Scroll() {
+        Column({ space: 14 }) {
+          Stack() {
+            Circle().width(200).height(200).fill('#AAFFFFFF')
+            Image($r('app.media.jojo_welcome')).width(220).height(210).objectFit(ImageFit.Contain)
+          }.width('100%').height(264).borderRadius(26)
+            .linearGradient({ angle: 140, colors: [['#EAF6FF', 0], ['#CEE4FF', 1]] })
+          Text(this.tr('求职的每一步，\n都好好记录', 'Track every step of your job search'))
+            .fontSize(36).fontWeight(FontWeight.Bold).fontColor(this.ink())
+          this.label(this.tr('收藏想投的岗位，跟进投递和面试。', 'Save roles, track applications and interviews.'), 16, true)
+        }.width('100%').alignItems(HorizontalAlign.Start)
+      }.layoutWeight(1).width('100%').scrollBar(BarState.Off).margin({ top: 44 })
+      this.link(this.tr('体验示例', 'Try examples'), () => this.sample())
+      Row() {
+        Text(this.tr('添加第一个岗位', 'Add your first job')).fontSize(16).fontColor(Color.White).layoutWeight(1)
+        Text('→').fontSize(24).fontColor(Color.White)
+      }.width('100%').padding(16).borderRadius(18).backgroundColor(this.cta()).onClick(() => this.newJob())
+    }.padding({ left: 22, right: 22, top: 24, bottom: 24 }).width('100%').height('100%')
   }
 
-  private drawWindow(): void {
-    const ctx = this.scenery;
-    const w = ctx.width;
-    const h = ctx.height;
-    const x = Math.max(w - 136, 0);
-    const y = 17;
-    const width = Math.min(w, 116);
-    const height = Math.max(32, h - 39);
-    ctx.clearRect(0, 0, w, h);
-    const sky = ctx.createLinearGradient(x, y, x, y + height);
-    sky.addColorStop(0, '#1F65A6');
-    sky.addColorStop(1, '#B8DEF9');
-    ctx.fillStyle = sky;
-    ctx.fillRect(x, y, width, height);
-    ctx.beginPath();
-    ctx.arc(x + 33, y + 23, 9, 0, 2 * Math.PI);
-    ctx.fillStyle = '#FFF3CD';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(x, y + height);
-    ctx.quadraticCurveTo(x + width / 2, y + height * 0.26, x + width, y + height * 0.76);
-    ctx.lineTo(x + width, y + height);
-    ctx.fillStyle = '#5B9ACC';
-    ctx.fill();
-    ctx.strokeStyle = '#D9EEFF';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(x, y, width, height);
-    ctx.fillStyle = '#D9EEFF';
-    ctx.fillRect(x + width / 2, y, 2, height);
-    ctx.fillRect(x, y + height / 2, width, 2);
-    ctx.fillRect(x - 4, y + height, width + 8, 4);
+  private shortDay(value: string): string {
+    const date = value.length === 10 ? value : localDay(value);
+    return this.tr(Number(date.slice(5, 7)).toString() + '月' + Number(date.slice(8)).toString() + '日', date.slice(5).replace('-', '/'));
   }
 
   @Builder
   windowCard(record?: Interview) {
-    Stack({ alignContent: Alignment.Start }) {
-      Canvas(this.scenery).width('100%').height('100%').onReady(() => this.drawWindow()).accessibilityLevel('no')
-      Row() {
-        Column({ space: 5 }) {
+    Row() {
+      Column({ space: 7 }) {
+        Row({ space: 7 }) {
+          Image($r('app.media.ic_calendar_light')).width(16).height(16)
           Text(record ? this.tr('下一场面试', 'Next interview') : this.tr('求职窗景', 'Job search window'))
-            .fontSize(14).fontColor('#DCEEFF')
-          if (record) {
-            Text(record.startTime).fontSize(52).fontFamily('serif').fontWeight(FontWeight.Medium).fontColor(Color.White)
-            Text((this.job(record.jobId)?.companyName ?? record.companyName) + ' · ' + this.formatDay(record.date))
-              .fontSize(14).fontColor('#EAF5FF').maxLines(3)
-          } else {
-            Text(this.tr('一步一步来', 'One step at a time')).fontSize(25)
-              .fontWeight(FontWeight.Bold).fontColor(Color.White).maxLines(3)
-            Text(this.tr('暂无即将开始的面试', 'No upcoming interview')).fontSize(14).fontColor('#EAF5FF')
-          }
-        }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+            .fontSize(13).fontColor('#DBECFF')
+        }
+        if (record) {
+          Text(record.startTime).fontSize(50).fontFamily('serif').fontWeight(FontWeight.Medium).fontColor(Color.White)
+          Text(this.shortDay(record.date) + ' · ' + (this.job(record.jobId)?.companyName ?? record.companyName) +
+            ' · ' + (record.customTypeName || this.lookupName(record.type))).fontSize(14).fontColor('#EAF5FF').maxLines(3)
+          Text(this.tr('↗  查看面试', '↗  View interview')).fontColor(Color.White).fontWeight(FontWeight.Medium).fontSize(13)
+        } else {
+          Text(this.tr('一步一步来', 'One step at a time')).fontSize(24).fontWeight(FontWeight.Bold).fontColor(Color.White)
+          Text(this.tr('暂无即将开始的面试', 'No upcoming interview')).fontSize(14).fontColor('#EAF5FF')
+        }
+      }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+      Stack({ alignContent: Alignment.Bottom }) {
+        Stack() {
+          Circle().width(27).height(27).fill('#FFF8DC').position({ x: 52, y: 22 })
+          Circle().width(108).height(108).fill('#557EBCE9').position({ x: -18, y: 64 })
+          Circle().width(130).height(130).fill('#55588AB4').position({ x: 29, y: 80 })
+        }.width(89).height(122).linearGradient({ angle: 172, colors: [['#AED8F3', 0], ['#356597', 1]] })
+          .borderRadius({ topLeft: 45, topRight: 45 }).clip(true)
+        Divider().width(108).color('#80FFFFFF')
         Image(record ? $r('app.media.jojo_welcome') : $r('app.media.jojo_rest'))
-          .width(112).height(99).objectFit(ImageFit.Contain).margin({ top: 48 }).accessibilityLevel('no')
-      }.width('100%').padding(16)
-    }.width('100%').height(174).borderRadius(23).clip(true)
+          .width(83).height(77).objectFit(ImageFit.Contain).translate({ y: 11 }).accessibilityLevel('no')
+      }.width(109).margin({ bottom: 10 })
+    }.width('100%').padding(16).constraintSize({ minHeight: 182 }).borderRadius(22)
       .linearGradient({ angle: 115, colors: [['#142E53', 0], ['#23598B', 1]] })
-      .onClick(() => {
-        if (record) { this.push('interview', record.id); }
-      })
+      .onClick(() => { if (record) { this.push('interview', record.id); } })
+  }
+
+  @Builder
+  initial(job: Job, size: number) {
+    Text(job.companyName.slice(0, 1)).fontWeight(FontWeight.Bold).fontSize(size * 0.33)
+      .fontColor(job.status === 'offer' ? this.blue() : this.muted()).textAlign(TextAlign.Center)
+      .width(size).height(size).backgroundColor(job.status === 'offer' ? this.selected() : this.color('#EFF2F6', '#25364B'))
+      .borderRadius(size * 0.29)
+  }
+
+  @Builder
+  badge(job: Job) {
+    Text(job.detailedStage === 'saved' ? this.tr('收藏', 'Saved') : this.stageName(job.detailedStage))
+      .fontSize(12).fontWeight(FontWeight.Medium)
+      .fontColor(job.status === 'offer' ? this.color('#13796F', '#8DE6D8') : job.status === 'rejected' ?
+        this.color('#AA5412', '#FFC692') : job.status === 'interviewing' ? this.color('#3855BB', '#AEBEFF') : this.blue())
+      .padding({ left: 8, right: 8, top: 3, bottom: 3 }).borderRadius(7)
+      .backgroundColor(this.color(job.status === 'offer' ? '#E0F4F1' : job.status === 'rejected' ?
+        '#FFECD9' : job.status === 'interviewing' ? '#EBEFFF' : '#E8F2FF', '#263A54'))
   }
 
   @Builder
   jobRow(job: Job) {
-    this.row((job.isPinned ? '↑ ' : '') + job.companyName, job.position + ' · ' + this.stageName(job.detailedStage),
-      () => this.openJob(job.id))
+    Row({ space: 9 }) {
+      this.initial(job, 35)
+      Column({ space: 3 }) {
+        Text((job.isPinned ? '↑ ' : '') + job.companyName).fontSize(15).fontColor(this.ink()).fontWeight(FontWeight.Bold).maxLines(1)
+        Text(job.position + (job.location ? ' · ' + job.location : '')).fontSize(12).fontColor(this.muted())
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      Column({ space: 3 }) {
+        this.badge(job)
+        this.label(this.shortDay(job.statusUpdatedAt || job.applicationDate || job.createdAt), 12, true)
+      }.alignItems(HorizontalAlign.End)
+    }.width('100%').padding({ left: 10, right: 10, top: 8, bottom: 8 }).onClick(() => this.openJob(job.id))
   }
 
   @Builder
   jobsRoot() {
     this.rootTitle(0)
     if (this.library.jobs.some((job: Job) => job.sample)) {
-      Row() {
-        Text(this.tr('正在查看示例', 'Example records')).fontColor(this.muted()).layoutWeight(1)
-        this.link(this.tr('清除', 'Remove'), () => this.clearSample())
-      }.width('100%').padding({ left: 14 }).borderRadius(14).backgroundColor(this.card())
+      Row({ space: 8 }) {
+        Text('ⓘ').fontColor('#F08400').fontSize(16)
+        Text(this.tr('您正在查看示例数据', 'Viewing examples')).fontSize(13).fontColor(this.ink()).layoutWeight(1)
+        Button(this.tr('清除', 'Clear')).backgroundColor(Color.Transparent).fontColor(this.blue())
+          .fontSize(13).height(34).onClick(() => this.clearSample())
+      }.width('100%').padding({ left: 14 }).borderRadius(9).backgroundColor(this.color('#FAECD9', '#4D3829'))
+        .margin({ bottom: -10 })
     }
     if (this.shared.length || this.shareFailed) {
       Column() {
@@ -1554,14 +1631,13 @@ struct Index {
       }.backgroundColor(this.card()).width('100%').borderRadius(18)
     }
     Row() {
-      Text(this.tr('职位', 'Applications')).fontWeight(FontWeight.Bold).fontSize(22).fontColor(this.ink()).layoutWeight(1)
-      this.link(this.tr('统计', 'Stats'), () => this.selectTab(2))
-    }.width('100%')
+      Text(this.tr('岗位记录', 'Applications')).fontWeight(FontWeight.Bold).fontSize(18).fontColor(this.ink()).layoutWeight(1)
+      this.link(this.tr('查看回顾', 'Review'), () => this.selectTab(2))
+    }.width('100%').margin({ bottom: -10 })
     this.search(this.jobQuery, this.tr('搜索公司或职位', 'Search company or role'), (next: string) => { this.jobQuery = next; })
-    this.chips([new Choice(this.tr('全部', 'All'), ''), new Choice(this.stageName('offer'), 'offer'),
-      new Choice(this.stageName('interview'), 'interviewing'), new Choice(this.stageName('applied'), 'applied'),
-      new Choice(this.stageName('saved'), 'wishlist'), new Choice(this.stageName('rejected'), 'rejected')], this.jobFilter,
-      (next: string) => { this.jobFilter = next; })
+    this.segments([new Choice(this.tr('全部', 'All'), ''), new Choice(this.stageName('interview'), 'interviewing'),
+      new Choice(this.stageName('applied'), 'applied'), new Choice(this.tr('收藏', 'Saved'), 'wishlist'),
+      new Choice('Offer', 'offer')], this.jobFilter, (next: string) => { this.jobFilter = next; })
     if (this.activeJobs().length) {
       Column() {
         ForEach(this.activeJobs(), (job: Job, index: number) => {
@@ -1575,6 +1651,8 @@ struct Index {
       this.empty(this.tr('暂无职位', 'No jobs here'),
         this.tr('添加职位，或清除筛选后再试。', 'Add a job or clear the search and filters.'), $r('app.media.jojo_search'))
     }
+    this.link(this.jobFilter === 'rejected' ? this.tr('显示全部', 'Show all') : this.tr('查看已拒绝', 'View rejected'),
+      () => { this.jobFilter = this.jobFilter === 'rejected' ? '' : 'rejected'; })
     this.link(this.tr('粘贴职位或 JD', 'Paste a job or description'), () => {
       if (this.checkJobCapacity()) { this.openForm('clip'); }
     })
@@ -1583,17 +1661,19 @@ struct Index {
   @Builder
   mailRoot() {
     this.rootTitle(1)
-    this.search(this.mailQuery, this.tr('搜索发件人或主题', 'Search sender or subject'), (next: string) => { this.mailQuery = next; })
-    Column() {
-      this.row(this.tr('待确认', 'Pending review'),
-        this.pending().length ? this.pending().length.toString() : this.tr('暂无待确认邮件', 'No pending emails'),
-        () => this.push('pending'))
-    }.width('100%').borderRadius(20).backgroundColor(this.card())
+    if (this.mailSearching) {
+      this.search(this.mailQuery, this.tr('搜索发件人或主题', 'Search sender or subject'), (next: string) => { this.mailQuery = next; })
+    }
+    if (this.pending().length) {
+      this.optionRow('mail', this.tr('待确认', 'Pending review'), this.pending().length.toString(), () => this.push('pending'))
+    } else {
+      this.label(this.tr('✓  没有待确认更新', '✓  All updates reviewed'), 13, true)
+    }
     Row() {
-      Text(this.tr('收件箱', 'Inbox')).fontSize(22).fontWeight(FontWeight.Bold).fontColor(this.ink()).layoutWeight(1)
+      Text(this.tr('收件箱', 'Inbox')).fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.ink()).layoutWeight(1)
       this.link(this.tr('导入邮件', 'Import email'), () => this.openForm('mail'))
-    }.width('100%')
-    this.chips([new Choice(this.tr('招聘邮件', 'Recruiting'), 'recruiting'), new Choice(this.tr('全部', 'All'), 'all')],
+    }.width('100%').margin({ top: 14 })
+    this.segments([new Choice(this.tr('求职相关', 'Job related'), 'recruiting'), new Choice(this.tr('全部邮件', 'All email'), 'all')],
       this.mailFilter, (next: string) => { this.mailFilter = next; })
     if (this.inbox().length) {
       Column() {
@@ -1605,8 +1685,13 @@ struct Index {
         }, (mail: Mail) => mail.id)
       }.width('100%').borderRadius(20).backgroundColor(this.card())
     } else {
-      this.empty(this.tr('收件箱为空', 'No emails here'), this.tr('可粘贴招聘邮件，确认后再更新职位。', 'Paste an email and review it before updating a job.'),
-        $r('app.media.jojo_thinking'))
+      Column({ space: 12 }) {
+        Image($r('app.media.jojo_rest')).width(119).height(119).objectFit(ImageFit.Contain)
+        Text(this.tr('暂无邮件', 'No email')).fontWeight(FontWeight.Bold).fontColor(this.ink()).fontSize(16)
+        this.label(this.tr('粘贴邮件内容，在本机识别并整理求职进度。', 'Paste email to organize your job updates locally.'), 14, true)
+        Button(this.tr('导入邮件', 'Import email')).backgroundColor(this.cta()).fontColor(Color.White)
+          .fontSize(16).height(34).onClick(() => this.openForm('mail'))
+      }.width('100%').padding({ top: 20 })
     }
   }
 
@@ -1676,23 +1761,28 @@ struct Index {
 
   @Builder
   agendaRow(item: AgendaItem) {
-    this.row(item.title, (item.time ? item.date.slice(5) + ' · ' + item.time + ' · ' : '') + item.description, () => {
+    this.optionRow(item.interview ? 'video' : 'clock', item.description, '', () => {
       if (item.interview) { this.push('interview', item.id); } else { this.openJob(item.jobId); }
-    })
+    }, (item.date ? this.shortDay(item.date) + ' · ' : '') + item.title + (item.date === this.date && item.time ? ' · ' + item.time : ''))
   }
 
   @Builder
   calendarPage() {
-    this.label(this.date.slice(0, 4), 16, true)
-    Text(this.monthLabel()).fontSize(58).fontWeight(FontWeight.Bold).fontColor(this.ink()).width('100%')
-    Row() {
-      this.link('‹', () => this.moveCalendar(-1))
-      this.link(this.tr('今天', 'Today'), () => { this.date = day(); })
-      this.link('›', () => this.moveCalendar(1))
-    }
-    this.chips([new Choice(this.tr('周', 'Week'), 'week'), new Choice(this.tr('月', 'Month'), 'month')],
+    Text(this.date.slice(0, 4)).fontColor(this.blue()).fontSize(15).fontWeight(FontWeight.Medium)
+    Text(this.monthLabel()).fontSize(50).fontWeight(FontWeight.Bold).fontColor(this.ink()).width('100%')
+      .margin({ top: -8, bottom: -6 })
+    this.segments([new Choice(this.tr('周视图', 'Week'), 'week'), new Choice(this.tr('月视图', 'Month'), 'month')],
       this.month ? 'month' : 'week', (next: string) => { this.month = next === 'month'; })
     Column({ space: 2 }) {
+      Row() {
+        this.glyph('back', this.tr('上一页', 'Previous'), () => this.moveCalendar(-1))
+        Text(this.month ? this.monthLabel() : this.shortDay(this.calendarRows()[0][0]) + this.tr('至', ' – ') +
+          this.shortDay(this.calendarRows()[0][6])).fontColor(this.muted()).layoutWeight(1)
+          .textAlign(TextAlign.Center).fontSize(13).fontWeight(FontWeight.Medium)
+        Button('›', { type: ButtonType.Circle }).fontSize(29).fontColor(this.blue()).backgroundColor(this.card())
+          .width(44).height(44).border({ width: 1, color: this.line() })
+          .accessibilityText(this.tr('下一页', 'Next')).onClick(() => this.moveCalendar(1))
+      }.width('100%')
       Row() {
         ForEach(this.tr('一,二,三,四,五,六,日', 'Mon,Tue,Wed,Thu,Fri,Sat,Sun').split(','), (value: string) => {
           Text(value).fontSize(12).fontColor(this.muted()).textAlign(TextAlign.Center).layoutWeight(1)
@@ -1703,28 +1793,33 @@ struct Index {
           ForEach(week, (value: string) => {
             Button({ type: ButtonType.Normal }) {
               Column({ space: 3 }) {
-                Text(value.slice(8)).fontSize(15).fontColor(this.date === value ? this.blue() : this.ink())
+                Text(Number(value.slice(8)).toString()).fontWeight(FontWeight.Medium).fontSize(15).fontColor(this.date === value ? Color.White : this.ink())
                 if (this.agenda().some((item: AgendaItem) => item.date === value)) {
-                  Circle().width(4).height(4).fill(this.blue())
+                  Circle().width(4).height(4).fill(this.date === value ? Color.White : this.blue())
                 }
               }
             }.layoutWeight(1).constraintSize({ minHeight: 44 }).padding(0).borderRadius(14)
-              .backgroundColor(this.date === value ? this.selected() : Color.Transparent)
+              .backgroundColor(this.date === value ? this.cta() : Color.Transparent)
               .accessibilityText(this.formatDay(value)).onClick(() => { this.date = value; })
           }, (value: string) => value)
         }.width('100%')
       }, (week: string[]) => week[0])
     }.padding(9).backgroundColor(this.card()).borderRadius(20).width('100%')
-    this.section(this.formatDay(this.date))
+      .border({ color: this.line(), width: 1 }).margin({ top: -5, bottom: 7 })
+    Row() {
+      Text((this.date === day() ? this.tr('今天，', 'Today, ') : '') + this.shortDay(this.date))
+        .fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.ink()).layoutWeight(1)
+      this.link(this.tr('回到今天', 'Today'), () => { this.date = day(); })
+    }.width('100%')
+    if (!this.agenda().some((item: AgendaItem) => item.date === this.date)) {
+      this.label(this.tr('这段时间没有安排', 'No events scheduled'), 14, true)
+    }
     Column() {
-      if (!this.agenda().some((item: AgendaItem) => item.date === this.date)) {
-        this.info(this.tr('当天暂无事项', 'No items on this day'), '')
-      }
       ForEach(this.agenda().filter((item: AgendaItem) => item.date === this.date), (item: AgendaItem) => {
         this.agendaRow(item)
       }, (item: AgendaItem) => item.id)
     }.width('100%').borderRadius(20).backgroundColor(this.card())
-    this.section(this.tr('后续安排', 'Upcoming'))
+    Text(this.tr('接下来', 'Up next')).fontWeight(FontWeight.Bold).fontSize(18).fontColor(this.ink())
     Column() {
       ForEach(this.agenda().filter((item: AgendaItem) => item.date > this.date), (item: AgendaItem) => {
         this.agendaRow(item)
@@ -1744,20 +1839,53 @@ struct Index {
   }
 
   @Builder
+  progressStrip(job: Job) {
+    Row() {
+      ForEach(['wishlist', 'applied', 'interviewing', 'offer'], (key: string, i: number) => {
+        Column({ space: 4 }) {
+          Stack() {
+            Row() {
+              Divider().layoutWeight(1).strokeWidth(1.5).color(i === 0 ? Color.Transparent :
+                jobRank(job) <= 3 - i ? this.blue() : this.line())
+              Divider().layoutWeight(1).strokeWidth(1.5).color(i === 3 ? Color.Transparent :
+                jobRank(job) < 3 - i ? this.blue() : this.line())
+            }.width('100%')
+            Text(job.status === key ? '●' : jobRank(job) < 3 - i ? '✓' : '').fontSize(13)
+              .textAlign(TextAlign.Center).fontColor(job.status === key ? Color.White : this.blue())
+              .backgroundColor(job.status === key ? this.cta() : jobRank(job) < 3 - i ? this.selected() : this.bg())
+              .border({ width: 1, color: this.line() }).width(22).height(22).borderRadius(11)
+          }.width('100%')
+          Text(this.tr(['收藏', '已投递', '面试中', 'Offer'][i], ['Saved', 'Applied', 'Interview', 'Offer'][i]))
+            .fontSize(12).fontColor(job.status === key ? this.blue() : this.muted())
+        }.layoutWeight(1)
+      }, (key: string) => key)
+    }.width('100%')
+  }
+
+  @Builder
   jobPage(job: Job) {
-    Column({ space: 5 }) {
-      this.heading(job.companyName)
-      this.label(job.position, 17, true)
-      Text(this.stageName(job.detailedStage)).fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.blue())
-      if (job.statusUpdatedAt || job.applicationDate) {
-        this.label(this.formatDay(job.statusUpdatedAt ?? job.applicationDate ?? ''), 13, true)
-      }
+    Row({ space: 11 }) {
+      this.initial(job, 57)
+      Column({ space: 3 }) {
+        Text(job.companyName).fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.blue())
+        Text(job.position).fontSize(21).fontWeight(FontWeight.Bold).fontColor(this.ink())
+        this.label([job.location, job.salary].filter((item: string) => item.length > 0).join(' · '), 13, true)
+      }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+    }.width('100%')
+    Column({ space: 13 }) {
+      Row() {
+        Text(this.tr('投递进度', 'Progress')).fontSize(15).fontColor(this.ink()).fontWeight(FontWeight.Medium).layoutWeight(1)
+        this.badge(job)
+      }.width('100%')
+      this.progressStrip(job)
       if (job.isArchived) {
         this.label(this.tr('已归档', 'Archived'), 13, true)
       } else {
-        this.link(this.tr('更新求职进度', 'Update progress'), () => this.openForm('stage', job.id))
+        Button(this.tr('更新进度', 'Update progress'), { type: ButtonType.Normal }).fontSize(15)
+          .backgroundColor(this.cta()).fontColor(Color.White).borderRadius(14).height(43).width('100%')
+          .onClick(() => this.openForm('stage', job.id))
       }
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(16).backgroundColor(this.card()).borderRadius(20)
+    }.width('100%').padding(13).backgroundColor(this.card()).borderRadius(20).border({ width: 1, color: this.line() })
     if (this.menu) {
       Column() {
         if (!job.isArchived) {
@@ -1772,7 +1900,7 @@ struct Index {
         this.link(this.tr('删除职位', 'Delete job'), () => this.removeJob(job.id), true)
       }.width('100%').backgroundColor(this.card()).borderRadius(20)
     }
-    this.chips([new Choice(this.tr('进度', 'Progress'), 'progress'), new Choice(this.tr('材料', 'Materials'), 'materials'),
+    this.segments([new Choice(this.tr('进展', 'Progress'), 'progress'), new Choice(this.tr('岗位资料', 'Materials'), 'materials'),
       new Choice(this.tr('备注', 'Notes'), 'notes')], this.segment, (next: string) => { this.segment = next; })
     if (this.segment === 'progress') {
       this.jobProgress(job)
@@ -1788,48 +1916,50 @@ struct Index {
     }
   }
 
+  private future(job: Job): Interview[] {
+    return this.library.interviews.filter((item: Interview) => item.jobId === job.id &&
+      (item.status === 'scheduled' || item.status === 'rescheduled') && interviewStart(item) >= this.trackerNow)
+      .sort((a: Interview, b: Interview) => interviewStart(a) - interviewStart(b));
+  }
+
   @Builder
   jobProgress(job: Job) {
-    this.section(this.tr('下一步', 'Next action'))
+    Text(this.tr('下一步', 'Next action')).fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.ink())
     Column() {
-      Row({ space: 10 }) {
-        Image($r('app.media.jojo_cheer')).width(48).height(50).objectFit(ImageFit.Contain).accessibilityLevel('no')
-        Column({ space: 4 }) {
-          this.label(job.nextAction?.title ?? this.tr('给自己留一个具体的小目标', 'Leave yourself a concrete next step'), 15)
-          this.label(job.nextAction?.isCompleted ? this.tr('已完成', 'Completed') :
-            job.nextAction?.dueAt ? this.formatDay(job.nextAction.dueAt) + ' · ' + this.localTime(job.nextAction.dueAt) :
-              job.nextAction ? this.tr('待完成', 'Open') : '', 13, true)
-          if (job.nextAction?.dueAt && !job.nextAction.isCompleted && Date.parse(job.nextAction.dueAt) < Date.now()) {
-            Text(this.tr('已逾期', 'Overdue')).fontColor(this.red()).fontSize(13)
-          }
-        }.alignItems(HorizontalAlign.Start).layoutWeight(1)
-      }.width('100%').padding(12)
-      if (!job.isArchived) {
-        this.divider()
-        this.link(job.nextAction ? this.tr('编辑或完成这一步', 'Edit or complete this step') :
-          this.tr('添加下一步行动', 'Add next action'), () => this.openForm('action', job.id))
-      }
-    }.width('100%').alignItems(HorizontalAlign.Start).backgroundColor(this.card()).borderRadius(20)
-    this.section(this.tr('面试记录', 'Interviews'))
-    Column() {
-      ForEach(this.library.interviews.filter((item: Interview) => item.jobId === job.id)
-        .sort((a: Interview, b: Interview) => interviewStart(b) - interviewStart(a)), (item: Interview) => {
-        this.row(item.customTypeName || this.lookupName(item.type), this.formatDay(item.date) + ' · ' +
-          item.startTime + '–' + item.endTime + ' · ' + this.lookupName(item.status), () => this.push('interview', item.id))
-        this.divider()
-      }, (item: Interview) => JSON.stringify(item))
+      ForEach(this.future(job), (item: Interview) => {
+        this.optionRow('video', item.customTypeName || this.lookupName(item.type), '', () => this.push('interview', item.id),
+          this.shortDay(item.date) + ' · ' + item.startTime)
+      }, (item: Interview) => item.id)
+    }.width('100%').borderRadius(17).backgroundColor(this.card())
+    if (!job.isArchived || job.nextAction) {
+      this.optionRow('clock', job.nextAction?.title || this.tr('给自己留一个具体的小目标', 'Set a next step'), '',
+        () => { if (!job.isArchived) { this.openForm('action', job.id); } },
+        job.nextAction?.isCompleted ? this.tr('已完成', 'Completed') : job.nextAction?.dueAt ?
+          (Date.parse(job.nextAction.dueAt) < Date.now() ? this.tr('已逾期 · ', 'Overdue · ') : '') +
+          this.formatDay(job.nextAction.dueAt) + ' · ' + this.localTime(job.nextAction.dueAt) : '')
+    }
+    this.divider()
+    Row() {
+      Text(this.tr('进展记录', 'History')).fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.ink()).layoutWeight(1)
       if (!job.isArchived) {
         this.link(this.tr('添加面试', 'Add interview'), () => {
           this.date = day();
           this.openForm('interview', '', job.id);
         })
       }
-    }.width('100%').alignItems(HorizontalAlign.Start).backgroundColor(this.card()).borderRadius(20)
-    this.section(this.tr('进度时间轴', 'Timeline'))
-    Column() {
+    }.width('100%')
+    Column({ space: 8 }) {
       if (!job.applicationEvents.length) {
-        this.info(this.tr('创建职位', 'Job created'), this.formatDay(job.createdAt))
+        this.optionRow('clock', this.stageName(job.detailedStage), '', () => this.openCalendar(),
+          this.formatDay(job.statusUpdatedAt || job.applicationDate || job.createdAt))
       }
+      ForEach(this.library.interviews.filter((item: Interview) => item.jobId === job.id &&
+        !this.future(job).some((next: Interview) => next.id === item.id))
+        .sort((a: Interview, b: Interview) => interviewStart(b) - interviewStart(a)), (item: Interview) => {
+        this.optionRow('calendar', item.customTypeName || this.lookupName(item.type), this.lookupName(item.status),
+          () => this.push('interview', item.id), this.formatDay(item.date) + ' · ' + item.startTime)
+        this.divider()
+      }, (item: Interview) => JSON.stringify(item))
       ForEach(job.applicationEvents.slice().sort((a: Event, b: Event) => eventOrder(b, a)), (event: Event) => {
         this.info(event.stage ? this.stageName(event.stage) : event.summary ?? this.tr('记录更新', 'Activity'),
           this.formatDay(event.occurredAt))
@@ -2133,10 +2263,19 @@ struct Index {
   @Builder
   formFields() {
     if (this.formType === 'job') {
-      this.section(this.tr('公司与职位', 'Company and role'))
-      this.field(0, this.tr('公司', 'Company'))
-      this.field(1, this.tr('职位', 'Job title'))
-      this.section(this.tr('求职进度', 'Progress'))
+      if (!this.route().id) {
+        this.smallIcon('home')
+        Text(this.tr('添加岗位', 'Add job')).fontSize(25).fontWeight(FontWeight.Bold).fontColor(this.ink())
+        this.label(this.tr('记录职位信息并跟进进度。', 'Save a role and track progress.'), 14, true)
+      }
+      this.section(this.tr('基本信息', 'Basics'))
+      Column({ space: 16 }) {
+        this.field(0, this.tr('公司名称', 'Company'), this.tr('请输入公司名称', 'Company name'))
+        this.divider()
+        this.field(1, this.tr('职位名称', 'Job title'), this.tr('请输入职位名称', 'Job title'))
+      }.width('100%').padding(15).backgroundColor(this.card()).borderRadius(22)
+      this.label(this.tr('公司名称和职位为必填项，其他信息可以稍后补充。', 'Company and job title are required.'), 12, true)
+      this.section(this.tr('申请进度', 'Progress'))
       this.selectField(this.tr('流程', 'Workflow'), this.workflowChoices(), this.val(13), (value: string) => {
         this.put(13, value);
         this.put(15, this.library.workflows.find((item: Workflow) => item.id === value)?.stages[0]?.id ?? '');
@@ -2382,7 +2521,7 @@ struct Index {
 
   private formTitle(): string {
     switch (this.formType) {
-      case 'job': return this.route().id ? this.tr('编辑职位', 'Edit job') : this.tr('添加职位', 'Add job');
+      case 'job': return this.route().id ? this.tr('编辑职位', 'Edit job') : this.tr('添加岗位', 'Add job');
       case 'clip': return this.tr('粘贴职位', 'Paste a job');
       case 'stage': return this.tr('更新求职进度', 'Update progress');
       case 'action': return this.tr('下一步', 'Next action');
@@ -2399,9 +2538,19 @@ struct Index {
     }
   }
 
+  private adding(): boolean {
+    return this.formType === 'job' && !this.route().id && !this.jdEditing && this.optionIndex < 0;
+  }
+
   @Builder
   formPage() {
     Column() {
+      if (this.adding()) {
+        Row() {
+          Text(this.formTitle()).fontWeight(FontWeight.Bold).fontSize(18).fontColor(this.ink()).layoutWeight(1)
+          this.glyph('close', this.tr('取消', 'Cancel'), () => this.back())
+        }.width('100%').padding({ left: 20, right: 20, top: 12, bottom: 26 })
+      } else {
       Row({ space: 6 }) {
         this.link(this.tr('取消', 'Cancel'), () => this.back())
         Text(this.jdEditing ? this.tr('职位描述', 'Job description') : this.optionIndex >= 0 ? this.optionTitle() : this.formTitle()).fontWeight(FontWeight.Bold).fontSize(17).fontColor(this.ink())
@@ -2409,6 +2558,7 @@ struct Index {
         this.link(this.jdEditing || this.optionIndex >= 0 ? this.tr('完成', 'Done') : this.tr('保存', 'Save'),
           () => this.saveOrReturnDraft())
       }.width('100%').constraintSize({ minHeight: 53 }).padding({ left: 10, right: 10 })
+      }
       Scroll() {
         Column({ space: 13 }) {
           if (this.jdEditing) {
@@ -2422,14 +2572,20 @@ struct Index {
             Text(this.error).fontSize(14).fontColor(this.red()).width('100%')
           }
         }.width('100%').alignItems(HorizontalAlign.Start).padding({ left: 20, right: 20, top: 6, bottom: 14 })
-      }.layoutWeight(1).scrollBar(BarState.Auto).width('100%')
+      }.layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off).width('100%')
       Column() {
         if (this.error) {
           Text(this.error).fontSize(13).fontColor(this.red()).width('100%')
         }
+        if (this.adding()) {
+          Button(this.tr('添加记录', 'Add record'), { type: ButtonType.Normal }).backgroundColor(this.cta())
+            .fontColor(Color.White).fontSize(15).height(44).width('100%').borderRadius(15)
+            .enabled(!this.busy && !!this.val(0).trim() && !!this.val(1).trim()).onClick(() => this.saveOrReturnDraft())
+        } else {
         this.primary(this.busy ? this.tr('处理中…', 'Working…') :
           this.jdEditing || this.optionIndex >= 0 ? this.tr('完成', 'Done') : this.tr('保存', 'Save'),
           () => this.saveOrReturnDraft())
+        }
       }.width('100%').padding({ left: 20, right: 20, top: 8, bottom: 12 }).backgroundColor(this.bg())
     }.width('100%').height('100%').backgroundColor(this.bg())
   }
@@ -2495,11 +2651,20 @@ struct Index {
 
   private barHeight(bin: Bin): number {
     const maximum = Math.max(1, ...trend(this.library, this.period, this.metric).map((item: Bin) => this.trendCount(item)));
-    return 5 + Math.round(63 * this.trendCount(bin) / maximum);
+    return Math.round(57 * this.trendCount(bin) / Math.max(2, maximum));
   }
 
   private rate(count: number, whole: number): string {
     return whole ? Math.round(100 * count / whole).toString() + '%' : '0%';
+  }
+
+  private totalMetric(metric: string): number {
+    return metric === 'interview' ? this.metricInterviews(reviewStart(this.period), reviewEnd(), this.metricJobs(metric)).length :
+      this.metricJobs(metric).length;
+  }
+
+  private rangeName(): string {
+    return reviewStart(this.period).slice(5).replace('-', '/') + ' – ' + day().slice(5).replace('-', '/');
   }
 
   @Builder
@@ -2512,35 +2677,59 @@ struct Index {
       this.primary(this.tr('返回求职', 'Back to jobs'), () => this.selectTab(0))
       this.row(this.tr('更多统计', 'More stats'), '', () => this.push('moreStats'))
     } else {
-      this.chips([new Choice(this.tr('近 7 天', 'Last 7 days'), '7'), new Choice(this.tr('近 30 天', 'Last 30 days'), '30')],
+      this.segments([new Choice(this.tr('近 7 天', 'Last 7 days'), '7'), new Choice(this.tr('近 30 天', 'Last 30 days'), '30')],
         this.period.toString(), (value: string) => { this.period = Number(value); })
-      this.heading(this.tr('近期指标', 'Recent activity'))
-      Column() {
-        ForEach(METRICS, (metric: string) => {
-          this.row(this.metricName(metric), (metric === 'interview' ?
-            this.metricInterviews(reviewStart(this.period), reviewEnd(), this.metricJobs(metric)).length :
-            this.metricJobs(metric).length).toString(), () => this.metricReport(metric))
-          this.divider()
-        }, (metric: string) => metric)
-      }.width('100%').borderRadius(20).backgroundColor(this.card())
-      this.heading(this.tr('活动趋势', 'Activity trend'))
-      this.chips(METRICS.map((item: string) => new Choice(this.metricName(item), item)), this.metric,
-        (next: string) => { this.metric = next; })
-      Scroll() {
-        Row({ space: 4 }) {
+      Column({ space: 9 }) {
+        Row() {
+          Text(this.tr('近期进展', 'Recent progress')).fontSize(14).fontColor(Color.White).layoutWeight(1)
+          Text(this.rangeName()).fontSize(12).fontColor('#D3E5FF')
+        }.width('100%')
+        Row() {
+          ForEach(METRICS.slice(0, 3), (metric: string) => {
+            Column({ space: 5 }) {
+              Text(this.totalMetric(metric).toString()).fontWeight(FontWeight.Bold).fontSize(38).fontColor(Color.White)
+              Text(metric === 'replied' ? this.tr('收到回复', 'Replies') : this.metricName(metric)).fontSize(12).fontColor('#DAE6FF')
+            }.layoutWeight(1).alignItems(HorizontalAlign.Start).onClick(() => this.metricReport(metric))
+          }, (metric: string) => metric)
+        }.width('100%')
+      }.width('100%').padding(14).borderRadius(22).margin({ top: -3, bottom: 9 })
+        .linearGradient({ angle: 116, colors: [['#102148', 0], ['#154E9C', 1]] })
+      Text(this.tr('活动趋势', 'Activity trend')).fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.ink())
+      Column({ space: 10 }) {
+        this.segments(METRICS.slice(0, 3).map((item: string) => new Choice(this.metricName(item), item)), this.metric,
+          (next: string) => { this.metric = next; })
+        Row() {
           ForEach(trend(this.library, this.period, this.metric), (bin: Bin) => {
-            Button({ type: ButtonType.Normal }) {
-              Column({ space: 4 }) {
-                Text(this.trendCount(bin).toString()).fontSize(12).fontColor(this.ink())
-                Rect().width(19).height(this.barHeight(bin)).radius(5).fill(this.cta())
-                Text(bin.start.slice(5)).fontSize(10).fontColor(this.muted())
-              }.justifyContent(FlexAlign.End).height(110)
-            }.padding(0).width(45).height(115).borderRadius(8).backgroundColor(this.control())
+            Column({ space: 3 }) {
+              Column() {
+                Rect().width('42%').height(this.barHeight(bin)).radius(4).fill(this.cta())
+              }.width('92%').height(60).justifyContent(FlexAlign.End)
+                .border({ width: { top: 1, bottom: 1 }, color: this.line() })
+              Text(bin.start.slice(5).replace('-', '/')).fontSize(11).fontColor(this.muted())
+            }.layoutWeight(1).onClick(() => this.binReport(bin))
               .accessibilityText(this.formatDay(bin.start) + ' · ' + this.trendCount(bin).toString())
-              .onClick(() => this.binReport(bin))
           }, (bin: Bin) => bin.start + '-' + this.trendCount(bin).toString())
-        }.padding(8)
-      }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width('100%').backgroundColor(this.card()).borderRadius(20)
+        }.width('100%')
+        Row() {
+          Column({ space: 2 }) {
+            Text(this.metricName(this.metric) + ' ' + this.totalMetric(this.metric).toString())
+              .fontSize(14).fontWeight(FontWeight.Bold).fontColor(this.ink())
+            this.label(this.rangeName(), 12, true)
+          }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+          Text(this.tr('查看记录  ›', 'Records  ›')).fontSize(13).fontColor(this.blue())
+        }.width('100%').onClick(() => this.metricReport(this.metric))
+      }.width('100%').padding(10).borderRadius(19).border({ width: 1, color: this.line() }).backgroundColor(this.card())
+      Text(this.tr('投递分析', 'Analysis')).fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.ink()).margin({ top: 8 })
+      Column() {
+        this.optionRow('stats', this.tr('阶段转化', 'Conversion'), '', () => {
+          this.analysisPanel = this.analysisPanel === 'conversion' ? '' : 'conversion';
+        }, this.tr('回复、面试与 Offer 的比例', 'Replies, interviews and offers'))
+        this.divider()
+        this.optionRow('flow', this.tr('按维度比较', 'Compare by'), '', () => {
+          this.analysisPanel = this.analysisPanel === 'groups' ? '' : 'groups';
+        }, this.tr('渠道、城市、岗位分类与简历', 'Source, city, role and resume'))
+      }.width('100%').borderRadius(19).border({ width: 1, color: this.line() }).backgroundColor(this.card())
+      if (this.analysisPanel === 'conversion') {
       this.heading(this.tr('投递转化', 'Application conversion'))
       Column() {
         ForEach(METRICS, (metric: string) => {
@@ -2552,6 +2741,7 @@ struct Index {
           })
         }, (metric: string) => metric)
       }.width('100%').borderRadius(20).backgroundColor(this.card())
+      } else if (this.analysisPanel === 'groups') {
       this.heading(this.tr('维度对比', 'Compare dimensions'))
       this.chips(DIMENSIONS.map((value: string) => new Choice(this.dimensionName(value), value)), this.dimension,
         (value: string) => { this.dimension = value; })
@@ -2569,6 +2759,12 @@ struct Index {
           }, (group: Group) => group.id)
         }
       }.width('100%').backgroundColor(this.card()).borderRadius(20)
+      }
+      if (this.nextInterview()) {
+        this.optionRow('calendar', this.tr('下一场面试', 'Next interview'), this.nextInterview()?.startTime || '',
+          () => this.openCalendar(), this.nextInterview()?.companyName || '')
+      }
+      this.optionRow('home', 'Offer', this.totalMetric('offer').toString(), () => this.metricReport('offer'))
       this.heading(this.tr('待跟进', 'Follow up'))
       Column() {
         if (!followups(this.library).length) {
@@ -2576,9 +2772,7 @@ struct Index {
         }
         ForEach(followups(this.library), (job: Job) => { this.jobRow(job) }, (job: Job) => job.id)
       }.width('100%').backgroundColor(this.card()).borderRadius(20)
-      if (this.nextInterview()) {
-        this.windowCard(this.nextInterview())
-      }
+
       Column() {
         this.row(this.tr('面试统计', 'Interview stats'), '', () => this.push('interviewStats'))
         this.divider()
@@ -2645,44 +2839,44 @@ struct Index {
   @Builder
   profileRoot() {
     this.rootTitle(3)
-    Column({ space: 8 }) {
-      Row({ space: 10 }) {
-        Column({ space: 6 }) {
-          Text(this.library.profile.name || 'JoJo').fontSize(26).fontWeight(FontWeight.Bold).fontColor(Color.White).width('100%')
-          Text(this.library.profile.headline || this.library.profile.intention.cities.join(' · ') ||
-            this.tr('记录自己的求职节奏', 'Find your own job search rhythm')).fontSize(15).fontColor('#EAF5FF').width('100%')
-        }.alignItems(HorizontalAlign.Start).layoutWeight(1)
-        if (this.library.profile.avatar) {
-          Image(this.files?.uri(this.library.profile.avatar) ?? '').width(88).height(88).borderRadius(44).objectFit(ImageFit.Cover)
-            .accessibilityText(this.tr('头像', 'Avatar'))
-        } else {
-          Image($r('app.media.jojo_search')).width(96).height(96).objectFit(ImageFit.Contain).accessibilityLevel('no')
-        }
-      }.width('100%')
-      Button(this.tr('编辑求职意向', 'Edit job preferences')).fontSize(14).backgroundColor('#DCEEFF')
-        .fontColor('#0E2D66').constraintSize({ minHeight: 44 }).onClick(() => this.openForm('intention'))
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(17).borderRadius(22)
-      .linearGradient({ angle: 120, colors: [['#0E2D66', 0], ['#1769D0', 1]] })
-    this.section(this.tr('工具', 'Tools'))
+    Row({ space: 10 }) {
+      Column({ space: 6 }) {
+        Text(this.tr('求职名片', 'Job profile')).fontSize(12).fontWeight(FontWeight.Medium).fontColor(this.blue())
+          .padding({ left: 8, right: 8, top: 4, bottom: 4 }).backgroundColor(this.selected()).borderRadius(8)
+        Text(this.library.profile.name || this.tr('未名', 'Unnamed')).fontSize(25).fontWeight(FontWeight.Bold).fontColor(this.ink())
+        this.label(this.library.profile.headline || this.library.profile.intention.cities.join(' · ') ||
+          this.tr('下一站，一起出发', 'On to the next step'), 13, true)
+        Text(this.tr('〉查看求职意向', '› Job preferences')).fontSize(13).fontColor(this.blue()).fontWeight(FontWeight.Medium)
+      }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+      if (this.library.profile.avatar) {
+        Image(this.files?.uri(this.library.profile.avatar) ?? '').width(88).height(88).borderRadius(44).objectFit(ImageFit.Cover)
+          .accessibilityText(this.tr('头像', 'Avatar'))
+      } else {
+        Image($r('app.media.jojo_search')).width(111).height(111).objectFit(ImageFit.Contain).accessibilityLevel('no')
+      }
+    }.width('100%').constraintSize({ minHeight: 152 }).padding(14).borderRadius(22)
+      .linearGradient({ angle: 116, colors: [[this.card(), 0], [this.control(), 1]] })
+      .border({ width: 1, color: this.line() }).onClick(() => this.openForm('intention'))
+    Text(this.tr('求职工具', 'Tools')).fontSize(18).fontColor(this.ink()).fontWeight(FontWeight.Bold).margin({ top: 9, bottom: -5 })
     Column() {
-      this.row(this.tr('简历库', 'Resumes'), this.library.resumes.length.toString(), () => this.push('resumes'))
+      this.optionRow('pro', 'JobPal Pro', this.pro ? 'Pro' : this.tr('免费版', 'Free'), () => this.push('pro'))
       this.divider()
-      this.row(this.tr('职位归档', 'Archive'), '', () => this.push('archive'))
+      this.optionRow('file', this.tr('简历管理', 'Resumes'), this.library.resumes.length.toString(), () => this.push('resumes'))
       this.divider()
-      this.row(this.tr('自定义流程', 'Custom workflows'), '', () => this.push('workflows'))
+      this.optionRow('box', this.tr('求职归档', 'Archive'), '', () => this.push('archive'))
       this.divider()
-      this.row(this.tr('备份与恢复', 'Backup and restore'), '', () => this.push('backup'))
-    }.width('100%').backgroundColor(this.card()).borderRadius(20)
-    this.section(this.tr('设置', 'Settings'))
+      this.optionRow('flow', this.tr('自定义求职流程', 'Custom workflows'), '', () => this.push('workflows'))
+    }.width('100%').backgroundColor(this.card()).borderRadius(19).border({ width: 1, color: this.line() })
+    Text(this.tr('设置', 'Settings')).fontSize(18).fontColor(this.ink()).fontWeight(FontWeight.Bold).margin({ top: 9, bottom: -5 })
     Column() {
-      this.row(this.tr('语言', 'Language'), this.settingName('language', this.language), () => this.push('language'))
+      this.optionRow('backup', this.tr('数据备份与恢复', 'Backup and restore'), '', () => this.push('backup'))
       this.divider()
-      this.row(this.tr('外观', 'Appearance'), this.settingName('appearance', this.appearance), () => this.push('appearance'))
+      this.optionRow('system', this.tr('语言设置', 'Language'), '', () => this.push('language'))
       this.divider()
-      this.row(this.tr('关于求职记', 'About JobPal'), '', () => this.push('about'))
+      this.optionRow('profile', this.tr('外观设置', 'Appearance'), '', () => this.push('appearance'))
       this.divider()
-      this.row(this.tr('升级 Pro', 'Upgrade to Pro'), '', () => this.push('pro'))
-    }.width('100%').backgroundColor(this.card()).borderRadius(20)
+      this.optionRow('info', this.tr('关于我们', 'About JobPal'), '', () => this.push('about'))
+    }.width('100%').backgroundColor(this.card()).borderRadius(19).border({ width: 1, color: this.line() })
   }
 
   private settingName(key: string, value: string): string {
@@ -2934,7 +3128,7 @@ struct Index {
 
   private title(name: string): string {
     switch (name) {
-      case 'job': return this.tr('职位详情', 'Job details');
+      case 'job': return this.tr('岗位详情', 'Job details');
       case 'calendar': return this.tr('日程', 'Calendar');
       case 'pickJob': return this.tr('选择职位', 'Choose a job');
       case 'interview': return this.tr('面试详情', 'Interview details');
@@ -2963,7 +3157,7 @@ struct Index {
   destinationHeader(route: Route) {
     Row({ space: 8 }) {
       this.glyph('back', this.tr('返回', 'Back'), () => this.back())
-      Text(this.title(route.name)).fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.ink())
+      Text(this.title(route.name)).fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.muted())
         .layoutWeight(1).textAlign(TextAlign.Center)
       if (route.name === 'calendar') {
         this.glyph('add', this.tr('添加面试', 'Add interview'), () => this.push('pickJob'))
@@ -2980,7 +3174,7 @@ struct Index {
       } else {
         Blank().width(44)
       }
-    }.width('100%').constraintSize({ minHeight: 53 }).padding({ left: 16, right: 16 })
+    }.width('100%').constraintSize({ minHeight: 53 }).padding({ left: 20, right: 20, top: 23, bottom: 5 })
   }
 
   @Builder
@@ -3091,8 +3285,8 @@ struct Index {
         } else {
           this.profileRoot()
         }
-      }.alignItems(HorizontalAlign.Start).width('100%').padding({ left: 20, right: 20, bottom: 16 })
-    }.width('100%').height('100%').scrollBar(BarState.Auto)
+      }.alignItems(HorizontalAlign.Start).width('100%').padding({ left: 20, right: 20, top: 28, bottom: 16 })
+    }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Off)
   }
 
   build() {
@@ -3115,23 +3309,26 @@ struct Index {
             }, (icon: string) => icon)
           }
           if (this.route().name === 'form') {
-            this.formPage()
+            Column() {
+              Column() {
+                this.formPage()
+              }.width('100%').height('100%').borderRadius({ topLeft: this.adding() ? 32 : 0, topRight: this.adding() ? 32 : 0 }).clip(true)
+            }.width('100%').height('100%').backgroundColor(this.adding() ? '#C4C7CC' : this.bg()).padding({ top: this.adding() ? 18 : 0 })
           } else if (this.routes.length > 0) {
             Column() {
               this.destinationHeader(this.route())
               Scroll() {
                 Column({ space: 11 }) {
                   this.routePage(this.route())
-                }.width('100%').alignItems(HorizontalAlign.Start).padding({ left: 20, right: 20, top: 8, bottom: 18 })
-              }.width('100%').layoutWeight(1).scrollBar(BarState.Auto)
+                }.width('100%').alignItems(HorizontalAlign.Start).padding({ left: 20, right: 20, top: 4, bottom: 18 })
+              }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Off)
             }.width('100%').height('100%').backgroundColor(this.bg())
           }
-        }.width('100%').layoutWeight(1)
-        if (this.onboarded && !this.damaged && (this.routes.length === 0 ||
-          this.route().name === 'job' || this.route().name === 'interview')) {
+        }.width('100%').constraintSize({ maxWidth: 520 }).layoutWeight(1)
+        if (this.onboarded && !this.damaged && (this.routes.length === 0)) {
           Column() {
             this.tabs()
-          }.width('100%').padding({ left: 16, right: 16, bottom: 8, top: 3 })
+          }.width('100%').constraintSize({ maxWidth: 520 }).padding({ left: 16, right: 16, bottom: 10, top: 3 })
         }
       }
     }.width('100%').height('100%').backgroundColor(this.bg())
