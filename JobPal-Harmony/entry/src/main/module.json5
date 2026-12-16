@@ -15,12 +15,13 @@
       {
         "name": "EntryAbility",
         "srcEntry": "./ets/entryability/EntryAbility.ets",
-        "description": "$string:EntryAbility_desc",
-        "icon": "$media:layered_image",
-        "label": "$string:EntryAbility_label",
-        "startWindowIcon": "$media:startIcon",
-        "startWindowBackground": "$color:start_window_background",
+        "description": "$string:module_desc",
+        "icon": "$media:app_icon",
+        "label": "$string:entry_label",
+        "startWindowIcon": "$media:app_icon",
+        "startWindowBackground": "$color:launch_background",
         "exported": true,
+        "launchType": "singleton",
         "skills": [
           {
             "entities": [
@@ -29,23 +30,46 @@
             "actions": [
               "action.system.home"
             ]
+          },
+          {
+            "actions": [
+              "ohos.want.action.sendData"
+            ],
+            "uris": [
+              {
+                "scheme": "file",
+                "utd": "general.plain-text",
+                "maxFileSupported": 1
+              },
+              {
+                "scheme": "file",
+                "utd": "general.hyperlink",
+                "maxFileSupported": 1
+              },
+              {
+                "scheme": "file",
+                "utd": "general.png",
+                "maxFileSupported": 1
+              },
+              {
+                "scheme": "file",
+                "utd": "general.jpeg",
+                "maxFileSupported": 1
+              }
+            ]
           }
         ]
       }
     ],
-    "requestPermissions": [
+    "metadata": [
       {
-        "name": "ohos.permission.INTERNET"
+        "name": "app_id",
+        "value": "6917591987849697473"
       },
       {
-        "name": "ohos.permission.GET_NETWORK_INFO"
+        "name": "client_id",
+        "value": "6917591987849697473"
       }
-    ],
-    "querySchemes": [
-      "petalmaps",
-      "amapuri",
-      "baidumap",
-      "https"
     ]
   }
 }

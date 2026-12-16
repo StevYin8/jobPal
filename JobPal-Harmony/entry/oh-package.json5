@@ -1,9 +1,7 @@
 {
   "name": "entry",
-  "version": "1.0.0",
-  "description": "JobPal Entry Module",
-  "main": "",
-  "author": "",
-  "license": "ISC",
-  "dependencies": {}
+  "version": "1.5.1",
+  "description": "JobPal Stage entry module",
+  "dependencies": {},
+  "modelVersion": "5.0.3"
 }

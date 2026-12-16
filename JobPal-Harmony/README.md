@@ -1,121 +1,60 @@
-# JobPal 鸿蒙版 (HarmonyOS)
+# JobPal · 求职记 · HarmonyOS NEXT
 
-JobPal 的原生鸿蒙版本，使用 ArkTS + ArkUI 开发。
+在 DevEco Studio 打开本目录。工程采用 Stage、ArkTS 1.0 和 ArkUI，包含一个 `entry` HAP 模块。正式包名为 `com.stev.dev.JobPal`，版本为 `1.5.1 (1000001)`。
 
-## 功能模块
+## 工具版本
 
-### 1. 首页 (Dashboard)
-- 职位列表展示（支持状态筛选、搜索）
-- 职位卡片（显示公司名、职位、薪资、地点、状态）
-- 滑动操作（置顶、归档、删除）
-- 添加/编辑职位
+| 工具 | 工程目标 |
+| --- | --- |
+| DevEco Studio | 26.0.1 |
+| HarmonyOS SDK | 最低 API 12，目标 API 15 |
+| Hvigor / hvigorw | 使用 DevEco 随附工具和 `@ohos/hvigor-ohos-plugin` |
+| OHPM | 工程与模块均无第三方包 |
+| 设备 | HarmonyOS NEXT API 12 或以上，手机、平板 |
 
-### 2. 日历 (Calendar)
-- 月视图日历
-- 面试日期标记
-- 面试详情展示
-- 即将进行的面试列表
+版本组合见 [DevEco Studio 5.0.0 发行说明](https://developer.huawei.com/consumer/en/doc/harmonyos-releases-V5/deveco-studio-new-features-V5)。
 
-### 3. AI 助手 (AI Chat)
-- 8 种 AI 人格选择
-- 实时聊天对话
-- 快捷问题提示
-- JD 智能解析
-- 简历匹配分析
+## 安装依赖、构建与运行
 
-### 4. 数据分析 (Analytics)
-- 求职概览（投递数、面试数、录用数）
-- 状态分布图
-- 面试统计
-- 近期活动记录
+1. 用 DevEco Studio 打开 `harmony/`。同步项目，确认选中 `default` 产品及 `entry` 模块，SDK 来自配套 DevEco 安装。
+2. 若用命令行，将配套 DevEco Command Line Tools 的 `bin` 加入 PATH，并按工具包说明设置 `DEVECO_SDK_HOME`。CLI 使用配套 JDK 17 和 Node.js。版本核对与命令见 [Hvigor 命令行](https://developer.huawei.com/consumer/en/doc/harmonyos-guides-V5/ide-hvigor-commandline-V5/)。
+3. 在工程根目录执行以下命令。构建产物通常在 `entry/build/default/outputs/default/`。
 
-### 5. 我的 (Profile)
-- 用户信息管理
-- 简历管理（上传、预览、设为默认）
-- 订阅会员
-- 设置（外观、通知、隐私）
-- 关于
-
-## 项目结构
-
-```
-JobPal-Harmony/
-├── AppScope/                    # 应用级配置
-│   ├── app.json5
-│   └── resources/
-├── entry/                       # 主模块
-│   ├── src/main/
-│   │   ├── ets/
-│   │   │   ├── entryability/   # 入口能力
-│   │   │   ├── models/         # 数据模型
-│   │   │   │   ├── Job.ets
-│   │   │   │   ├── Resume.ets
-│   │   │   │   └── ChatMessage.ets
-│   │   │   ├── services/       # 服务层
-│   │   │   │   ├── DataManager.ets
-│   │   │   │   ├── AIService.ets
-│   │   │   │   └── ThemeManager.ets
-│   │   │   └── pages/          # 页面
-│   │   │       ├── Index.ets
-│   │   │       ├── dashboard/
-│   │   │       ├── calendar/
-│   │   │       ├── ai/
-│   │   │       ├── analytics/
-│   │   │       ├── profile/
-│   │   │       └── onboarding/
-│   │   ├── resources/          # 资源文件
-│   │   └── module.json5
-│   └── oh-package.json5
-├── build-profile.json5
-├── oh-package.json5
-└── README.md
+```sh
+mkdir -p .local/tmp
+export TMPDIR="$PWD/.local/tmp" TMP="$PWD/.local/tmp" TEMP="$PWD/.local/tmp"
+ohpm -v
+hvigorw -v
+ohpm install
+(cd entry && ohpm install)
+hvigorw assembleHap --mode module -p product=default -p module=entry@default -p buildMode=debug --no-daemon
 ```
 
-## 开发环境
+4. 运行时在 DevEco 选择符合 API 和机型的测试设备，使用本机的调试签名，在 `entry` 运行配置中启动。也可对已签名的 HAP 使用 `hdc`，用实际 HAP 路径替换示例文件名。
 
-- DevEco Studio 5.0+
-- HarmonyOS SDK 5.0+
-- Node.js 16+
-
-## 使用方法
-
-1. 使用 DevEco Studio 打开项目
-2. 等待依赖安装完成
-3. 连接鸿蒙设备或启动模拟器
-4. 点击运行
-
-## 后端配置
-
-修改 `entry/src/main/ets/services/AIService.ets` 中的 `API_BASE_URL` 为实际的后端地址：
-
-```typescript
-const API_BASE_URL = 'https://your-api-domain.com/api/v1';
+```sh
+hdc list targets
+hdc -t '<设备标识>' install entry/build/default/outputs/default/entry-default-signed.hap
+hdc -t '<设备标识>' shell aa start -a EntryAbility -b com.stev.dev.JobPal
 ```
 
-## 功能对应 iOS 版本
+签名由开发者在本机 DevEco 配置。共享工程的 `signingConfigs` 为空。保管好本机签名配置以及 DevEco 自动写回的个人配置，交付副本只保留未签名工程。构建 App Pack 时，先在本机设置 Release 签名，再按需运行以下命令。此命令只打包。 [华为签名与打包文档](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-hmos-publish-app/)
 
-| iOS 功能 | 鸿蒙版状态 |
-|---------|-----------|
-| 职位管理 | ✅ 已实现 |
-| 面试管理 | ✅ 已实现 |
-| 日历视图 | ✅ 已实现 |
-| AI 聊天 | ✅ 已实现 |
-| AI 人格 | ✅ 已实现 |
-| JD 解析 | ✅ 已实现 |
-| 简历匹配 | ✅ 已实现 |
-| 数据分析 | ✅ 已实现 |
-| 简历管理 | ✅ 已实现 |
-| 订阅 | ✅ 已实现（需接入华为 IAP） |
-| CloudKit 同步 | ⏳ 待实现（需接入华为云服务） |
-| MBTI 测试 | ⏳ 待实现 |
-| PDF 导出 | ⏳ 待实现 |
+```sh
+hvigorw assembleApp --mode project -p product=default -p buildMode=release --no-daemon
+```
 
-## 待完成事项
+## 工程与本地数据
 
-1. **华为 IAP 集成**：订阅功能需要接入华为应用内购买
-2. **云同步**：使用华为 AGC 替代 CloudKit
-3. **推送通知**：接入华为 Push Kit
-4. **日历集成**：接入系统日历
-5. **文件预览**：简历预览功能
-6. **MBTI 测试**：性格测试模块
-7. **数据导入导出**：JSON 数据导入导出
+- `AppScope` 保存应用标识、版本、标签和启动图标。`entry/src/main` 保存 Stage 入口、页面、业务模型和中英资源。
+- 启动标记、语言和外观使用 Preferences。职位、面试、简历索引、资料、事件和邮件使用应用私有目录中的带版本快照。通过同目录临时文件写入、同步、替换，附件保存到独立生成的文件名。恢复模式先保留损坏原文件，再允许显式替换。
+- 备份为带附件的 JSON 2.2。读取入口兼容 2.0、2.1、2.2 和可迁移的早期职位数组。单张 JD 图片和单份简历上限 25 MiB，备份文件上限 160 MiB。iOS 与 HarmonyOS 双向附件、旧历史和自定义流程恢复仍需用实际备份验收。
+- 系统文件与照片选择器负责显式授权的导入和导出。图片在沙箱解码，PDF 用 PDF Kit，TXT 支持 UTF-8 和带 BOM 的 UTF-16。系统相机由 Camera Picker 调用。日历使用 Calendar Kit 的系统编辑页，并提供 `.ics`。分享接收使用 Share Kit，待导入队列保存在沙箱。
+- 图标和六个品牌 / JoJo PNG 取自封存基线的对应资源集，其余界面图标为工程内矢量路径。封存项目和参考截图仅供对照。逐屏范围见 [迁移差异](PARITY.md)。
+- 终身会员通过华为应用内支付查询非消耗型商品 `com.jobpal.new.lifetime.pro`。仅使用华为返回的本地价格。恢复时核验签名、证书链、应用、商品、环境及撤销状态。
+
+## 验证状态
+
+已做工程配置、资源引用、素材原字节对照，以及基于 OpenHarmony 5.0.0 公开声明的静态类型兼容检查。静态检查把 ArkUI 构建 DSL 转为等价的 TypeScript 调用进行类型比对，Share Kit 和 PDF Kit 签名按 HarmonyOS 5.0 文档核对。
+
+DevEco Studio 26.0.1 已编译调试 HAP 和 Release App Pack。华为云签名后核对包名、版本与构建。运行检查与限制见[设备验收记录](qa/ACCEPTANCE.md)。

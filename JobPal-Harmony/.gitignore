@@ -1,26 +1,13 @@
-# Build outputs
-/build/
-/entry/build/
-/.preview/
-
-# IDE
-/.idea/
-*.iml
-
-# Dependencies
-/node_modules/
-/oh_modules/
-/entry/node_modules/
-/entry/oh_modules/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-npm-debug.log*
-
-# Cache
-.cache/
-*.lock
+.idea/
+.hvigor/
+.local/
+local.properties
+.local.properties
+build/
+oh_modules/
+*.hap
+*.app
+*.p12
+*.jks
+*.cer
+*.p7b

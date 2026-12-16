@@ -1,8 +1,1 @@
-{
-  "string": [
-    {
-      "name": "app_name",
-      "value": "JobPal求职记"
-    }
-  ]
-}
+{"string":[{"name":"app_name","value":"JobPal"}]}
