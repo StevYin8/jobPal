@@ -1,6 +1,6 @@
 # JobPal · 求职记 · HarmonyOS NEXT
 
-在 DevEco Studio 打开本目录。工程采用 Stage、ArkTS 1.0 和 ArkUI，包含一个 `entry` HAP 模块。正式包名为 `com.stev.dev.JobPal`，版本为 `1.5.1 (1000001)`。
+在 DevEco Studio 打开本目录。工程采用 Stage、ArkTS 1.0 和 ArkUI，包含一个 `entry` HAP 模块。正式包名为 `com.stev.dev.JobPal`，版本为 `1.5.3 (1000004)`。
 
 ## 工具版本
 
@@ -51,10 +51,10 @@ hvigorw assembleApp --mode project -p product=default -p buildMode=release --no-
 - 备份为带附件的 JSON 2.2。读取入口兼容 2.0、2.1、2.2 和可迁移的早期职位数组。单张 JD 图片和单份简历上限 25 MiB，备份文件上限 160 MiB。iOS 与 HarmonyOS 双向附件、旧历史和自定义流程恢复仍需用实际备份验收。
 - 系统文件与照片选择器负责显式授权的导入和导出。图片在沙箱解码，PDF 用 PDF Kit，TXT 支持 UTF-8 和带 BOM 的 UTF-16。系统相机由 Camera Picker 调用。日历使用 Calendar Kit 的系统编辑页，并提供 `.ics`。分享接收使用 Share Kit，待导入队列保存在沙箱。
 - 图标和六个品牌 / JoJo PNG 取自封存基线的对应资源集，其余界面图标为工程内矢量路径。封存项目和参考截图仅供对照。逐屏范围见 [迁移差异](PARITY.md)。
-- 终身会员通过华为应用内支付查询非消耗型商品 `com.jobpal.new.lifetime.pro`。仅使用华为返回的本地价格。恢复时核验签名、证书链、应用、商品、环境及撤销状态。
+- 终身会员通过华为应用内支付查询非消耗型商品 `com.jobpal.new.lifetime.pro`。仅使用华为返回的本地价格。进入「我的」或会员页时按需恢复权益。启动首页不查询订单。新购和恢复均核验签名、证书链、应用、商品、环境及撤销状态。
 
 ## 验证状态
 
 已做工程配置、资源引用、素材原字节对照，以及基于 OpenHarmony 5.0.0 公开声明的静态类型兼容检查。静态检查把 ArkUI 构建 DSL 转为等价的 TypeScript 调用进行类型比对，Share Kit 和 PDF Kit 签名按 HarmonyOS 5.0 文档核对。
 
-DevEco Studio 26.0.1 已编译调试 HAP 和 Release App Pack。华为云签名后核对包名、版本与构建。运行检查与限制见[设备验收记录](qa/ACCEPTANCE.md)。
+DevEco Studio 26.0.1 已编译调试 HAP 和 Release App Pack。上传前需完成华为云签名并核对包名、版本与构建。运行检查与限制见[设备验收记录](qa/ACCEPTANCE.md)。

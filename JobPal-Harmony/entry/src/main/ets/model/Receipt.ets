@@ -59,10 +59,15 @@ async function certificate(data: string): Promise<cert.X509Cert> {
 }
 
 export async function verifyReceipt(data: string): Promise<Order> {
-  const parts = (JSON.parse(data) as Receipt).jwsPurchaseOrder.split('.')
-  if (parts.length !== 3) throw new Error('receipt')
+  if (typeof data !== 'string' || !data || data.length > 131072) throw new Error('receipt')
+  const jws = (JSON.parse(data) as Receipt)?.jwsPurchaseOrder
+  if (typeof jws !== 'string') throw new Error('receipt')
+  const parts = jws.split('.')
+  if (parts.length !== 3 || !parts.every((part: string) => /^[A-Za-z0-9_-]+$/.test(part))) throw new Error('receipt')
+  const signature = der(decode(parts[2]))
   const header = JSON.parse(utf8(decode(parts[0]))) as Header
-  if (header.alg !== 'ES256' || header.x5c.length !== 3 || header.x5c[2] !== ROOT_G2) throw new Error('chain')
+  if (header.alg !== 'ES256' || !Array.isArray(header.x5c) || header.x5c.length !== 3 ||
+    !header.x5c.every((item: string) => typeof item === 'string' && item.length > 0) || header.x5c[2] !== ROOT_G2) throw new Error('chain')
   const root = await certificate(ROOT_G2)
   const leaf = await certificate(header.x5c[0])
   const issuer = await certificate(header.x5c[1])
@@ -71,8 +76,10 @@ export async function verifyReceipt(data: string): Promise<Order> {
   const extensions = leaf.getExtensionsObject().getOidList(cert.ExtensionOidType.EXTENSION_OID_TYPE_ALL)
   if (!extensions.data.some((oid: Uint8Array) => utf8(oid).replace(/\0+$/, '') === IAP_OID)) throw new Error('purpose')
   const verify = cryptoFramework.createVerify('ECC256|SHA256')
-  await verify.init(leaf.getPublicKey())
+  // Import the certificate's SubjectPublicKeyInfo into CryptoArchitectureKit.
+  const keys = await cryptoFramework.createAsyKeyGenerator('ECC256').convertKey(leaf.getPublicKey().getEncoded(), null)
+  await verify.init(keys.pubKey)
   const input = util.TextEncoder.create('utf-8').encodeInto(parts[0] + '.' + parts[1])
-  if (!await verify.verify({ data: input }, { data: der(decode(parts[2])) })) throw new Error('signature')
+  if (!await verify.verify({ data: input }, { data: signature })) throw new Error('signature')
   return JSON.parse(utf8(decode(parts[1]))) as Order
 }

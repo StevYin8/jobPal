@@ -6,7 +6,10 @@ const source = async name => (await readFile(new URL('../entry/src/main/ets/mode
   .replace(/^import .*$/gm, '')
 const load = async (name, mock) => import('data:text/javascript;base64,' + Buffer.from(
   mock + '\n' + stripTypeScriptTypes(await source(name), {mode:'transform'})).toString('base64'))
-const { validOrder, PRODUCT_ID, der } = await load('Receipt', '')
+const { validOrder, PRODUCT_ID, der, verifyReceipt } = await load('Receipt', '')
+for (const data of ['', 'null', '{}', 'bad', '{"jwsPurchaseOrder":"a..b"}', 'x'.repeat(131073)]) {
+  await assert.rejects(verifyReceipt(data))
+}
 assert.equal(PRODUCT_ID, 'com.jobpal.new.lifetime.pro')
 const {privateKey,publicKey} = generateKeyPairSync('ec',{namedCurve:'P-256'})
 const message=Buffer.from('sample order')
@@ -33,7 +36,10 @@ const iap={
   finishPurchase:async()=>{ack++},
   isSandboxActivated:async()=>false
 }
-globalThis.mockStore={PRODUCT_ID,validOrder,iap,canIUse:()=>enabled,verifyReceipt:async v=>v}
+globalThis.mockStore={PRODUCT_ID,validOrder,iap,canIUse:()=>enabled,verifyReceipt:async v=>{
+  if (v === 'broken') throw new Error('invalid certificate')
+  return v
+}}
 const {Commerce,Transaction}=await load('Membership','const {PRODUCT_ID,validOrder,iap,canIUse,verifyReceipt}=globalThis.mockStore;')
 delete globalThis.mockStore
 const store=new Commerce()
@@ -59,4 +65,29 @@ assert.equal(ack,1)
 orders=[{...orders[0],finishStatus:'1'}]
 assert.equal(await store.restore(),Transaction.Owned)
 assert.equal(ack,1)
+const owned = {...order,applicationId:appId}
+orders = ['broken']
+assert.equal(await store.restore(), Transaction.Failed)
+orders.push(owned)
+assert.equal(await store.restore(), Transaction.Owned)
+assert.equal(ack,2)
+errorCode=2
+assert.equal(await store.purchase(), Transaction.Owned)
+errorCode=0
+orders=[]
+assert.equal(await store.purchase(), Transaction.Pending)
+iap.createPurchase=async()=>({purchaseData:owned})
+iap.queryPurchases=async()=>{throw new Error('offline')}
+assert.equal(await store.purchase(), Transaction.Owned)
+assert.equal(ack,4)
+assert.equal(await store.restore(), Transaction.Failed)
+iap.createPurchase=async()=>({purchaseData:'broken'})
+assert.equal(await store.purchase(), Transaction.Failed)
+iap.queryPurchases=async()=>({purchaseDataList:[],continuationToken:'loop'})
+assert.equal(await store.restore(), Transaction.Failed)
+iap.queryPurchases=async()=>({purchaseDataList:[owned]})
+iap.finishPurchase=async()=>{ack++;throw new Error('offline')}
+assert.equal(await store.restore(), Transaction.Owned)
+assert.equal(await store.restore(), Transaction.Owned)
+assert.equal(ack,6)
 console.log('Lifetime membership simulator passed')

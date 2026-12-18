@@ -36,7 +36,11 @@ export class Commerce {
   async purchase(): Promise<Transaction> {
     if (!this.context || !this.offered) return Transaction.Unavailable
     try {
-      await iap.createPurchase(this.context, { productType: iap.ProductType.NONCONSUMABLE, productId: PRODUCT_ID })
+      const result = await iap.createPurchase(this.context, { productType: iap.ProductType.NONCONSUMABLE, productId: PRODUCT_ID })
+      if (result?.purchaseData) {
+        const state = await this.checkOrder(this.context, result.purchaseData)
+        if (state === Transaction.Owned) return state
+      }
     } catch (error) {
       const code = (error as BusinessError).code
       if (code === iap.IAPErrorCode.USER_CANCELED) return Transaction.Canceled
@@ -47,35 +51,51 @@ export class Commerce {
     return status === Transaction.Empty ? Transaction.Pending : status
   }
 
+  private async checkOrder(context: common.UIAbilityContext, data: string): Promise<Transaction> {
+    try {
+      const order: Order = await verifyReceipt(data)
+      if (order.productId !== PRODUCT_ID) return Transaction.Empty
+      const sandbox = order.environment === 'SANDBOX' && await iap.isSandboxActivated(context)
+      if (!validOrder(order, this.appId, sandbox)) return Transaction.Empty
+      if (String(order.finishStatus) !== '1') {
+        try {
+          await iap.finishPurchase(context, { productType: iap.ProductType.NONCONSUMABLE,
+            purchaseOrderId: order.purchaseOrderId, purchaseToken: order.purchaseToken })
+        } catch (_) {
+          // Retry acknowledgement on the next signed entitlement query.
+        }
+      }
+      return Transaction.Owned
+    } catch (_) {
+      // A malformed or unverifiable order must not hide a later valid entitlement.
+      return Transaction.Failed
+    }
+  }
+
   async restore(): Promise<Transaction> {
     const context = this.context
     if (!context) return Transaction.Unavailable
     let cursor = ''
     const visited = new Set<string>()
-    do {
-      if (visited.has(cursor)) return Transaction.Failed
-      visited.add(cursor)
-      const result = await iap.queryPurchases(context, {
-        productType: iap.ProductType.NONCONSUMABLE,
-        queryType: iap.PurchaseQueryType.CURRENT_ENTITLEMENT, continuationToken: cursor || undefined
-      })
-      for (const data of result.purchaseDataList) {
-        const order: Order = await verifyReceipt(data)
-        if (order.productId !== PRODUCT_ID) continue
-        const sandbox = order.environment === 'SANDBOX' && await iap.isSandboxActivated(context)
-        if (!validOrder(order, this.appId, sandbox)) continue
-        if (String(order.finishStatus) !== '1') {
-          try {
-            await iap.finishPurchase(context, { productType: iap.ProductType.NONCONSUMABLE,
-              purchaseOrderId: order.purchaseOrderId, purchaseToken: order.purchaseToken })
-          } catch (_) {
-            // Retry acknowledgement on the next signed entitlement query.
-          }
+    let state = Transaction.Empty
+    try {
+      do {
+        if (visited.has(cursor)) return Transaction.Failed
+        visited.add(cursor)
+        const result = await iap.queryPurchases(context, {
+          productType: iap.ProductType.NONCONSUMABLE,
+          queryType: iap.PurchaseQueryType.CURRENT_ENTITLEMENT, continuationToken: cursor || undefined
+        })
+        for (const data of result.purchaseDataList) {
+          const checked = await this.checkOrder(context, data)
+          if (checked === Transaction.Owned) return checked
+          if (checked === Transaction.Failed) state = checked
         }
-        return Transaction.Owned
-      }
-      cursor = result.continuationToken ?? ''
-    } while (cursor)
-    return Transaction.Empty
+        cursor = result.continuationToken ?? ''
+      } while (cursor)
+      return state
+    } catch (_) {
+      return Transaction.Failed
+    }
   }
 }
