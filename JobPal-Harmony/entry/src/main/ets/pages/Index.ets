@@ -75,6 +75,9 @@ struct Index {
   @StorageLink('shareFailed') shareFailed: boolean = false;
   @State shared: SharedItem[] = [];
   @State library: Library = new Library();
+  @State privacyMode: string = '';
+  @State privacyVisible: boolean = true;
+  @State readingPolicy: boolean = false;
   @State loaded: boolean = false;
   @State damaged: boolean = false;
   @State onboarded: boolean = false;
@@ -155,6 +158,13 @@ struct Index {
       this.settings = preferences.getPreferencesSync(this.context(), { name: 'jobpal-settings' });
       this.language = this.settings.getSync('language', 'system') as string;
       this.appearance = this.settings.getSync('appearance', 'system') as string;
+      this.privacyMode = this.settings.getSync('privacyV1', '') as string;
+      if (this.privacyMode !== 'accepted' && this.privacyMode !== 'offline') {
+        this.privacyMode = '';
+        this.privacyVisible = true;
+        return;
+      }
+      this.privacyVisible = false;
       this.onboarded = this.settings.getSync('onboarded', false) as boolean;
       this.files = new LocalFiles(this.context());
       this.library = this.files.load();
@@ -163,6 +173,7 @@ struct Index {
       this.files.reclaim(this.library);
     } catch (error) {
       this.damaged = true;
+      this.privacyVisible = false;
     }
     this.loaded = true;
   }
@@ -336,6 +347,13 @@ struct Index {
   }
 
   onBackPress(): boolean {
+    if (this.privacyVisible) {
+      if (this.busy) { return true; }
+      if (this.readingPolicy) { this.readingPolicy = false; return true; }
+      if (!this.privacyMode) { return false; }
+      this.privacyVisible = false;
+      return true;
+    }
     return this.back();
   }
 
@@ -2538,7 +2556,7 @@ struct Index {
       'Remote,Beijing,Shanghai,Guangzhou,Shenzhen,Hangzhou,Chengdu,Nanjing,Wuhan,Xi’an,Suzhou')
       : this.tr('互联网,软件,金融,教育,制造,医疗,消费品,设计', 'Internet,Software,Finance,Education,Manufacturing,Healthcare,Consumer goods,Design');
     const search = this.optionQuery.trim().toLowerCase();
-    return Array.from(new Set(this.chosenOptions().concat(defaults.split(','))))
+    return Array.from(new Set(defaults.split(',').concat(this.chosenOptions())))
       .filter((option: string) => option.toLowerCase().includes(search));
   }
 
@@ -2556,17 +2574,27 @@ struct Index {
 
   @Builder
   optionPage() {
-    this.search(this.optionQuery, this.tr('搜索或输入自定义选项', 'Search or enter a custom option'), (value: string) => {
-      this.optionQuery = value;
-    })
-    this.label(this.chosenOptions().length.toString() + ' / ' + (this.optionIndex === 1 ? '3' : '2'), 13, true)
+    Search({ value: this.optionQuery, placeholder: this.tr('搜索或输入自定义选项', 'Search or enter a custom option') })
+      .fontColor(this.ink()).placeholderColor(this.muted()).backgroundColor(this.control())
+      .borderRadius(14).height(42).width('100%').margin({ bottom: -10, top: -6 })
+      .onChange((value: string) => { this.optionQuery = value; })
+    Text(this.chosenOptions().length.toString() + ' / ' + (this.optionIndex === 1 ? '3' : '2'))
+      .fontSize(13).fontColor(this.muted())
     Column() {
       ForEach(this.visibleOptions(), (item: string) => {
-        this.row(item, this.chosenOptions().includes(item) ? this.tr('已选中', 'Selected') : '', () => this.toggleOption(item))
+        Row({ space: 10 }) {
+          Text(item).fontColor(this.ink()).fontSize(16).layoutWeight(1)
+          if (this.chosenOptions().includes(item)) {
+            Text(this.tr('已选中', 'Selected')).fontSize(14).fontColor(this.blue())
+          }
+        }.width('100%').constraintSize({ minHeight: 50 }).padding({ left: 16, right: 16 })
+          .backgroundColor(this.chosenOptions().includes(item) ? this.selected() : this.card())
+          .accessibilitySelected(this.chosenOptions().includes(item)).onClick(() => this.toggleOption(item))
         this.divider()
-      }, (item: string) => item)
+      }, (item: string) => item + ':' + String(this.chosenOptions().includes(item)))
       if (this.optionQuery.trim() && !/[,，]/.test(this.optionQuery) && !this.visibleOptions().includes(this.optionQuery.trim())) {
-        this.row(this.tr('添加自定义选项', 'Add custom option'), this.optionQuery.trim(), () => this.toggleOption(this.optionQuery.trim()))
+        Text(this.tr('添加自定义选项 ', 'Add custom option ') + this.optionQuery.trim()).fontSize(16).fontColor(this.blue())
+          .width('100%').padding(16).onClick(() => this.toggleOption(this.optionQuery.trim()))
       }
     }.width('100%').backgroundColor(this.card()).borderRadius(20)
   }
@@ -2617,8 +2645,11 @@ struct Index {
         this.link(this.tr('取消', 'Cancel'), () => this.back())
         Text(this.jdEditing ? this.tr('职位描述', 'Job description') : this.optionIndex >= 0 ? this.optionTitle() : this.formTitle()).fontWeight(FontWeight.Bold).fontSize(17).fontColor(this.ink())
           .textAlign(TextAlign.Center).layoutWeight(1)
-        this.link(this.jdEditing || this.optionIndex >= 0 ? this.tr('完成', 'Done') : this.tr('保存', 'Save'),
-          () => this.saveOrReturnDraft())
+        if (this.jdEditing || this.optionIndex >= 0) {
+          this.link(this.tr('完成', 'Done'), () => this.saveOrReturnDraft())
+        } else {
+          this.link(this.tr('保存', 'Save'), () => this.saveOrReturnDraft())
+        }
       }.width('100%').constraintSize({ minHeight: 53 }).padding({ left: 10, right: 10 })
       }
       Scroll() {
@@ -2643,10 +2674,10 @@ struct Index {
           Button(this.tr('添加记录', 'Add record'), { type: ButtonType.Normal }).backgroundColor(this.cta())
             .fontColor(Color.White).fontSize(15).height(44).width('100%').borderRadius(15)
             .enabled(!this.busy && !!this.val(0).trim() && !!this.val(1).trim()).onClick(() => this.saveOrReturnDraft())
+        } else if (this.jdEditing || this.optionIndex >= 0) {
+          this.primary(this.tr('完成', 'Done'), () => this.saveOrReturnDraft())
         } else {
-        this.primary(this.busy ? this.tr('处理中…', 'Working…') :
-          this.jdEditing || this.optionIndex >= 0 ? this.tr('完成', 'Done') : this.tr('保存', 'Save'),
-          () => this.saveOrReturnDraft())
+          this.primary(this.tr('保存', 'Save'), () => this.saveOrReturnDraft())
         }
       }.width('100%').padding({ left: 20, right: 20, top: 8, bottom: 12 }).backgroundColor(this.bg())
     }.width('100%').height('100%').backgroundColor(this.bg())
@@ -2952,6 +2983,8 @@ struct Index {
       this.divider()
       this.optionRow('profile', this.tr('外观设置', 'Appearance'), '', () => this.push('appearance'))
       this.divider()
+      this.optionRow('info', this.tr('隐私设置', 'Privacy settings'), '', () => { this.privacyVisible = true; })
+      this.divider()
       this.optionRow('info', this.tr('关于我们', 'About JobPal'), '', () => this.push('about'))
     }.width('100%').backgroundColor(this.card()).borderRadius(19).border({ width: 1, color: this.line() })
   }
@@ -3023,20 +3056,22 @@ struct Index {
   }
 
   private async refreshMembership(): Promise<void> {
-    if (this.checkingMembership || this.busy) { return; }
+    if (this.privacyMode !== 'accepted' || this.checkingMembership || this.busy) { return; }
     this.checkingMembership = true;
     this.membershipResult = '';
     this.price = '';
     try {
       this.commerce.attach(this.context());
       const state = await this.commerce.restore();
+      if (this.privacyMode !== 'accepted') { return; }
       if (state === Transaction.Owned || state === Transaction.Empty) {
         this.pro = state === Transaction.Owned;
       }
       if (state === Transaction.Failed) {
         this.membershipResult = this.tr('暂时无法验证订单，请重试恢复购买。', 'Could not verify orders. Try restoring purchases.');
       } else if (!this.pro) {
-        this.price = await this.commerce.price();
+        const price = await this.commerce.price();
+        if (this.privacyMode === 'accepted') { this.price = price; }
       }
     } catch (error) {
       this.membershipResult = this.tr('无法获取商品。', 'Could not load the product.');
@@ -3046,7 +3081,7 @@ struct Index {
   }
 
   private async transact(restore: boolean): Promise<void> {
-    if (this.busy || this.checkingMembership) { return; }
+    if (this.privacyMode !== 'accepted' || this.busy || this.checkingMembership) { return; }
     this.busy = true;
     this.membershipResult = '';
     try {
@@ -3092,7 +3127,10 @@ struct Index {
       this.divider()
       this.info(this.tr('自定义流程与高级统计', 'Custom workflows and advanced stats'), 'Pro')
     }.width('100%').backgroundColor(this.card()).borderRadius(20)
-    if (this.checkingMembership || this.busy) {
+    if (this.privacyMode !== 'accepted') {
+      this.label(this.tr('仅离线使用时无法核验会员或购买。', 'Membership checks and purchases are unavailable in offline mode.'), 14)
+      this.link(this.tr('隐私设置', 'Privacy settings'), () => { this.privacyVisible = true; })
+    } else if (this.checkingMembership || this.busy) {
       this.label(this.tr('正在验证购买…', 'Checking purchases…'), 14, true)
     } else if (this.pro) {
       this.label(this.tr('Pro 已启用。', 'Pro is active.'), 14)
@@ -3104,7 +3142,10 @@ struct Index {
       }
       this.link(this.tr('重新加载', 'Reload'), () => this.refreshMembership())
     }
-    this.link(this.tr('恢复购买', 'Restore purchase'), () => this.transact(true))
+    if (this.privacyMode === 'accepted') {
+      this.link(this.tr('恢复购买', 'Restore purchase'), () => this.transact(true))
+    }
+    this.link(this.tr('客服邮箱 ', 'Support ') + 'contact@stevyin.com', () => this.copyText('contact@stevyin.com'))
     this.link(this.tr('买断说明', 'Purchase terms'), () => this.policy('fees'))
     this.link(this.tr('隐私政策', 'Privacy policy'), () => this.policy('privacy'))
     if (this.membershipResult && !this.pro) {
@@ -3645,6 +3686,80 @@ struct Index {
     return [this.language, this.appearance, this.systemLanguage, String(this.systemDark)].join(':');
   }
 
+  private async choosePrivacy(mode: string): Promise<void> {
+    if (this.busy) { return; }
+    this.busy = true;
+    const saved = await this.setting('privacyV1', mode);
+    this.busy = false;
+    if (!saved) { return; }
+    this.privacyMode = mode;
+    this.privacyVisible = false;
+    if (!this.loaded) { this.read(); }
+    if (mode === 'offline') {
+      this.pro = false;
+      this.price = '';
+      this.membershipResult = '';
+    } else if (this.route().name === 'pro' || this.tab === 3) {
+      this.refreshMembership();
+    }
+  }
+
+  @Builder
+  privacyText() {
+    Text(this.tr('本政策适用于 Stev Yin 开发的求职记鸿蒙版。无需注册求职记账号即可在本机整理求职记录。',
+      'This policy covers JobPal for HarmonyOS by Stev Yin. You can track job applications without registering a JobPal account.'))
+      .fontSize(15).fontColor(this.ink()).width('100%')
+    Text(this.tr('保存在设备上的数据',
+      'Data on your device'))
+      .fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.ink()).width('100%')
+    Text(this.tr('职位、联系人、跟进记录、简历、附件、面试日程和偏好设置保存在本机，用于检索、提醒和统计。你主动粘贴、分享或选择的内容用于添加记录。选择照片、文件、拍摄附件或写入系统日历时，系统会按需提供相应服务。',
+      'Jobs, contacts, follow-ups, resumes, attachments, interviews and preferences stay on your device for search, reminders and statistics. You can add content by pasting, sharing or selecting it. System services handle file and photo selection, camera capture and calendar entries at your request.'))
+      .fontSize(15).fontColor(this.ink()).width('100%')
+    Text(this.tr('求职记不向开发者上传求职资料，不提供开发者运营的云同步，无广告或分析跟踪。你可以在应用内修改或删除记录。导出或分享前请检查敏感信息，妥善保管备份。接收应用、系统日历及外部文件中的副本需分别删除。清除应用数据或卸载可能永久删除本机记录。',
+      'JobPal does not upload job records to the developer or provide developer-hosted sync, advertising or analytics tracking. Edit or delete records in the app. Review sensitive information before sharing, protect backups and delete external copies separately, including those in other apps and calendars. Clearing data or uninstalling can erase local records permanently.'))
+      .fontSize(15).fontColor(this.ink()).width('100%')
+    Text(this.tr('华为应用内支付',
+      'Huawei In-App Purchases'))
+      .fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.ink()).width('100%')
+    Text(this.tr('华为通过应用内支付服务处理华为账号登录、付款和订单。求职记在打开应用或会员页面、购买或恢复购买时向该服务查询会员权益，在设备上核对商品标识、订单号、交易凭据及有效状态，并将确认订单所需的订单号和购买令牌交还该服务。开发者不会收到你的华为账号密码或银行卡信息。',
+      'Huawei handles account sign-in, payment and orders. When you open the app or membership screen, purchase or restore, JobPal checks your entitlement with Huawei. It verifies the product ID, order ID, receipt and validity on your device and returns the order ID and purchase token to Huawei to confirm the transaction. The developer does not receive your Huawei account password or card details.'))
+      .fontSize(15).fontColor(this.ink()).width('100%')
+    Text(this.tr('你可以不购买会员，继续使用免费功能。华为对账号及支付数据的处理以其服务中提供的隐私声明为准。',
+      'You can use the free features without a purchase. Huawei describes its handling of account and payment data in the privacy notice in its service.'))
+      .fontSize(15).fontColor(this.ink()).width('100%')
+    Text(this.tr('联系我们与行使隐私权利',
+      'Contact and privacy rights'))
+      .fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.ink()).width('100%')
+    Text(this.tr('如你主动发送邮件，开发者仅使用你的邮箱、来信和附件处理请求，在处理所需或依法要求的期限内保留。请通过下方邮箱申请查阅、更正、删除你提供的信息或撤回同意。请勿发送密码、支付凭据或验证码。未成年人请在监护人指导下使用，监护人也可以联系我们。',
+      'If you email us, the developer uses your email address, message and attachments only to handle your request, keeping them as needed for that purpose or as required by law. Use the address below to request access, corrections, deletion or withdrawal of consent. Please omit passwords, payment credentials and verification codes. Minors should use the app with a guardian’s guidance. Guardians may also contact us.'))
+      .fontSize(15).fontColor(this.ink()).width('100%')
+    Text('contact@stevyin.com').fontColor(this.blue()).copyOption(CopyOptions.LocalDevice)
+  }
+
+  @Builder
+  privacyPrompt() {
+    Scroll() {
+      Column({ space: 17 }) {
+        Text(this.readingPolicy ? this.tr('隐私政策', 'Privacy Policy') : this.tr('请阅读《隐私政策》', 'Please review our Privacy Policy'))
+          .fontSize(22).fontWeight(FontWeight.Bold).fontColor(this.ink())
+        if (this.readingPolicy) {
+          this.privacyText()
+          this.primary(this.tr('返回选择', 'Back to options'), () => { this.readingPolicy = false; })
+        } else {
+          Text(this.tr('求职记将职位、简历和面试等资料保存在本机，按需使用你选择的文件和系统日历。无需注册，不向开发者上传求职资料。',
+            'JobPal keeps jobs, resumes and interviews on this device. Files and calendar services are used at your request. No registration or developer upload is required.'))
+            .fontSize(16).fontColor(this.ink())
+          Text(this.tr('同意后，会员核验和购买会使用华为应用内支付服务处理订单。选择仅离线使用仍可使用免费功能，之后可在“我的 → 隐私设置”更改。',
+            'With your consent, Huawei processes orders for membership and purchases. Free features remain available offline. Change your choice in Profile → Privacy settings.'))
+            .fontSize(16).fontColor(this.ink())
+          this.link(this.tr('查看隐私政策全文', 'Read the full Privacy Policy'), () => { this.readingPolicy = true; })
+          this.primary(this.tr('同意并继续', 'Agree and continue'), () => this.choosePrivacy('accepted'))
+          this.link(this.tr('仅离线使用', 'Use offline only'), () => this.choosePrivacy('offline'))
+        }
+      }.width('100%').constraintSize({ maxWidth: 520 }).padding(24).backgroundColor(this.card()).borderRadius(24)
+    }.width('100%').height('100%').padding(20)
+  }
+
   @Builder
   content() {
     if (!this.loaded) {
@@ -3699,7 +3814,11 @@ struct Index {
     Column() {
       // Rebuild localized builder arguments without discarding navigation or draft state.
       ForEach([this.preferenceKey()], (_key: string) => {
-        this.content()
+        if (this.privacyVisible) {
+          this.privacyPrompt()
+        } else {
+          this.content()
+        }
       }, (key: string) => key)
     }.width('100%').height('100%').backgroundColor(this.bg())
       .onAreaChange((_before: Area, after: Area) => {

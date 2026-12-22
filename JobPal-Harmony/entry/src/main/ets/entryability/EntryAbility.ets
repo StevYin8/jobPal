@@ -1,6 +1,6 @@
 import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
-import { uniformTypeDescriptor as utd } from '@kit.ArkData';
+import { preferences, uniformTypeDescriptor as utd } from '@kit.ArkData';
 import { systemShare } from '@kit.ShareKit';
 import { LocalFiles, SHARE_LIMIT, digest, encode, readBytes } from '../model/LocalFiles';
 import { SharedItem, validLink } from '../model/Tracker';
@@ -35,6 +35,8 @@ export default class EntryAbility extends UIAbility {
       return;
     }
     try {
+      const mode = preferences.getPreferencesSync(this.context, { name: 'jobpal-settings' }).getSync('privacyV1', '');
+      if (mode !== 'accepted' && mode !== 'offline') { return; }
       const files = new LocalFiles(this.context);
       const records = (await systemShare.getSharedData(want)).getRecords().slice(0, 50);
       let failed = false;
