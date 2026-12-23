@@ -28,6 +28,7 @@ const appId='6917591987849697473'
 const context={currentHapModuleInfo:{metadata:[{name:'app_id',value:appId}]}}
 let enabled=false,orders=[],ack=0,checkouts=0,errorCode=0
 const iap={
+  queryEnvironmentStatus:async()=>{},
   ProductType:{NONCONSUMABLE:1},PurchaseQueryType:{CURRENT_ENTITLEMENT:2},
   IAPErrorCode:{USER_CANCELED:1,PRODUCT_OWNED:2,PURCHASE_NOT_PAID:3},
   queryProducts:async(_,req)=>{assert.deepEqual(req.productIds,[PRODUCT_ID]);return [{id:PRODUCT_ID,type:1,localPrice:'Test price'}]},
@@ -90,4 +91,11 @@ iap.finishPurchase=async()=>{ack++;throw new Error('offline')}
 assert.equal(await store.restore(), Transaction.Owned)
 assert.equal(await store.restore(), Transaction.Owned)
 assert.equal(ack,6)
+iap.queryEnvironmentStatus=async()=>{throw {code:1001860054}}
+await assert.rejects(store.price())
+assert.equal(await store.purchase(), Transaction.Unavailable)
+iap.queryEnvironmentStatus=async()=>{}
+iap.queryPurchases=async()=>{throw new Error('no orders service')}
+assert.equal(await store.restore(),Transaction.Failed)
+assert.equal(await store.price(),'Test price')
 console.log('Lifetime membership simulator passed')

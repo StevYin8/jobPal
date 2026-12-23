@@ -158,7 +158,7 @@ struct Index {
       this.settings = preferences.getPreferencesSync(this.context(), { name: 'jobpal-settings' });
       this.language = this.settings.getSync('language', 'system') as string;
       this.appearance = this.settings.getSync('appearance', 'system') as string;
-      this.privacyMode = this.settings.getSync('privacyV1', '') as string;
+      this.privacyMode = this.settings.getSync('privacyV2', '') as string;
       if (this.privacyMode !== 'accepted' && this.privacyMode !== 'offline') {
         this.privacyMode = '';
         this.privacyVisible = true;
@@ -173,7 +173,7 @@ struct Index {
       this.files.reclaim(this.library);
     } catch (error) {
       this.damaged = true;
-      this.privacyVisible = false;
+      this.privacyVisible = !this.privacyMode;
     }
     this.loaded = true;
   }
@@ -445,7 +445,7 @@ struct Index {
     }
     this.confirm(this.tr('已达到职位额度', 'Job limit reached'),
       this.tr('免费版可保留 5 条未归档职位。', 'Free includes five active jobs.'),
-      this.tr('了解 Pro', 'See Pro'), () => this.push('pro'));
+      this.tr('了解终身会员', 'Lifetime membership'), () => this.push('pro'));
     return false;
   }
 
@@ -2961,7 +2961,7 @@ struct Index {
     Text(this.tr('求职工具', 'Tools')).fontSize(18).fontColor(this.ink()).fontWeight(FontWeight.Bold).margin({ top: 9, bottom: -5 })
     Column() {
       ForEach([this.checkingMembership ? '…' : this.pro ? 'Pro' : this.tr('免费版', 'Free')], (status: string) => {
-        this.optionRow('pro', 'JobPal Pro', status, () => this.push('pro'))
+        this.optionRow('pro', this.tr('终身会员', 'Lifetime membership'), status, () => this.push('pro'))
       }, (status: string) => status)
       this.divider()
       this.optionRow('file', this.tr('简历管理', 'Resumes'), this.library.resumes.length.toString(), () => this.push('resumes'))
@@ -3068,8 +3068,9 @@ struct Index {
         this.pro = state === Transaction.Owned;
       }
       if (state === Transaction.Failed) {
-        this.membershipResult = this.tr('暂时无法验证订单，请重试恢复购买。', 'Could not verify orders. Try restoring purchases.');
-      } else if (!this.pro) {
+        this.membershipResult = this.tr('已有会员请点恢复购买，无需重复付费。', 'Already a member? Restore your purchase.');
+      }
+      if (!this.pro) {
         const price = await this.commerce.price();
         if (this.privacyMode === 'accepted') { this.price = price; }
       }
@@ -3117,8 +3118,8 @@ struct Index {
   proPage() {
     Column({ space: 10 }) {
       Image($r('app.media.jojo_cheer')).width(120).height(108).objectFit(ImageFit.Contain).accessibilityLevel('no')
-      Text('JobPal Pro').fontSize(32).fontWeight(FontWeight.Bold).fontColor(this.ink())
-      this.label(this.tr('一次购买，解锁更多求职管理能力。', 'One-time purchase for more job tracking tools.'), 15, true)
+      Text(this.tr('终身会员', 'Lifetime membership')).fontSize(28).fontWeight(FontWeight.Bold).fontColor(this.ink())
+      this.label(this.tr('一次买断 JobPal Pro，长期使用高级功能。', 'One-time purchase for more job tracking tools.'), 15, true)
     }.width('100%').padding(18).backgroundColor(this.card()).borderRadius(20)
     Column() {
       this.info(this.tr('职位额度', 'Active jobs'), this.tr('免费 5 条', '5 with Free'))
@@ -3128,14 +3129,14 @@ struct Index {
       this.info(this.tr('自定义流程与高级统计', 'Custom workflows and advanced stats'), 'Pro')
     }.width('100%').backgroundColor(this.card()).borderRadius(20)
     if (this.privacyMode !== 'accepted') {
-      this.label(this.tr('仅离线使用时无法核验会员或购买。', 'Membership checks and purchases are unavailable in offline mode.'), 14)
+      this.label(this.tr('已拒绝联网。可在隐私设置中同意后购买或恢复终身会员。', 'Offline. Agree in Privacy settings to buy or restore membership.'), 14)
       this.link(this.tr('隐私设置', 'Privacy settings'), () => { this.privacyVisible = true; })
     } else if (this.checkingMembership || this.busy) {
-      this.label(this.tr('正在验证购买…', 'Checking purchases…'), 14, true)
+      this.label(this.tr('正在连接华为应用内支付…', 'Connecting to Huawei IAP…'), 14, true)
     } else if (this.pro) {
-      this.label(this.tr('Pro 已启用。', 'Pro is active.'), 14)
+      this.label(this.tr('终身会员已开通。', 'Lifetime membership is active.'), 14)
     } else if (this.price) {
-      this.primary(this.tr('购买 ', 'Buy ') + this.price, () => this.transact(false))
+      this.primary(this.tr('购买终身会员 · ', 'Buy lifetime · ') + this.price, () => this.transact(false))
     } else {
       if (!this.membershipResult) {
         this.label(this.tr('暂时无法获取华为商店价格，请检查网络和华为账号。', 'Price unavailable. Check your connection and Huawei account.'), 14, true)
@@ -3297,7 +3298,7 @@ struct Index {
       case 'language': return this.tr('语言', 'Language');
       case 'appearance': return this.tr('外观', 'Appearance');
       case 'about': return this.tr('关于求职记', 'About JobPal');
-      case 'pro': return 'JobPal Pro';
+      case 'pro': return this.tr('终身会员', 'Lifetime membership');
       case 'image': return this.tr('预览图片', 'Image preview');
       default: return '';
     }
@@ -3689,7 +3690,7 @@ struct Index {
   private async choosePrivacy(mode: string): Promise<void> {
     if (this.busy) { return; }
     this.busy = true;
-    const saved = await this.setting('privacyV1', mode);
+    const saved = await this.setting('privacyV2', mode);
     this.busy = false;
     if (!saved) { return; }
     this.privacyMode = mode;
@@ -3749,12 +3750,14 @@ struct Index {
           Text(this.tr('求职记将职位、简历和面试等资料保存在本机，按需使用你选择的文件和系统日历。无需注册，不向开发者上传求职资料。',
             'JobPal keeps jobs, resumes and interviews on this device. Files and calendar services are used at your request. No registration or developer upload is required.'))
             .fontSize(16).fontColor(this.ink())
-          Text(this.tr('同意后，会员核验和购买会使用华为应用内支付服务处理订单。选择仅离线使用仍可使用免费功能，之后可在“我的 → 隐私设置”更改。',
+          Text(this.tr('同意后，会员核验和购买会使用华为应用内支付服务处理订单。拒绝后仍可离线使用免费功能，之后可在“我的 → 隐私设置”更改。',
             'With your consent, Huawei processes orders for membership and purchases. Free features remain available offline. Change your choice in Profile → Privacy settings.'))
             .fontSize(16).fontColor(this.ink())
           this.link(this.tr('查看隐私政策全文', 'Read the full Privacy Policy'), () => { this.readingPolicy = true; })
           this.primary(this.tr('同意并继续', 'Agree and continue'), () => this.choosePrivacy('accepted'))
-          this.link(this.tr('仅离线使用', 'Use offline only'), () => this.choosePrivacy('offline'))
+          Button(this.tr('拒绝，仅离线使用', 'Decline and use offline')).type(ButtonType.Capsule).fontSize(16)
+            .fontColor(this.ink()).backgroundColor(this.control()).width('100%').constraintSize({ minHeight: 48 })
+            .enabled(!this.busy).onClick(() => this.choosePrivacy('offline'))
         }
       }.width('100%').constraintSize({ maxWidth: 520 }).padding(24).backgroundColor(this.card()).borderRadius(24)
     }.width('100%').height('100%').padding(20)

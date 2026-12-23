@@ -24,6 +24,7 @@ export class Commerce {
   async price(): Promise<string> {
     this.offered = false
     if (!this.context) return ''
+    await iap.queryEnvironmentStatus(this.context)
     const result = await iap.queryProducts(this.context, {
       productType: iap.ProductType.NONCONSUMABLE, productIds: [PRODUCT_ID]
     })
@@ -36,6 +37,7 @@ export class Commerce {
   async purchase(): Promise<Transaction> {
     if (!this.context || !this.offered) return Transaction.Unavailable
     try {
+      await iap.queryEnvironmentStatus(this.context)
       const result = await iap.createPurchase(this.context, { productType: iap.ProductType.NONCONSUMABLE, productId: PRODUCT_ID })
       if (result?.purchaseData) {
         const state = await this.checkOrder(this.context, result.purchaseData)
@@ -45,7 +47,9 @@ export class Commerce {
       const code = (error as BusinessError).code
       if (code === iap.IAPErrorCode.USER_CANCELED) return Transaction.Canceled
       if (code === iap.IAPErrorCode.PURCHASE_NOT_PAID) return Transaction.Pending
-      if (code !== iap.IAPErrorCode.PRODUCT_OWNED) return Transaction.Failed
+      if (code !== iap.IAPErrorCode.PRODUCT_OWNED && code !== iap.IAPErrorCode.PURCHASE_FINISHED) {
+        return Transaction.Failed
+      }
     }
     const status = await this.restore()
     return status === Transaction.Empty ? Transaction.Pending : status
@@ -79,6 +83,7 @@ export class Commerce {
     const visited = new Set<string>()
     let state = Transaction.Empty
     try {
+      await iap.queryEnvironmentStatus(context)
       do {
         if (visited.has(cursor)) return Transaction.Failed
         visited.add(cursor)
