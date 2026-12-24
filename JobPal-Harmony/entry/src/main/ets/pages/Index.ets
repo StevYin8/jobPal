@@ -3055,6 +3055,38 @@ struct Index {
     this.openLink(this.tr('https://stevyin.com/', 'https://stevyin.com/en/') + 'jobpal/harmony/' + kind);
   }
 
+  private paymentHint(): string {
+    const stage = this.commerce.stage;
+    const code = this.commerce.code;
+    const suffix = code ? ' (' + code + ')' : '';
+    if (stage === 'priceMismatch') return this.tr('华为商店价格尚未更新，已暂停新购买。已购用户仍可恢复。', 'Store price update pending. You can still restore purchases.');
+    if (stage === 'expired') return this.tr('请重新加载商品后再购买。', 'Reload the offer before buying.');
+    if (stage === 'device') return this.tr('当前设备无法使用华为应用内支付。', 'Huawei IAP is unavailable on this device.');
+    if (stage === 'verifyReceipt' || stage === 'queryPurchases') {
+      return this.tr('未能核实订单，请稍后恢复购买，避免重复付款。', 'Order not verified. Restore later to avoid paying twice.') + suffix;
+    }
+    const prefix = stage === 'createPurchase' ? this.tr('华为收银台', 'Huawei checkout') :
+      stage === 'queryProducts' ? this.tr('商品查询', 'Product query') : this.tr('支付环境检查', 'Payment check');
+    let reason = this.tr('暂不可用，请稍后重新加载。', ' unavailable. Reload later.');
+    switch (code) {
+      case 1001860002:
+        reason = this.tr('未获授权，请联系支持。', ' is not authorized. Contact support.'); break;
+      case 1001860003:
+        reason = this.tr('返回商品无效，请联系支持。', ' reported an invalid product. Contact support.'); break;
+      case 1001860004:
+        reason = this.tr('请求频繁，请稍后重新加载。', ' rate limit reached. Reload later.'); break;
+      case 1001860005:
+        reason = this.tr('网络异常，请检查网络后重新加载。', ' network error. Check your connection and reload.'); break;
+      case 1001860050:
+        reason = this.tr('需要登录华为账号，请登录后重新加载。', ' requires sign-in. Sign in with your HUAWEI ID and reload.'); break;
+      case 1001860007:
+      case 1001860054:
+      case 1001860056:
+        reason = this.tr('不支持当前账号或所在地区。', ' unavailable for this account or region.'); break;
+    }
+    return prefix + reason + suffix;
+  }
+
   private async refreshMembership(): Promise<void> {
     if (this.privacyMode !== 'accepted' || this.checkingMembership || this.busy) { return; }
     this.checkingMembership = true;
@@ -3062,20 +3094,29 @@ struct Index {
     this.price = '';
     try {
       this.commerce.attach(this.context());
+      if (!await this.commerce.prepare()) {
+        this.membershipResult = this.paymentHint();
+        return;
+      }
+      if (this.privacyMode !== 'accepted') { return; }
       const state = await this.commerce.restore();
       if (this.privacyMode !== 'accepted') { return; }
       if (state === Transaction.Owned || state === Transaction.Empty) {
         this.pro = state === Transaction.Owned;
       }
-      if (state === Transaction.Failed) {
-        this.membershipResult = this.tr('已有会员请点恢复购买，无需重复付费。', 'Already a member? Restore your purchase.');
+      if (state === Transaction.Pending) {
+        this.membershipResult = this.tr('订单等待确认，请稍后恢复购买。', 'Order pending. Restore later.');
+        return;
       }
+      if (state === Transaction.Failed) { this.membershipResult = this.paymentHint(); }
       if (!this.pro) {
         const price = await this.commerce.price();
-        if (this.privacyMode === 'accepted') { this.price = price; }
+        if (this.privacyMode !== 'accepted') { return; }
+        this.price = price;
+        if (!price) { this.membershipResult = this.paymentHint(); }
       }
     } catch (error) {
-      this.membershipResult = this.tr('无法获取商品。', 'Could not load the product.');
+      this.membershipResult = this.tr('无法获取商品，请重新加载。', 'Could not load the product. Reload to retry.');
     } finally {
       this.checkingMembership = false;
     }
@@ -3086,29 +3127,39 @@ struct Index {
     this.busy = true;
     this.membershipResult = '';
     try {
+      if (restore) {
+        this.commerce.attach(this.context());
+        this.price = '';
+        if (!await this.commerce.prepare()) {
+          this.membershipResult = this.paymentHint();
+          return;
+        }
+      }
       const result = restore ? await this.commerce.restore() : await this.commerce.purchase();
+      if (result !== Transaction.Canceled) { this.price = ''; }
       switch (result) {
         case Transaction.Owned:
           this.pro = true;
           break;
         case Transaction.Empty:
-          if (restore) { this.pro = false; }
-          this.membershipResult = this.tr('未找到有效购买。', 'No active purchase found.');
+          if (restore) {
+            this.pro = false;
+            this.price = await this.commerce.price();
+          }
+          this.membershipResult = this.price ? this.tr('未找到有效购买。', 'No active purchase found.') : this.paymentHint();
           break;
         case Transaction.Canceled:
           this.membershipResult = this.tr('交易已取消。', 'Transaction canceled.');
           break;
         case Transaction.Pending:
-          this.membershipResult = this.tr('交易等待确认。', 'Transaction pending.');
-          break;
-        case Transaction.Unavailable:
-          this.membershipResult = this.tr('当前版本暂无可用的购买服务。', 'Purchases are currently unavailable.');
+          this.membershipResult = this.tr('订单等待确认，请稍后恢复购买，避免重复付款。', 'Order pending. Restore later to avoid paying twice.');
           break;
         default:
-          this.membershipResult = this.tr('交易处理失败。', 'Could not process the transaction.');
+          this.membershipResult = this.paymentHint();
       }
     } catch (error) {
-      this.membershipResult = this.tr('交易处理失败。', 'Could not process the transaction.');
+      this.price = '';
+      this.membershipResult = this.tr('未能确认订单状态，请先恢复购买。', 'Order status unknown. Restore your purchase first.');
     } finally {
       this.busy = false;
     }
@@ -3143,15 +3194,15 @@ struct Index {
       }
       this.link(this.tr('重新加载', 'Reload'), () => this.refreshMembership())
     }
+    if (this.privacyMode === 'accepted' && this.membershipResult && !this.pro && !this.checkingMembership) {
+      Text(this.membershipResult).fontSize(14).fontColor(this.muted())
+    }
     if (this.privacyMode === 'accepted') {
       this.link(this.tr('恢复购买', 'Restore purchase'), () => this.transact(true))
     }
     this.link(this.tr('客服邮箱 ', 'Support ') + 'contact@stevyin.com', () => this.copyText('contact@stevyin.com'))
     this.link(this.tr('买断说明', 'Purchase terms'), () => this.policy('fees'))
     this.link(this.tr('隐私政策', 'Privacy policy'), () => this.policy('privacy'))
-    if (this.membershipResult && !this.pro) {
-      Text(this.membershipResult).fontSize(14).fontColor(this.muted())
-    }
   }
 
   @Builder
@@ -3697,6 +3748,7 @@ struct Index {
     this.privacyVisible = false;
     if (!this.loaded) { this.read(); }
     if (mode === 'offline') {
+      this.commerce.detach();
       this.pro = false;
       this.price = '';
       this.membershipResult = '';
