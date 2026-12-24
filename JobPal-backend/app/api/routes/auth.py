@@ -33,7 +33,7 @@ settings = get_settings()
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 # JWT settings
-JWT_SECRET = settings.secret_key or ""
+JWT_SECRET = settings.secret_key
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRE_DAYS = 30
 

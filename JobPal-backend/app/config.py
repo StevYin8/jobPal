@@ -3,6 +3,7 @@ Application configuration using pydantic-settings.
 All configuration is loaded from environment variables.
 """
 import os
+from pydantic import Field
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 
@@ -24,19 +25,18 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
     
     # Database - 通过 pydantic-settings 从 .env 文件或环境变量加载
-    # 修正后的 RDS 地址（注意末尾有 9o）
-    db_url: str = "mysql+pymysql://stevyin8:REDACTED@localhost:3306/jobpal-backend"
+    db_url: str = Field(min_length=1, repr=False)
     
     # SSH 隧道配置（本地开发时使用）
     # 设置 use_ssh_tunnel=true 启用 SSH 隧道连接
     # 如果你的网络可以直接访问 RDS，设置为 false
     # 如果需要通过跳板机访问 RDS，设置为 true（需要安装 sshtunnel: pip install sshtunnel）
-    use_ssh_tunnel: bool = True  # 默认启用 SSH 隧道（本地开发需要）
-    ssh_host: str = "120.55.96.42"
+    use_ssh_tunnel: bool = False
+    ssh_host: str = ""
     ssh_port: int = 22
     ssh_user: str = "root"
     ssh_pkey: str = ""
-    ssh_passphrase: str = "REDACTED"
+    ssh_passphrase: str = ""
     
     # DashScope API
     dashscope_api_key: str = ""
@@ -96,8 +96,8 @@ class Settings(BaseSettings):
     port: int = 8000
     
     # JWT Secret
-    secret_key: str = ""
-    # 测试环境兜底共享 token：若未配置 ADMIN_API_TOKEN，则使用该默认值
+    secret_key: str = Field(min_length=32, repr=False)
+    # 管理令牌未配置时拒绝管理请求
     admin_api_token: str = ""
     
     # 阿里云SMS配置

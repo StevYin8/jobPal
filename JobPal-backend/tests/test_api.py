@@ -27,11 +27,11 @@ async def test_aliyun_sms_api():
     print("=" * 60)
     
     # 配置
-    ACCESS_KEY_ID = ""
-    ACCESS_KEY_SECRET = ""
+    ACCESS_KEY_ID = os.environ["ALIYUN_ACCESS_KEY_ID"]
+    ACCESS_KEY_SECRET = os.environ["ALIYUN_ACCESS_KEY_SECRET"]
     SIGN_NAME = "速通互联验证码"
     TEMPLATE_CODE = "100001"
-    PHONE = "13800000000"
+    PHONE = os.environ["TEST_SMS_PHONE"]
     
     def compute_signature(params: dict, secret: str) -> str:
         sorted_params = sorted(params.items())
