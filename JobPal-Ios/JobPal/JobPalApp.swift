@@ -222,7 +222,7 @@ enum JobPalUITestConfiguration {
         let sampleText = """
         UI Test Resume
         Email: ui-test@jobpal.ai
-        Phone: +86 13800000000
+        Phone: +86 13800138000
         Location: Shanghai
         Summary: Product-minded iOS engineer with 5 years of experience shipping AI features.
         Skills: Swift, SwiftUI, Product Strategy, Analytics

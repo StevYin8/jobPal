@@ -16,7 +16,7 @@ from app.config import get_settings
 settings = get_settings()
 
 # JWT settings (same as auth.py)
-JWT_SECRET = settings.secret_key or ""
+JWT_SECRET = settings.secret_key
 JWT_ALGORITHM = "HS256"
 
 
