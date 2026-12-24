@@ -25,6 +25,7 @@ jobs:
             --exclude='__pycache__' \
             --exclude='.git' \
             --exclude='.env' \
+            --exclude='.env.*' \
             .
 
       - name: Upload to ECS
@@ -46,6 +47,17 @@ jobs:
           port: 22
           script: |
             cd /var/www/jobpal-backend
+            # Check server configuration before replacing the running version.
+            venv/bin/python - <<'PYTHON'
+            import os
+            from dotenv import dotenv_values
+            config = {**dotenv_values(".env"), **os.environ}
+            required = ("DB_URL", "SECRET_KEY", "DASHSCOPE_API_KEY", "ALIYUN_ACCESS_KEY_ID",
+                        "ALIYUN_ACCESS_KEY_SECRET", "HUAWEI_CLIENT_SECRET", "ADMIN_API_TOKEN")
+            missing = [name for name in required if not (config.get(name) or "").strip()]
+            if missing or len((config.get("SECRET_KEY") or "").strip()) < 32:
+                raise SystemExit("Deployment stopped. Check secrets and SECRET_KEY length. Missing fields: " + ", ".join(missing))
+            PYTHON
             tar -xzvf jobpal-backend.tar.gz
             rm jobpal-backend.tar.gz
             

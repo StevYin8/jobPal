@@ -22,3 +22,23 @@ build/
 
 # Logs
 *.log
+
+# Local credentials, signing material and generated traces
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.p8
+*.jks
+*.keystore
+*.pem
+*.key
+*.mobileprovision
+/JobPal-Harmony/signing/
+/JobPal-Harmony/.hvigor/
+/JobPal-Harmony/local.properties
+/JobPal-Harmony/build-profile.local.json5
+/google控制台密码/
+/tmp/security-review/
+debug_*_no_items.html
+debug_*_no_urls.html
