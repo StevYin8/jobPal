@@ -630,7 +630,7 @@ def _dashboard_create_access_token(user_id: int, provider_user_id: str) -> str:
             _b64url_encode(json.dumps(payload, separators=(",", ":")).encode("utf-8")),
         ]
     )
-    signature = hmac.new(str(settings.secret_key or "").encode("utf-8"), signing_input.encode("ascii"), hashlib.sha256).digest()
+    signature = hmac.new(str(settings.secret_key).encode("utf-8"), signing_input.encode("ascii"), hashlib.sha256).digest()
     return f"{signing_input}.{_b64url_encode(signature)}"
 
 
@@ -638,7 +638,7 @@ def _dashboard_verify_token(token: str) -> Dict[str, Any]:
     try:
         header_b64, payload_b64, signature_b64 = token.split(".", 2)
         signing_input = f"{header_b64}.{payload_b64}"
-        expected = hmac.new(str(settings.secret_key or "").encode("utf-8"), signing_input.encode("ascii"), hashlib.sha256).digest()
+        expected = hmac.new(str(settings.secret_key).encode("utf-8"), signing_input.encode("ascii"), hashlib.sha256).digest()
         if not hmac.compare_digest(_b64url_encode(expected), signature_b64):
             raise ValueError("bad signature")
         payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))

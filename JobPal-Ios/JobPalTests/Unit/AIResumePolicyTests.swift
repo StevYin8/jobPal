@@ -146,7 +146,7 @@ struct AIResumePolicyTests {
         let resume = """
         张三
         邮箱：zhangsan@example.com
-        电话：13800000000
+        电话：13800138000
         地点：上海
         个人简介
         资深移动端产品工程师
@@ -173,7 +173,7 @@ struct AIResumePolicyTests {
         #expect(parsed.languageHint == "中英混合")
         #expect(parsed.headline == "资深移动端产品工程师")
         #expect(parsed.location == "上海")
-        #expect(parsed.candidatePhone == "13800000000")
+        #expect(parsed.candidatePhone == "13800138000")
         #expect(parsed.skills.contains("客户端开发"))
         #expect(parsed.educations.first?.school == "复旦大学")
         #expect(parsed.experiences.first?.company == "求职伙伴")
@@ -280,7 +280,7 @@ struct AIResumePolicyTests {
                     fileName: "jobpal-sample-cn-\(UUID().uuidString)",
                     candidateName: "张三",
                     targetTitle: "高级产品工程师",
-                    contactLine: "上海 | 13800000000 | zhangsan@example.com",
+                    contactLine: "上海 | 13800138000 | zhangsan@example.com",
                     summaryTitle: "个人简介",
                     summary: "8 年移动端与 AI 求职产品经验，擅长从需求到交付闭环。",
                     experienceItems: ["求职伙伴｜高级产品工程师｜2021.03 - 至今\n负责 AI 求职助手、简历体验和增长实验。"],

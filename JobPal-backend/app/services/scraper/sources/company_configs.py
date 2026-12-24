@@ -19,6 +19,7 @@
     tech_giants = get_configs_by_category("tech_giant")
 """
 
+import os
 import re
 from urllib.parse import quote, urlparse
 from typing import Dict, List, Optional
@@ -958,7 +959,7 @@ def datadog_typesense_jobs_api() -> Dict[str, object]:
         "method": "GET",
         "headers": {
             "Accept": "application/json",
-            "X-TYPESENSE-API-KEY": "",
+            "X-TYPESENSE-API-KEY": os.getenv("DATADOG_TYPESENSE_API_KEY", ""),
         },
         "params": {
             "q": "*",
