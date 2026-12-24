@@ -21,6 +21,7 @@ import json
 import asyncio
 import html
 import hashlib
+import os
 import ast
 import xml.etree.ElementTree as ET
 from datetime import datetime
@@ -297,7 +298,7 @@ class CompanyCareerScraper(BaseScraper):
         "benefits": 4_000,
         "company_intro": 4_000,
     }
-    _FIFTYONEJOB_COAPI_KEY = ""
+    _FIFTYONEJOB_COAPI_KEY = os.getenv("FIFTYONEJOB_COAPI_KEY", "")
 
     def _build_51job_coapi_params(self, params: Dict[str, Any], key_index: int = 7) -> Dict[str, Any]:
         payload = json.dumps(params or {}, ensure_ascii=False, separators=(",", ":"))

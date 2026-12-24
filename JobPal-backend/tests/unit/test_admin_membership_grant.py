@@ -67,13 +67,14 @@ def _make_admin_request():
             "type": "http",
             "method": "POST",
             "path": "/api/payment/admin/grant-membership",
-            "headers": [(b"x-admin-token", b"")],
+            "headers": [(b"x-admin-token", b"unit-test-only")],
             "client": ("127.0.0.1", 51888),
         }
     )
 
 
-def test_admin_grant_membership_creates_zero_amount_order_and_entitlement():
+def test_admin_grant_membership_creates_zero_amount_order_and_entitlement(monkeypatch):
+    monkeypatch.setattr(_payment_module.settings, "admin_api_token", "unit-test-only")
     db = _make_session()
     user = User(
         id=99,
