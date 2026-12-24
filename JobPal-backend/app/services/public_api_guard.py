@@ -46,7 +46,7 @@ def optional_user_id_from_request(request: Request) -> Optional[int]:
     try:
         payload = jwt.decode(
             token,
-            settings.secret_key or "",
+            settings.secret_key,
             algorithms=["HS256"],
         )
     except (jwt.ExpiredSignatureError, jwt.InvalidTokenError):

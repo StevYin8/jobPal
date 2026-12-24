@@ -12,7 +12,7 @@ print("="*60)
 from app.config import get_settings
 settings = get_settings()
 print(f"\n1. Database URL:")
-print(f"   {settings.db_url.replace('REDACTED', '***')}")
+print("DB_URL configured:", bool(settings.db_url))
 
 # Parse host
 url = settings.db_url.replace("mysql+pymysql://", "")
